@@ -5,16 +5,29 @@ const valid = {
   API_PORT: '4100',
   DATABASE_URL: 'postgresql://user:secret@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
+  SMTP_URL: 'smtp://localhost:1025',
+  MAIL_FROM: 'Betaway <no-reply@example.com>',
+  WEB_ORIGIN: 'http://localhost:3100',
 };
 
 describe('parseEnv', () => {
   it('parses valid configuration', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, API_PORT: 4100 });
+    expect(parseEnv(valid)).toEqual({
+      ...valid,
+      API_PORT: 4100,
+      TRUSTED_PROXIES: 'loopback',
+    });
   });
 
   it('names every bad variable', () => {
     expect(() => parseEnv({ ...valid, API_PORT: 'abc', REDIS_URL: undefined })).toThrow(
       'Missing or invalid environment variables: API_PORT, REDIS_URL',
+    );
+  });
+
+  it('rejects a web origin with a path, which would never match a browser origin', () => {
+    expect(() => parseEnv({ ...valid, WEB_ORIGIN: 'http://localhost:3100/' })).toThrow(
+      'WEB_ORIGIN',
     );
   });
 

@@ -11,6 +11,8 @@
     "infra:down": "docker compose --env-file .env -f infrastructure/docker/compose.yml down",
     "infra:logs": "docker compose --env-file .env -f infrastructure/docker/compose.yml logs -f",
     "db:generate": "pnpm --filter @betaway/api db:generate",
+    "db:migrate": "pnpm --filter @betaway/api db:migrate",
+    "db:deploy": "pnpm --filter @betaway/api db:deploy",
     "prepare:workspace": "pnpm --filter @betaway/contracts build && pnpm db:generate",
     "dev": "pnpm prepare:workspace && pnpm -r --parallel dev",
     "build": "pnpm db:generate && pnpm -r build",

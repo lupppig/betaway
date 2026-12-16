@@ -5,6 +5,14 @@ const envSchema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+  MAIL_FROM: z.string().min(1),
+  /** Public origin of the web app. Used in emailed links and to reject cross-site requests. */
+  WEB_ORIGIN: z
+    .url({ protocol: /^https?$/ })
+    .refine((value) => URL.canParse(value) && new URL(value).origin === value),
+  /** Proxies whose X-Forwarded-For header is believed, in Express `trust proxy` format. */
+  TRUSTED_PROXIES: z.string().min(1).default('loopback'),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,4 +1,3 @@
-// Models arrive with the feature that needs them, each with a migration.
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -6,4 +5,57 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// Reason: the account itself, with its own identity and lifecycle.
+/// Profile fields stay here because every account has exactly one profile.
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  /// Stored in lower case, enforced by a check constraint.
+  email           String    @unique
+  /// Stored in lower case, enforced by a check constraint.
+  username        String    @unique
+  displayName     String?
+  passwordHash    String
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions           Session[]
+  verificationTokens VerificationToken[]
+}
+
+/// Reason: a user has many, and each one expires or is revoked separately.
+model Session {
+  /// SHA-256 of the token in the user's cookie, so a database leak exposes no usable session.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Revoking all of a user's sessions.
+  @@index([userId])
+}
+
+/// What an emailed link allows its holder to do.
+enum TokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// Reason: single-use and expiring, and looked up by its own key.
+/// One model serves both purposes because their lifecycle is the same.
+model VerificationToken {
+  /// SHA-256 of the emailed token.
+  tokenHash String       @id
+  userId    String       @db.Uuid
+  purpose   TokenPurpose
+  expiresAt DateTime     @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// A new link replaces the previous one, so only the latest works.
+  @@unique([userId, purpose])
 }
