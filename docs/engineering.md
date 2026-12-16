@@ -57,6 +57,7 @@ curl http://localhost:4100/health/ready
 
 ### When something does not start
 
+- **The website says "Waiting for the API"**: this is normal for a few seconds. If it lasts longer, the API has failed to start, and its error is in the same output.
 - **"Missing or invalid environment variables"**: compare your `.env` with `.env.example`.
 - **The readiness check reports a dependency as down**: run `pnpm infra:up`, then `pnpm infra:logs` if it persists.
 - **A port is already in use**: change the port and the matching URL in `.env`. The web port is set in `apps/web/package.json`, and `WEB_ORIGIN` must match it. The LiveKit ports are set in the Compose file and `livekit.dev.yaml`.
