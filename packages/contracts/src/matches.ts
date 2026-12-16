@@ -28,22 +28,30 @@ export const prizeSplitSchema = z
 
 export const choiceSchema = z.enum(CHOICES);
 
-export const openMatchSchema = z.object({
-  totalRounds: z.literal(ROUND_OPTIONS),
-  /** The members to challenge, without the user who opens the match. */
-  playerIds: z
-    .array(z.uuid())
-    .min(1, 'Choose at least one opponent')
-    .max(ROOM_CAPACITY - 1)
-    .refine((ids) => new Set(ids).size === ids.length),
-  /** What each player puts into the pot. */
-  stake: amountSchema
-    .refine((stake) => stake === 0 || (stake >= MIN_STAKE && stake <= MAX_STAKE), {
-      error: `Stake between ${MIN_STAKE / MINOR_UNITS} and ${MAX_STAKE / MINOR_UNITS}`,
-    })
-    .default(0),
-  prizeSplit: prizeSplitSchema.default([100]),
-});
+export const openMatchSchema = z
+  .object({
+    totalRounds: z.literal(ROUND_OPTIONS),
+    /** The members to challenge, without the user who opens the match. */
+    playerIds: z
+      .array(z.uuid())
+      .min(1, 'Choose at least one opponent')
+      .max(ROOM_CAPACITY - 1)
+      .refine((ids) => new Set(ids).size === ids.length),
+    /** What each player puts into the pot. */
+    stake: amountSchema
+      .refine((stake) => stake === 0 || (stake >= MIN_STAKE && stake <= MAX_STAKE), {
+        error: `Stake between ${MIN_STAKE / MINOR_UNITS} and ${MAX_STAKE / MINOR_UNITS}`,
+      })
+      .default(0),
+    prizeSplit: prizeSplitSchema.default([100]),
+  })
+  .refine(
+    ({ stake, prizeSplit, playerIds }) => stake === 0 || prizeSplit.length <= playerIds.length + 1,
+    {
+      error: 'There are more prizes than players',
+      path: ['prizeSplit'],
+    },
+  );
 export const respondToMatchSchema = z.object({ accept: z.boolean() });
 export const chooseSchema = z.object({
   /** The turn the player was looking at, so a late choice cannot count for the next one. */

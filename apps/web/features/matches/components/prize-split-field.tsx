@@ -18,7 +18,9 @@ interface PrizeSplitFieldProps {
 
 /** Chooses how the pot is shared: a preset, or any percentages that add up to 100. */
 export function PrizeSplitField({ players, value, onChange }: PrizeSplitFieldProps) {
-  const [custom, setCustom] = useState(false);
+  const [custom, setCustom] = useState(
+    () => !PRESETS.some(({ split }) => split.join() === value.join()),
+  );
   const total = value.reduce((sum, share) => sum + share, 0);
   const setShare = (index: number, share: number) =>
     onChange(value.map((old, position) => (position === index ? share : old)));

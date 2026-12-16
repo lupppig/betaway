@@ -76,25 +76,21 @@ export class PrismaLedgerRepository extends LedgerRepository {
     return row?.balance ?? 0n;
   }
 
-  async balance(userId: string): Promise<bigint> {
-    const row = await this.db.ledgerAccount.findUnique({
-      where: { kind_ownerId_currency: { kind: 'PLAYER', ownerId: userId, currency } },
-      select: { balance: true },
-    });
-    return row?.balance ?? 0n;
-  }
-
-  async staked(userId: string): Promise<bigint> {
-    // A pot is emptied when its match ends, so one with money in it belongs to an open match.
-    const [row] = await this.db.$queryRaw<{ staked: bigint }[]>`
-      SELECT coalesce(-sum(e."amount"), 0)::bigint AS "staked"
-      FROM "LedgerAccount" pot
-      JOIN "LedgerTransaction" t ON t."matchId" = pot."ownerId"
-      JOIN "LedgerEntry" e ON e."transactionId" = t."id"
-      JOIN "LedgerAccount" mine ON mine."id" = e."accountId"
-      WHERE pot."kind" = 'POT' AND pot."balance" > 0 AND pot."currency" = ${currency}::"Currency"
-        AND mine."kind" = 'PLAYER' AND mine."ownerId" = ${userId}::uuid`;
-    return row?.staked ?? 0n;
+  async totals(userId: string): Promise<{ available: bigint; staked: bigint }> {
+    // One statement, so that a stake placed meanwhile shows in both numbers or in neither. A
+    // pot is emptied when its match ends, so one with money in it belongs to an open match.
+    const [row] = await this.db.$queryRaw<{ available: bigint; staked: bigint }[]>`
+      SELECT mine."balance" AS "available", (
+        SELECT coalesce(-sum(e."amount"), 0)::bigint
+        FROM "LedgerAccount" pot
+        JOIN "LedgerTransaction" t ON t."matchId" = pot."ownerId"
+        JOIN "LedgerEntry" e ON e."transactionId" = t."id" AND e."accountId" = mine."id"
+        WHERE pot."kind" = 'POT' AND pot."balance" > 0 AND pot."currency" = mine."currency"
+      ) AS "staked"
+      FROM "LedgerAccount" mine
+      WHERE mine."kind" = 'PLAYER' AND mine."ownerId" = ${userId}::uuid
+        AND mine."currency" = ${currency}::"Currency"`;
+    return row ?? { available: 0n, staked: 0n };
   }
 
   async entries(userId: string, before: string | undefined, limit: number): Promise<WalletEntry[]> {

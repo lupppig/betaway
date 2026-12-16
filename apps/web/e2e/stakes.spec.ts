@@ -36,6 +36,10 @@ test('players stake test money, and a custom split pays first and second', async
   await expect(panel(ada).getByRole('button', { name: /^Challenge/ })).toHaveCount(0);
   await panel(ada).getByLabel('1st place').fill('80');
   await panel(ada).getByLabel('2nd place').fill('20');
+  // Clearing the stake and typing it again keeps the split, and still shows it.
+  await panel(ada).getByLabel('Stake each, in naira').fill('');
+  await panel(ada).getByLabel('Stake each, in naira').fill('1000');
+  await expect(panel(ada).getByLabel('1st place')).toHaveValue('80');
   await panel(ada).getByRole('button', { name: 'Challenge 2 players for ₦1,000' }).click();
   await expect(balance(ada)).toContainText('₦9,000');
 
@@ -82,4 +86,20 @@ test('players stake test money, and a custom split pays first and second', async
   );
   const width = ada.viewportSize()!.width;
   expect(await ada.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+  // A stake returned while Ada is elsewhere reaches the header at the next page.
+  const opened = await ada.request.post(`/api/rooms/${room.id}/matches`, {
+    data: { totalRounds: 3, stake: 50_000, playerIds: await memberIds(tunde) },
+  });
+  const { match } = (await opened.json()) as { match: { id: string } };
+  await ada.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Record' }).click();
+  await expect(balance(ada)).toContainText('₦10,900');
+  await ada.request.delete(`/api/matches/${match.id}`);
+  await balance(ada).click();
+  await expect(balance(ada)).toContainText('₦11,400');
 });
+
+async function memberIds(page: Page): Promise<string[]> {
+  const response = await page.request.get('/api/accounts/me');
+  return [((await response.json()) as { id: string }).id];
+}

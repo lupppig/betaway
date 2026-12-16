@@ -16,9 +16,11 @@ export abstract class LedgerRepository {
   abstract post(transaction: LedgerTransaction): Promise<boolean>;
   /** A player's balance. Until the surrounding transaction ends, nobody can change it. */
   abstract lockBalance(userId: string): Promise<bigint>;
-  abstract balance(userId: string): Promise<bigint>;
-  /** What a player has in pots that have not been paid out. */
-  abstract staked(userId: string): Promise<bigint>;
+  /**
+   * What a player can spend, and what they have in pots that have not been paid out. Both
+   * are from the same moment.
+   */
+  abstract totals(userId: string): Promise<{ available: bigint; staked: bigint }>;
   /** Newest first. */
   abstract entries(
     userId: string,

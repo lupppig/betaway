@@ -28,10 +28,7 @@ export class WalletService {
 
   async get(userId: string): Promise<WalletResponse> {
     await this.openWallets([userId]);
-    const [available, staked] = await Promise.all([
-      this.ledger.balance(userId),
-      this.ledger.staked(userId),
-    ]);
+    const { available, staked } = await this.ledger.totals(userId);
     return { currency: CURRENCY, available: toNumber(available), staked: toNumber(staked) };
   }
 

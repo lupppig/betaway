@@ -219,6 +219,7 @@ describe('stakes and the wallet', () => {
       { stake: 10_000.5 },
       { stake: 10_000_001 },
       { stake: STAKE, prizeSplit: [40, 20, 10] },
+      { stake: STAKE, prizeSplit: [40, 30, 30] },
     ]) {
       expectError(await open(ada, [tunde], terms), 400, 'VALIDATION_FAILED');
     }
@@ -248,6 +249,22 @@ describe('stakes and the wallet', () => {
           key: 'forged',
           entries: { create: { accountId: account.id, amount: 5n } },
         },
+      }),
+    ).rejects.toThrow(/unbalanced/);
+    const entry = await app.database.ledgerEntry.findFirstOrThrow({
+      where: { accountId: account.id },
+    });
+    await expect(app.database.ledgerEntry.delete({ where: { id: entry.id } })).rejects.toThrow(
+      /unbalanced/,
+    );
+    // Moving an entry leaves the transaction it came from unbalanced.
+    const empty = await app.database.ledgerTransaction.create({
+      data: { kind: 'GRANT', key: 'empty' },
+    });
+    await expect(
+      app.database.ledgerEntry.update({
+        where: { id: entry.id },
+        data: { transactionId: empty.id },
       }),
     ).rejects.toThrow(/unbalanced/);
     await expect(
