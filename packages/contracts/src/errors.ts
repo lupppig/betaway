@@ -23,6 +23,7 @@ export const errorCodeSchema = z.enum([
   'NOT_YOUR_TURN',
   'ALREADY_CHOSEN',
   'OPENER_ONLY',
+  'NOT_YOUR_MESSAGE',
 ]);
 
 /** Body of every expected error response. `fields` maps a field name to its problem. */

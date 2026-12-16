@@ -27,6 +27,7 @@ model User {
   matchesOpened      Match[]             @relation("opener")
   matchesWon         Match[]             @relation("winner")
   matchPlayers       MatchPlayer[]
+  messages           Message[]
 }
 
 /// Reason: a user has many, and each one expires or is revoked separately.
@@ -78,6 +79,7 @@ model Room {
 
   members RoomMember[]
   matches Match[]
+  messages Message[]
 }
 
 enum RoomRole {
@@ -174,4 +176,23 @@ model MatchEvent {
   match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
 
   @@id([matchId, sequence])
+}
+
+/// Reason: a room has many messages, each with its own author and time. Deleting a message
+/// deletes its row, so nothing of it is kept.
+model Message {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  roomId    String   @db.Uuid
+  authorId  String   @db.Uuid
+  /// Made by the author's browser, so that sending a message again cannot post it twice.
+  clientId  String   @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, clientId])
+  /// A room's messages in order. IDs begin with their creation time.
+  @@index([roomId, id])
 }

@@ -1,9 +1,16 @@
 'use client';
 
-import type { MatchViewResponse, MediaAccessResponse, RoomResponse } from '@betaway/contracts';
+import type {
+  MatchViewResponse,
+  MediaAccessResponse,
+  MessagePageResponse,
+  RoomResponse,
+} from '@betaway/contracts';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState, type ReactNode } from 'react';
+import { ChatPanel } from '@/features/chat/components/chat-panel';
+import { useChat } from '@/features/chat/use-chat';
 import { MatchPanel } from '@/features/matches/components/match-panel';
 import { useMatch } from '@/features/matches/use-match';
 import { useAction } from '@/lib/use-action';
@@ -11,6 +18,7 @@ import { requestMediaAccess } from '../api';
 import type { InviteLink } from '../data';
 import { useRoomEvents } from '../use-room-events';
 import type { CallDevices } from './call';
+import { CallSide } from './call-side';
 import { Lobby } from './lobby';
 
 // The media library is large, so it loads only when someone joins a call.
@@ -28,6 +36,7 @@ interface RoomScreenProps {
   invite: InviteLink | null;
   accountId: string;
   initialMatch: MatchViewResponse;
+  initialMessages: MessagePageResponse;
   pastMatches: ReactNode;
 }
 
@@ -37,6 +46,7 @@ export function RoomScreen({
   invite,
   accountId,
   initialMatch,
+  initialMessages,
   pastMatches,
 }: RoomScreenProps) {
   const router = useRouter();
@@ -59,14 +69,28 @@ export function RoomScreen({
   );
 
   const match = useMatch(room.id, initialMatch);
+  const chat = useChat(room.id, initialMessages);
   const connected = useRoomEvents(room.id, {
     onEvent(event) {
-      if (event.type === 'match.updated') match.receiveUpdate(event.match);
-      // Updates the members, or adds the finished match to the past ones.
-      if (event.type === 'room.updated' || event.match.status === 'FINISHED') router.refresh();
+      switch (event.type) {
+        case 'room.updated':
+          router.refresh();
+          break;
+        case 'match.updated':
+          match.receiveUpdate(event.match);
+          // Adds the match to the past ones.
+          if (event.match.status === 'FINISHED') router.refresh();
+          break;
+        case 'message.posted':
+          chat.add(event.message);
+          break;
+        case 'message.deleted':
+          chat.remove(event.messageId);
+      }
     },
     onConnect() {
       match.reload();
+      chat.reload();
       router.refresh();
     },
   });
@@ -80,14 +104,26 @@ export function RoomScreen({
     />
   );
 
+  const chatPanel = (
+    <ChatPanel roomId={room.id} accountId={accountId} isHost={invite !== null} chat={chat} />
+  );
+
   if (access) {
     return (
       <Call
         roomName={room.name}
         access={access}
         devices={devices}
-        match={matchPanel}
         onEnd={endCall}
+        side={
+          <CallSide
+            match={matchPanel}
+            chat={chatPanel}
+            turn={match.view.match && `${match.view.match.id} ${match.view.match.play?.turn}`}
+            messages={chat.messages}
+            accountId={accountId}
+          />
+        }
       />
     );
   }
@@ -101,6 +137,7 @@ export function RoomScreen({
       joining={join.pending}
       problem={join.error?.message ?? callProblem}
       match={matchPanel}
+      chat={chatPanel}
       pastMatches={pastMatches}
       onJoin={join.run}
     />

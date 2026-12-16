@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { matchSchema } from './matches.js';
+import { messageSchema } from './messages.js';
 
 /** Sent by a client to follow a room. The server answers with `{ ok: boolean }`. */
 export const FOLLOW_ROOM = 'room:follow';
@@ -16,6 +17,8 @@ export const roomEventSchema = z.discriminatedUnion('type', [
   /** Members or presence changed, or the room closed. Load the room again. */
   z.object({ type: z.literal('room.updated') }),
   z.object({ type: z.literal('match.updated'), match: matchSchema }),
+  z.object({ type: z.literal('message.posted'), message: messageSchema }),
+  z.object({ type: z.literal('message.deleted'), messageId: z.uuid() }),
 ]);
 
 export type RoomEvent = z.infer<typeof roomEventSchema>;

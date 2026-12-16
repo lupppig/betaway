@@ -23,7 +23,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Landing page, signed-in navigation and chip toss                                     | Working          |
 | Live events                                                                          | Sample data only |
 | Rooms: invite links, membership, audio/video calls                                   | Working          |
-| Text chat in rooms                                                                   | Planned, next    |
+| Text chat in rooms                                                                   | Working          |
 | Rock-paper-scissors for 2 to 8 players, with live updates                            | Working          |
 | Player records: wins, losses, head-to-head, past matches                             | Working          |
 | Other games, matchmaking, tournaments, wallets, markets                              | Planned, later   |
@@ -226,6 +226,15 @@ Webhooks go to port 4100, set in `livekit.dev.yaml`. After changing that file, r
 - Serve the site over HTTPS. Browsers refuse camera and microphone access without it, except on localhost.
 - Run a TURN server. Without one, people behind strict firewalls cannot connect. Calls have only been tested on one machine.
 - Load test before claiming how many calls a server supports.
+
+### Chat
+
+`modules/chat` holds each room's messages. PostgreSQL keeps them, and `RoomChannel` pushes them.
+
+- **Order is by ID.** Message IDs are UUIDv7, so they begin with their creation time.
+- **Sending again is safe.** The browser gives each message a `clientId`, and an author can use one only once.
+- **Deleting removes the row,** so nothing is kept. Reporting a message will need evidence, so decide what to keep before building it.
+- **Clients catch up after reconnecting** by loading the newest page. `chat-state.ts` joins it with what they have.
 
 ### Realtime events
 
