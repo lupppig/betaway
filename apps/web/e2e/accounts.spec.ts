@@ -5,6 +5,7 @@ test('a visitor can register, sign in, edit their profile and recover their pass
   page,
   request,
 }) => {
+  test.skip(process.env.EMAIL_VERIFICATION === 'off', 'This covers confirming an email.');
   const { username, email } = newUser();
 
   await page.goto('/register');

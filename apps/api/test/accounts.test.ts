@@ -55,6 +55,22 @@ describe('accounts', () => {
 
   const me = (cookie: string) => app.http().get('/accounts/me').set('Cookie', cookie);
 
+  it('signs in without a confirmed email when verification is off', async () => {
+    await register().expect(202);
+    vi.stubEnv('EMAIL_VERIFICATION', 'off');
+    const relaxed = await startTestApp();
+    try {
+      await relaxed
+        .http()
+        .post('/sessions')
+        .send({ email: ada.email, password: ada.password })
+        .expect(201);
+    } finally {
+      vi.unstubAllEnvs();
+      await relaxed.close();
+    }
+  });
+
   describe('registration', () => {
     it('goes from registration to a signed-in account', async () => {
       await register({ ...ada, email: ' Ada@Example.com ', username: 'ADA' }).expect(202);

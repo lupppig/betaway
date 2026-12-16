@@ -1,6 +1,7 @@
 'use client';
 
 import { registerSchema } from '@betaway/contracts';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
@@ -8,18 +9,26 @@ import { PasswordField } from '@/components/password-field';
 import { TextField } from '@/components/text-field';
 import { TextLink } from '@/components/text-link';
 import { useApiForm } from '@/lib/use-api-form';
-import { register as registerAccount } from '../api';
+import { register as registerAccount, signIn } from '../api';
 import { FormHeading } from './form-heading';
 import { ResendVerification } from './resend-verification';
 
-export function RegisterForm() {
+/** Without email verification, which only local development allows, it signs in at once. */
+export function RegisterForm({ verifyEmail }: { verifyEmail: boolean }) {
+  const router = useRouter();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const { register, fieldError, isSubmitting, error, submit } = useApiForm({
     schema: registerSchema,
     defaultValues: { email: '', username: '', password: '' },
     async onSubmit(values) {
       await registerAccount(values);
-      setSentTo(values.email);
+      if (verifyEmail) {
+        setSentTo(values.email);
+        return;
+      }
+      await signIn({ email: values.email, password: values.password });
+      router.replace('/home');
+      router.refresh();
     },
   });
 

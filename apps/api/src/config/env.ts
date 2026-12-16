@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
 
-const envSchema = z.object({
+const fields = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -11,6 +11,8 @@ const envSchema = z.object({
   WEB_ORIGIN: z
     .url({ protocol: /^https?$/ })
     .refine((value) => URL.canParse(value) && new URL(value).origin === value),
+  /** `off` lets people sign in without confirming their email. For local development only. */
+  EMAIL_VERIFICATION: z.enum(['required', 'off']).default('required'),
   /** Where browsers and this API reach LiveKit. */
   LIVEKIT_URL: z.url({ protocol: /^wss?$/ }),
   LIVEKIT_API_KEY: z.string().min(1),
@@ -18,6 +20,12 @@ const envSchema = z.object({
   /** Proxies whose X-Forwarded-For header is believed, in Express `trust proxy` format. */
   TRUSTED_PROXIES: z.string().min(1).default('loopback'),
 });
+
+const envSchema = fields.refine(
+  (env) =>
+    env.EMAIL_VERIFICATION === 'required' || new URL(env.WEB_ORIGIN).hostname === 'localhost',
+  { path: ['EMAIL_VERIFICATION'] },
+);
 
 export type Env = z.infer<typeof envSchema>;
 

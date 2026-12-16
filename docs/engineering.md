@@ -125,6 +125,8 @@ Anything sent between the API and web app is defined once, as a Zod schema in `p
 
 The API validates its environment at startup and refuses to start if a value is missing or malformed. The error names the variables but never prints values, which may be secrets. To add a variable, update `apps/api/src/config/env.ts` and `.env.example`.
 
+To register without opening the confirmation email, set `EMAIL_VERIFICATION=off` in your `.env` and restart `pnpm dev`. It only works on localhost. CI keeps verification on, so run the browser tests with `required` before you change registration or sign-in.
+
 ### Health checks
 
 - `GET /health/live` reports that the process is running. It checks no dependencies, so a database outage does not cause every instance to restart.

@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 export function useTestEnvironment(): void {
   const envFile = new URL('../../../../.env', import.meta.url);
   if (existsSync(envFile)) process.loadEnvFile(envFile);
+  process.env.EMAIL_VERIFICATION = 'required';
   process.env.DATABASE_URL = withPath(process.env.DATABASE_URL, '/betaway_test');
   process.env.REDIS_URL = withPath(process.env.REDIS_URL, '/1');
 }
