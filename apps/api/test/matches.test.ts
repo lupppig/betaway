@@ -1,19 +1,15 @@
 import {
   apiErrorSchema,
-  FOLLOW_ROOM,
   matchViewSchema,
-  ROOM_EVENT,
-  roomEventSchema,
   roomSchema,
   type Choice,
   type ErrorCode,
   type MatchResponse,
-  type RoomEvent,
 } from '@betaway/contracts';
-import { io, type Socket } from 'socket.io-client';
 import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { replay, type MatchEvent } from '../src/modules/matches/domain/match.js';
+import { closeConnections, connect } from './support/connection.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
 
@@ -21,14 +17,13 @@ describe('matches', () => {
   let app: TestApp;
   /** A second API instance on the same database and Redis. */
   let other: TestApp;
-  const sockets: Socket[] = [];
 
   beforeAll(async () => {
     app = await startTestApp();
     other = await startTestApp();
   });
   beforeEach(() => app.reset());
-  afterEach(() => sockets.splice(0).forEach((socket) => socket.close()));
+  afterEach(closeConnections);
   afterAll(async () => {
     await app.close();
     await other.close();
@@ -80,31 +75,6 @@ describe('matches', () => {
   const runOutOfTime = (id: string) =>
     app.database.match.update({ where: { id }, data: { dueAt: new Date(Date.now() - 1) } });
 
-  async function connect(
-    user: SignedInUser | null,
-    { server = app, origin = process.env.WEB_ORIGIN! } = {},
-  ) {
-    const url = new URL(await server.url());
-    const socket = io(`http://127.0.0.1:${url.port}`, {
-      path: '/socket.io',
-      addTrailingSlash: false,
-      transports: ['websocket'],
-      reconnection: false,
-      forceNew: true,
-      extraHeaders: { origin, ...(user && { cookie: user.cookie }) },
-    });
-    sockets.push(socket);
-    const events: RoomEvent[] = [];
-    socket.on(ROOM_EVENT, (event: unknown) => events.push(roomEventSchema.parse(event)));
-    const connected = await new Promise<boolean>((resolve) => {
-      socket.once('connect', () => resolve(true));
-      socket.once('connect_error', () => resolve(false));
-    });
-    const follow = async (roomId: string) =>
-      ((await socket.timeout(2_000).emitWithAck(FOLLOW_ROOM, { roomId })) as { ok: boolean }).ok;
-    return { connected, events, follow };
-  }
-
   it('plays a match between three players and saves a result that can be replayed', async () => {
     const { users, host, room, id, match } = await startedMatch('ada', 'tunde', 'chidi');
     const [ada, tunde, chidi] = users as [SignedInUser, SignedInUser, SignedInUser];
@@ -133,7 +103,7 @@ describe('matches', () => {
   it('keeps choices secret until the round ends', async () => {
     const { host, friends, room, id } = await startedMatch('ada', 'tunde', 'chidi');
     const [tunde, chidi] = friends as [SignedInUser, SignedInUser];
-    const spy = await connect(tunde);
+    const spy = await connect(app, tunde);
     expect(await spy.follow(room.id)).toBe(true);
 
     const own = viewOf(await choose(host, id, 1, 'PAPER').expect(200));
@@ -260,7 +230,7 @@ describe('matches', () => {
 
   it('pushes updates to members connected to another API instance', async () => {
     const { host, friends, room } = await roomOf('ada', 'tunde');
-    const tunde = await connect(friends[0]!, { server: other });
+    const tunde = await connect(other, friends[0]!);
     expect(await tunde.follow(room.id)).toBe(true);
 
     const opened = matchOf(await openMatch(host, room.id, friends).expect(201));
@@ -277,17 +247,17 @@ describe('matches', () => {
   it('accepts live connections only from signed-in users on our own site', async () => {
     const { host, room } = await roomOf('ada');
     const eve = await createSignedInUser(app, 'eve');
-    expect((await connect(null)).connected).toBe(false);
-    expect((await connect(host, { origin: 'https://evil.example' })).connected).toBe(false);
-    expect(await (await connect(eve)).follow(room.id)).toBe(false);
-    expect(await (await connect(host)).follow(room.id)).toBe(true);
+    expect((await connect(app, null)).connected).toBe(false);
+    expect((await connect(app, host, { origin: 'https://evil.example' })).connected).toBe(false);
+    expect(await (await connect(app, eve)).follow(room.id)).toBe(false);
+    expect(await (await connect(app, host)).follow(room.id)).toBe(true);
   });
 
   it('stops sending events to someone who leaves the room', async () => {
     const { host, friends, room } = await roomOf('ada', 'tunde', 'chidi');
     const [tunde, chidi] = friends as [SignedInUser, SignedInUser];
-    const left = await connect(tunde);
-    const stayed = await connect(chidi);
+    const left = await connect(app, tunde);
+    const stayed = await connect(app, chidi);
     await left.follow(room.id);
     await stayed.follow(room.id);
 

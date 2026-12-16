@@ -62,6 +62,18 @@ test('two players meet in a call through an invite link', async ({
   await expectMovingVideos(host, 2);
   await expectMovingVideos(friend, 2);
 
+  // During a call the chat counts new messages, and a challenge brings the match back.
+  await friend.getByRole('button', { name: 'Chat' }).click();
+  await friend.getByRole('textbox', { name: 'Message' }).fill('Ready?');
+  await friend.getByRole('button', { name: 'Send' }).click();
+  await host.getByRole('button', { name: 'Chat, 1 new' }).click();
+  await expect(host.getByRole('log')).toContainText('Ready?');
+  await friend.getByRole('button', { name: 'Match', exact: true }).click();
+  await friend.getByRole('button', { name: 'Challenge 1 player' }).click();
+  await expect(host.getByRole('button', { name: 'Accept' })).toBeVisible();
+  await friend.getByRole('button', { name: 'Cancel match' }).click();
+  await expect(host.getByText('The match was cancelled before it started.')).toBeVisible();
+
   // The host sees what the friend switches off.
   const friendTile = host.getByRole('listitem').filter({ hasText: friendUser.username });
   await friend.getByRole('button', { name: 'Mute' }).click();

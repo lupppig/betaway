@@ -18,6 +18,7 @@ interface LobbyProps {
   joining: boolean;
   problem: string | null;
   match: ReactNode;
+  chat: ReactNode;
   pastMatches: ReactNode;
   onJoin: () => void;
 }
@@ -31,11 +32,12 @@ export function Lobby({
   joining,
   problem,
   match,
+  chat,
   pastMatches,
   onJoin,
 }: LobbyProps) {
   return (
-    <main className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-6 py-10 sm:px-12 lg:grid-cols-[1.2fr_1fr] lg:py-14">
+    <main className="mx-auto grid max-w-6xl *:min-w-0 gap-x-16 gap-y-12 px-6 py-10 sm:px-12 lg:grid-cols-[1.2fr_1fr] lg:py-14">
       <div>
         <h1 className="text-4xl font-bold tracking-tight break-words sm:text-6xl">{room.name}</h1>
         <div className="mt-5">
@@ -74,6 +76,7 @@ export function Lobby({
             </Button>
           </div>
         </section>
+        {chat}
         {invite && <InviteLinkField roomId={room.id} invite={invite} />}
         <EndMembership roomId={room.id} isHost={invite !== null} />
       </div>

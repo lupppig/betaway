@@ -60,6 +60,8 @@ export class RateLimiter {
 }
 
 function describeWait(milliseconds: number): string {
+  const seconds = Math.ceil(milliseconds / 1_000);
+  if (seconds < 60) return seconds === 1 ? '1 second' : `${seconds} seconds`;
   const minutes = Math.ceil(milliseconds / 60_000);
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }

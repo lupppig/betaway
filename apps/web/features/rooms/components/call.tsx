@@ -46,12 +46,13 @@ interface CallProps {
   access: MediaAccessResponse;
   /** What to switch on when the call starts. */
   devices: CallDevices;
-  match: ReactNode;
+  /** Shown beside the videos, and above them on phones. */
+  side: ReactNode;
   /** Called with a message if the call ended for any reason but the user leaving. */
   onEnd: (problem: string | null) => void;
 }
 
-export function Call({ roomName, access, devices, match, onEnd }: CallProps) {
+export function Call({ roomName, access, devices, side, onEnd }: CallProps) {
   const [failures, setFailures] = useState<DeviceFailures>({});
 
   return (
@@ -79,9 +80,9 @@ export function Call({ roomName, access, devices, match, onEnd }: CallProps) {
           <h1 className="text-2xl font-semibold break-words">{roomName}</h1>
           <CallStatus />
         </div>
-        <div className="grid flex-1 gap-3 px-3 sm:px-12 lg:grid-cols-[1fr_26rem]">
+        <div className="grid flex-1 *:min-w-0 gap-3 px-3 sm:px-12 lg:grid-cols-[1fr_26rem]">
           <div className="lg:order-last lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto">
-            {match}
+            {side}
           </div>
           <Participants />
         </div>

@@ -5,6 +5,7 @@ import { HealthModule } from './health/health.module.js';
 import { OriginGuard } from './http/origin.guard.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { ChatModule } from './modules/chat/chat.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 
@@ -15,6 +16,7 @@ import { RoomsModule } from './modules/rooms/rooms.module.js';
     HealthModule,
     AccountsModule,
     RoomsModule,
+    ChatModule,
     MatchesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],

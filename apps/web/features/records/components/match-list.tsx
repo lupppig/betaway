@@ -1,5 +1,5 @@
 import type { PastMatchResponse } from '@betaway/contracts';
-import { LocalDate } from '@/components/local-date';
+import { LocalTime } from '@/components/local-time';
 import { nameOf } from '@/lib/names';
 
 interface MatchListProps {
@@ -22,7 +22,7 @@ export function MatchList({ matches, accountId }: MatchListProps) {
               >
                 {youWon ? 'You won' : `${winner ? nameOf(winner) : 'A former member'} won`}
               </p>
-              <LocalDate value={openedAt} className="shrink-0 text-muted" />
+              <LocalTime value={openedAt} show="date" className="shrink-0 text-muted" />
             </div>
             <p className="mt-1 break-words text-muted tabular-nums">
               {players
