@@ -22,7 +22,7 @@ export function SignInForm() {
     async onSubmit(values) {
       setAttemptedEmail(values.email);
       await signIn(values);
-      router.replace('/account');
+      router.replace('/home');
       router.refresh();
     },
   });

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './motion.css';
 
 /* Design tokens. Components use these names, never raw colours. */
 @theme {
@@ -12,6 +13,7 @@
   --color-muted: #abada0;
   --color-lime: #c8f13a;
   --color-lime-bright: #d8fa62;
+  --color-amber: #ffb02e;
   --color-danger: #ff9183;
   --color-positive: #86d694;
 
@@ -51,5 +53,14 @@
   /* Headings receive focus from code when a screen changes, not from the keyboard. */
   h1:focus {
     outline: none;
+  }
+}
+
+@layer components {
+  /* A betting slip torn from a pad: scalloped along the bottom edge. */
+  .slip {
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+      radial-gradient(circle at 50% 0, #000 9px, transparent 9.5px) bottom / 20px 10px repeat-x;
   }
 }

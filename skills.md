@@ -1,6 +1,6 @@
 # BETAWAY — Engineering Skills & Architecture Handbook
 
-**Product:** Global P2P Competition & Wagering Platform  
+**Product:** Global P2P Betting & Competition Platform  
 **Architecture:** Modular Monolith, designed for horizontal scaling  
 **Language:** TypeScript  
 **Frontend:** Next.js  
@@ -1212,7 +1212,20 @@ Do not invent verification results or mark users verified without a genuine veri
 
 Keep eligibility and compliance boundaries explicit.
 
-Real-money wagering must remain disabled until required legal, age, identity and jurisdiction requirements are satisfied.
+Betaway accepts real-money bets. Peer-to-peer betting is core product scope, not an optional module.
+
+Real-money betting is released per jurisdiction. A jurisdiction is switched on only when all of these are live for it:
+
+- The required licence or legal approval.
+- Age verification.
+- Identity verification (KYC) and anti-money-laundering (AML) checks.
+- Geolocation enforcement.
+- Deposit, stake and loss limits, and self-exclusion.
+- The ledger, escrow and settlement, with passing transaction-safety tests.
+
+Enforce the jurisdiction switch on the server.
+
+Product copy describes Betaway as a betting platform. It must not say that Betaway does not accept bets, and must not offer a bet that the user cannot place.
 
 ---
 
@@ -1685,7 +1698,7 @@ A 100k socket test alone does not prove the platform can handle 100k active comp
 - Backup and recovery.
 - Compliance review.
 
-Real-money wagering remains disabled until all required legal and operational controls are satisfied.
+Real-money betting goes live per jurisdiction through the release gate in section 21.
 
 ---
 

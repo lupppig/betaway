@@ -4,6 +4,8 @@ Peer-to-peer competition platform. TypeScript modular monolith: NestJS API, Next
 
 Read `docs/engineering.md` for how the code works today and `docs/architecture/assessment.md` for decisions and open questions. `skills.md` is the full specification. Read the sections relevant to your task. It describes the target, not what exists.
 
+Read `apps/web/PRODUCT.md` before writing public copy or designing a screen. It defines who the product is for and what may be claimed.
+
 ## Commands
 
 - `pnpm infra:up` / `pnpm infra:down`: start or stop PostgreSQL, Redis, LiveKit and the Mailpit inbox. Needs `.env`, copied from `.env.example`.
@@ -29,7 +31,7 @@ Read `docs/engineering.md` for how the code works today and `docs/architecture/a
 
 ## Rules that must hold
 
-- Real-money wagering stays disabled.
+- Betaway is a real-money P2P betting platform. Betting is released per jurisdiction through the server-side gate in section 21 of `skills.md`. Never bypass it.
 - Money is never a JavaScript float. Use integer minor units or exact decimals.
 - Financial writes are atomic, idempotent and double-entry. PostgreSQL is the source of truth, never Redis.
 - The server decides game results, permissions and balances. Never trust the client for them.
