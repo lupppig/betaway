@@ -1,5 +1,12 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { expect, test as base, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type APIRequestContext,
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+} from '@playwright/test';
 
 const mailpit = `http://localhost:${process.env.MAILPIT_WEB_PORT}`;
 export const password = 'correct horse battery';
@@ -43,4 +50,17 @@ export async function createAccount(request: APIRequestContext) {
   const link = await emailedLink(request, user.email, 'Confirm your email');
   await send('/accounts/verifications', { token: new URL(link).searchParams.get('token') });
   return user;
+}
+
+export async function signIn(page: Page, email: string) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** A separate browser session, because each user needs their own cookies. */
+export async function openSession(browser: Browser, options: BrowserContextOptions) {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  return { page, user: await createAccount(page.request) };
 }

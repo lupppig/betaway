@@ -1,8 +1,9 @@
 import type { RoomMemberResponse, RoomResponse } from '@betaway/contracts';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import type { InviteLink } from '../data';
-import { nameOf } from '../names';
+import { nameOf } from '@/lib/names';
 import type { CallDevices } from './call';
 import { EndMembership } from './end-membership';
 import { InviteLinkField } from './invite-link-field';
@@ -16,6 +17,7 @@ interface LobbyProps {
   onDevicesChange: (devices: CallDevices) => void;
   joining: boolean;
   problem: string | null;
+  match: ReactNode;
   onJoin: () => void;
 }
 
@@ -27,6 +29,7 @@ export function Lobby({
   onDevicesChange,
   joining,
   problem,
+  match,
   onJoin,
 }: LobbyProps) {
   return (
@@ -36,6 +39,7 @@ export function Lobby({
         <div className="mt-5">
           <Seats taken={room.members.length} />
         </div>
+        <div className="mt-8">{match}</div>
         <ul aria-label="Members" className="mt-8 divide-y divide-line border-y border-line">
           {room.members.map((member) => (
             <Member key={member.id} member={member} isYou={member.id === accountId} />

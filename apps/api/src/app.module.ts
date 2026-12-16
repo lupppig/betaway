@@ -5,10 +5,18 @@ import { HealthModule } from './health/health.module.js';
 import { OriginGuard } from './http/origin.guard.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { MatchesModule } from './modules/matches/matches.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 
 @Module({
-  imports: [ConfigModule, InfrastructureModule, HealthModule, AccountsModule, RoomsModule],
+  imports: [
+    ConfigModule,
+    InfrastructureModule,
+    HealthModule,
+    AccountsModule,
+    RoomsModule,
+    MatchesModule,
+  ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],
 })
 export class AppModule {}

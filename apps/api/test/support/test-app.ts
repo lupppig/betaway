@@ -38,6 +38,7 @@ export async function startTestApp() {
     redis,
     get: app.get.bind(app),
     http: () => request(app.getHttpServer()),
+    url: () => app.getUrl(),
     close: () => app.close(),
     async reset() {
       mailer.sent.length = 0;

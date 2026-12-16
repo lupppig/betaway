@@ -19,8 +19,7 @@ export default async function HomePage() {
           Welcome, {account.displayName ?? account.username}
         </h1>
         <p className="mt-4 max-w-lg text-lg text-muted">
-          Open a room to talk to your friends on video while you compete. Challenges launch with the
-          first hosted game.
+          Open a room, invite up to seven friends and play rock-paper-scissors on a video call.
         </p>
         <ButtonLink href="/rooms" className="mt-7">
           Go to your rooms

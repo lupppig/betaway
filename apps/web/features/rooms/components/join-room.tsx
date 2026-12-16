@@ -7,7 +7,7 @@ import { Notice } from '@/components/notice';
 import { FormHeading } from '@/features/accounts/components/form-heading';
 import { useAction } from '@/lib/use-action';
 import { joinRoom } from '../api';
-import { nameOf } from '../names';
+import { nameOf } from '@/lib/names';
 import { Seats } from './seats';
 
 interface JoinRoomProps {

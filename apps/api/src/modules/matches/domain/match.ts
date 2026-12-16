@@ -1,0 +1,147 @@
+import { ROUND_SECONDS } from '@betaway/contracts';
+import { MatchError } from './match-error.js';
+import {
+  rockPaperScissors as engine,
+  type Choice,
+  type RockPaperScissorsState,
+} from './rock-paper-scissors.js';
+
+export type MatchStatus = 'INVITING' | 'PLAYING' | 'FINISHED' | 'CANCELLED';
+export type MatchPlayerStatus = 'INVITED' | 'ACCEPTED' | 'DECLINED';
+
+/** Everything that changes the state of play. Stored as JSON, so never change old shapes. */
+export type MatchEvent =
+  | { type: 'STARTED'; playerIds: string[]; totalRounds: number }
+  | { type: 'CHOSE'; playerId: string; turn: number; choice: Choice }
+  | { type: 'TIMED_OUT'; turn: number };
+
+export interface MatchPlayer {
+  userId: string;
+  status: MatchPlayerStatus;
+  score: number;
+}
+
+export interface Match {
+  id: string;
+  roomId: string;
+  openedBy: string;
+  status: MatchStatus;
+  totalRounds: number;
+  version: number;
+  dueAt: Date | null;
+  winnerId: string | null;
+  players: MatchPlayer[];
+  /** Null until the match starts. */
+  play: RockPaperScissorsState | null;
+}
+
+/** A changed match, and the event that changed its state of play, if any. */
+export interface MatchChange {
+  match: Match;
+  event: MatchEvent | null;
+}
+
+export const INVITATION_MS = 10 * 60_000;
+const ROUND_MS = ROUND_SECONDS * 1_000;
+const MIN_PLAYERS = 2;
+
+export const inviteDeadline = (now: Date) => after(now, INVITATION_MS);
+
+/** Accepts or declines. Players may change their mind until the match starts. */
+export function respond(match: Match, userId: string, accept: boolean): MatchChange {
+  requireStatus(match, 'INVITING');
+  if (!match.players.some((player) => player.userId === userId)) {
+    throw new MatchError('NOT_YOUR_TURN');
+  }
+  // The opener plays. They cancel the match instead of declining their own challenge.
+  if (userId === match.openedBy) throw new MatchError('MATCH_CHANGED');
+
+  const status: MatchPlayerStatus = accept ? 'ACCEPTED' : 'DECLINED';
+  const players = match.players.map((player) =>
+    player.userId === userId ? { ...player, status: status } : player,
+  );
+  const everyoneDeclined = players.every(
+    (player) => player.userId === match.openedBy || player.status === 'DECLINED',
+  );
+  const changed = bump({ ...match, players });
+  return { match: everyoneDeclined ? end(changed, 'CANCELLED') : changed, event: null };
+}
+
+export function start(match: Match, userId: string, now: Date): MatchChange {
+  requireStatus(match, 'INVITING');
+  if (userId !== match.openedBy) throw new MatchError('OPENER_ONLY');
+  const playerIds = match.players
+    .filter(({ status }) => status === 'ACCEPTED')
+    .map((player) => player.userId);
+  if (playerIds.length < MIN_PLAYERS) throw new MatchError('NOT_ENOUGH_PLAYERS');
+  return play(match, { type: 'STARTED', playerIds, totalRounds: match.totalRounds }, now);
+}
+
+export function choose(
+  match: Match,
+  playerId: string,
+  move: { turn: number; choice: Choice },
+  now: Date,
+): MatchChange {
+  requireStatus(match, 'PLAYING');
+  return play(match, { type: 'CHOSE', playerId, ...move }, now);
+}
+
+export function cancel(match: Match, userId: string): MatchChange {
+  requireStatus(match, 'INVITING');
+  if (userId !== match.openedBy) throw new MatchError('OPENER_ONLY');
+  return { match: end(bump(match), 'CANCELLED'), event: null };
+}
+
+/** Ends the current stage if its time is up. Returns null if there is nothing to do. */
+export function timeOut(match: Match, now: Date): MatchChange | null {
+  if (!match.dueAt || match.dueAt > now) return null;
+  if (!match.play) return { match: end(bump(match), 'CANCELLED'), event: null };
+  return play(match, { type: 'TIMED_OUT', turn: match.play.turn }, now);
+}
+
+/** Rebuilds the state of play from the match's events. */
+export function replay(events: MatchEvent[]): RockPaperScissorsState | null {
+  return events.reduce<RockPaperScissorsState | null>(apply, null);
+}
+
+function apply(state: RockPaperScissorsState | null, event: MatchEvent): RockPaperScissorsState {
+  if (event.type === 'STARTED') return engine.start(event.playerIds, event);
+  if (!state) throw new Error(`${event.type} came before STARTED`);
+  if (event.type === 'TIMED_OUT') return engine.timeOut(state);
+  const next = engine.move(state, event.playerId, event);
+  if ('refused' in next) throw new MatchError(next.refused);
+  return next;
+}
+
+function play(match: Match, event: MatchEvent, now: Date): MatchChange {
+  const state = apply(match.play, event);
+  const newTurn = state.turn !== match.play?.turn;
+  const changed: Match = {
+    ...bump(match),
+    status: 'PLAYING',
+    play: state,
+    dueAt: newTurn ? after(now, ROUND_MS) : match.dueAt,
+    players: match.players.map((player) => ({
+      ...player,
+      score: state.scores[player.userId] ?? 0,
+    })),
+  };
+  const outcome = engine.outcome(state);
+  if (!outcome) return { match: changed, event };
+  return outcome.type === 'WON'
+    ? { match: { ...end(changed, 'FINISHED'), winnerId: outcome.winnerId }, event }
+    : { match: end(changed, 'CANCELLED'), event };
+}
+
+const after = (now: Date, milliseconds: number) => new Date(now.getTime() + milliseconds);
+const bump = (match: Match): Match => ({ ...match, version: match.version + 1 });
+const end = (match: Match, status: 'FINISHED' | 'CANCELLED'): Match => ({
+  ...match,
+  status,
+  dueAt: null,
+});
+
+function requireStatus(match: Match, status: MatchStatus): void {
+  if (match.status !== status) throw new MatchError('MATCH_CHANGED');
+}

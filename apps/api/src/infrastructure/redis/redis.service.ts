@@ -18,6 +18,17 @@ export class RedisService implements OnModuleDestroy {
     this.client.on('error', (error: Error) => this.logger.warn(`Redis: ${error.message}`));
   }
 
+  /** A connection for Pub/Sub, which cannot share one. It waits for Redis to come back. */
+  duplicate(): Redis {
+    const client = this.client.duplicate({
+      enableOfflineQueue: true,
+      maxRetriesPerRequest: null,
+      commandTimeout: undefined,
+    });
+    client.on('error', (error: Error) => this.logger.warn(`Redis Pub/Sub: ${error.message}`));
+    return client;
+  }
+
   async ping(): Promise<void> {
     await this.client.ping();
   }

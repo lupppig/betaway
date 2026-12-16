@@ -32,9 +32,9 @@ People compete against each other, never against the platform. The contest and t
 
 **Working now:** registration, email confirmation, sign-in, password recovery, a display name, and a heads-or-tails chip toss that stakes and stores nothing. Live events are sample data.
 
-**Rooms work:** a signed-in user can open a room, invite people with a link, and hold an audio and video call of up to 8 people. Games cannot be played in a room yet.
+**Rooms work:** a signed-in user can open a room, invite people with a link, and hold an audio and video call of up to 8 people. Members can play rock-paper-scissors there, with 2 to 8 players and no stake.
 
-**Not built:** challenges, games, text chat, matchmaking, tournaments, rankings, communities, wallets and markets. Never present these as available. Sample data must be labelled as sample data.
+**Not built:** staked challenges, every other game, text chat, matchmaking, tournaments, rankings, communities, wallets and markets. Never present these as available. Sample data must be labelled as sample data.
 
 **Betting**
 

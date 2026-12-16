@@ -11,9 +11,9 @@ import {
 import { AccessToken, RoomServiceClient, TokenVerifier } from 'livekit-server-sdk';
 import type { Response } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSecretToken } from '../src/modules/accounts/domain/secret-token.js';
 import { MediaServer } from '../src/modules/rooms/application/media-server.js';
 import { RoomError } from '../src/modules/rooms/domain/room-error.js';
+import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
 
 const env = process.env as Record<string, string>;
@@ -35,34 +35,13 @@ describe('rooms', () => {
   });
   afterAll(() => app.close());
 
-  /** A signed-in user, created directly because accounts.test.ts covers registration. */
-  async function signedInUser(username: string) {
-    const { token, tokenHash } = createSecretToken();
-    const user = await app.database.user.create({
-      data: {
-        username,
-        email: `${username}@example.com`,
-        passwordHash: 'unused',
-        emailVerifiedAt: new Date(),
-        sessions: { create: { tokenHash, expiresAt: new Date(Date.now() + 60_000) } },
-      },
-    });
-    const send = (method: 'get' | 'post' | 'delete', path: string, body?: object) =>
-      app.http()[method](path).set('Cookie', `betaway_session=${token}`).send(body);
-    return {
-      id: user.id,
-      get: (path: string) => send('get', path),
-      post: (path: string, body?: object) => send('post', path, body),
-      delete: (path: string) => send('delete', path),
-    };
-  }
-  type User = Awaited<ReturnType<typeof signedInUser>>;
+  const signedInUser = (username: string) => createSignedInUser(app, username);
 
-  async function createRoom(host: User): Promise<RoomResponse> {
+  async function createRoom(host: SignedInUser): Promise<RoomResponse> {
     const response = await host.post('/rooms', { name: ' Friday chess ' }).expect(201);
     return roomSchema.parse(response.body);
   }
-  const join = (user: User, room: RoomResponse) =>
+  const join = (user: SignedInUser, room: RoomResponse) =>
     user.post('/rooms/joins', { token: room.invite!.token });
 
   function expectError(response: Response, status: number, code: ErrorCode) {
@@ -81,12 +60,12 @@ describe('rooms', () => {
       .set('Authorization', await token.toJwt())
       .send(body);
   }
-  const callEvent = (event: string, room: RoomResponse, user: User, sid: string) => ({
+  const callEvent = (event: string, room: RoomResponse, user: SignedInUser, sid: string) => ({
     event,
     room: { name: room.id },
     participant: { identity: user.id, sid },
   });
-  async function connectedIds(viewer: User, room: RoomResponse) {
+  async function connectedIds(viewer: SignedInUser, room: RoomResponse) {
     const response = await viewer.get(`/rooms/${room.id}`).expect(200);
     return roomSchema
       .parse(response.body)
