@@ -15,7 +15,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       # Actions are pinned to commits, because a tag can be moved to other code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,5 +30,12 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: cp .env.example .env
+      - run: pnpm infra:up
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm db:deploy
+      - run: pnpm --filter @betaway/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - if: failure()
+        run: pnpm infra:logs --tail 200

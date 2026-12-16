@@ -14,14 +14,14 @@ Real-money wagering is disabled, and stays that way until the legal, age, identi
 
 ## What works today
 
-| Area                                                    | Status                       |
-| ------------------------------------------------------- | ---------------------------- |
-| Monorepo, type checking, linting and tests              | Working                      |
-| Local PostgreSQL, Redis and LiveKit                     | Working                      |
-| API with validated configuration and health checks      | Working                      |
-| Web app                                                 | Development status page only |
-| Accounts, design system, competition rooms, audio/video | Planned, next                |
-| Games, matchmaking, tournaments, wallets, markets       | Planned, later               |
+| Area                                                                                 | Status         |
+| ------------------------------------------------------------------------------------ | -------------- |
+| Monorepo, type checking, linting and tests                                           | Working        |
+| Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working        |
+| API with validated configuration and health checks                                   | Working        |
+| Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
+| Landing page, application shell, competition rooms, audio/video                      | Planned, next  |
+| Games, matchmaking, tournaments, wallets, markets                                    | Planned, later |
 
 LiveKit runs locally, but the application does not connect to it yet.
 
@@ -33,16 +33,18 @@ You need Node.js 24, pnpm 12, and Docker with Compose.
 pnpm install
 cp .env.example .env
 pnpm infra:up
+pnpm db:deploy
 pnpm dev
 ```
 
-| Service    | Address                              |
-| ---------- | ------------------------------------ |
-| Web        | http://localhost:3100                |
-| API        | http://localhost:4100                |
-| PostgreSQL | `localhost:55442`                    |
-| Redis      | `localhost:56389`                    |
-| LiveKit    | `localhost:7880`, media on 7881–7882 |
+| Service     | Address                              |
+| ----------- | ------------------------------------ |
+| Web         | http://localhost:3100                |
+| API         | http://localhost:4100                |
+| PostgreSQL  | `localhost:55442`                    |
+| Redis       | `localhost:56389`                    |
+| LiveKit     | `localhost:7880`, media on 7881–7882 |
+| Email inbox | http://localhost:58025               |
 
 To check the setup, open the web app. It asks the API for its readiness and shows the result. You can also call the API directly:
 
@@ -50,13 +52,13 @@ To check the setup, open the web app. It asks the API for its readiness and show
 curl http://localhost:4100/health/ready
 ```
 
-`pnpm infra:down` stops the containers and keeps the database. `pnpm infra:logs` follows their output.
+`pnpm infra:down` stops the containers and keeps the database. `pnpm infra:logs -f` follows their output. Run `pnpm db:deploy` again whenever you pull new migrations.
 
 ### When something does not start
 
 - **"Missing or invalid environment variables"**: compare your `.env` with `.env.example`.
 - **The status page shows a dependency as down**: run `pnpm infra:up`, then `pnpm infra:logs` if it persists.
-- **A port is already in use**: change `API_PORT` and `API_URL`, or the PostgreSQL or Redis port and its URL, in `.env`. The web port is set in `apps/web/package.json`. The LiveKit ports are set in the Compose file and `livekit.dev.yaml`.
+- **A port is already in use**: change the port and the matching URL in `.env`. The web port is set in `apps/web/package.json`, and `WEB_ORIGIN` must match it. The LiveKit ports are set in the Compose file and `livekit.dev.yaml`.
 
 ## How the code is organised
 
@@ -78,7 +80,7 @@ We add a package or module when a feature needs it, so the larger layout in the 
 
 The API is a modular monolith: one deployable application, divided into domains such as users, competitions and wallets. This keeps transactions and debugging simple while the product is young. Clear boundaries let us extract a service later if measurements show a need.
 
-Each business domain will use four layers:
+Each business domain uses four layers. `modules/accounts` is the example to follow:
 
 | Layer             | Contains                                             |
 | ----------------- | ---------------------------------------------------- |
@@ -87,7 +89,29 @@ Each business domain will use four layers:
 | `infrastructure/` | Database, Redis and third-party implementations      |
 | `presentation/`   | Controllers, WebSocket gateways and input validation |
 
+The application layer declares what it needs as an abstract class, such as `AccountRepository`, and the infrastructure layer implements it. ESLint rejects imports that cross these layers in the wrong direction.
+
 Domains call each other through application services, never through each other's tables. The health module is too small to need these layers.
+
+### How the web app is organised
+
+| Folder             | Contains                                                              |
+| ------------------ | --------------------------------------------------------------------- |
+| `app/`             | Routes. Each page checks access, loads data and renders a feature.    |
+| `features/<name>/` | One product area: its components, API calls and server-side data      |
+| `components/`      | Shared building blocks, such as buttons and fields. No product logic. |
+| `lib/`             | Shared code without UI, such as the API client                        |
+
+Imports go in one direction: `app` uses `features`, and both use `components` and `lib`. ESLint enforces this.
+
+- **Start with server components.** Add `'use client'` only where a component needs state or events, such as a form.
+- **Build forms with `useApiForm`.** It validates with the shared contract, puts server errors beside their fields, and reports anything else in one place.
+- **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
+- **Handle every state:** loading, empty, error and success.
+
+The browser calls the API at `/api` on the web app's own address, and `proxy.ts` forwards the request. The session cookie is therefore first-party, and no CORS setup is needed. The proxy does not check access. The API does.
+
+TanStack Query and Zustand are in the plan but not installed, because nothing needs them yet. Add TanStack Query with the first screen that has live or cached server data.
 
 ### Shared contracts
 
@@ -101,6 +125,24 @@ The API validates its environment at startup and refuses to start if a value is 
 
 - `GET /health/live` reports that the process is running. It checks no dependencies, so a database outage does not cause every instance to restart.
 - `GET /health/ready` checks PostgreSQL and Redis and returns 503 if either is down. Load balancers should use this one.
+
+## Accounts and sessions
+
+- **Passwords** are hashed with Argon2id.
+- **Sessions** are rows in PostgreSQL, so they can be ended at once. The browser holds a random token in an HTTP-only cookie, and we store only its hash. A session lasts 14 days.
+- **Emailed links** work once. Confirmation links last 24 hours and password links last 30 minutes. A new link replaces the previous one.
+- **Resetting a password** ends every session and confirms the email, because the link proves control of the inbox. This lets someone recover an account that another person registered with their address.
+- **Responses do not reveal whether an email is registered.** Emails are sent after the response for the same reason. Usernames are public, so a taken one is reported. Someone could combine the two to test an email address, but each attempt emails its owner and is rate limited.
+- **Rate limits** are counted in Redis, per account and per IP address. If Redis is down, these requests are refused.
+- **Writes from other sites** are refused by comparing the `Origin` header with `WEB_ORIGIN`.
+
+To protect an endpoint, add `@UseGuards(SessionGuard)` and read the user with `@CurrentAccount()`. On a page, call `requireAccount()`.
+
+### Before this goes to production
+
+- The load balancer must replace any `X-Forwarded-For` header sent by the client, and `TRUSTED_PROXIES` must list our own proxies. Otherwise clients can avoid the IP limits. The API must not be reachable directly.
+- `WEB_ORIGIN` must use HTTPS. This also makes the session cookie `Secure`.
+- Choose an email provider. Emails are sent without a retry queue, so a failed one is logged and the user must ask again.
 
 ## Where data lives
 
@@ -165,7 +207,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm format:check
 
 6. Open a pull request that explains what changed and why, how you tested it, and any known limitations.
 
-CI runs the same checks on every pull request and every push to `dev`.
+For changes to screens, also run `pnpm test:e2e`. The first time, install its browser with `pnpm --filter @betaway/web exec playwright install --with-deps chromium`.
+
+CI runs all of these on every pull request and every push to `dev`.
 
 ### What tests should cover
 
@@ -177,7 +221,9 @@ CI runs the same checks on every pull request and every push to `dev`.
 | Frontend   | Desktop and mobile, with loading, empty and error states |
 | Permission | That users without access are refused                    |
 
-The current API tests replace PostgreSQL and Redis with fakes, so they run without Docker. Code that relies on transactions, locks or constraints must be tested against a real PostgreSQL database, because a fake cannot show that it is safe.
+API tests run the whole application against real PostgreSQL and Redis, so start the infrastructure first. They use a separate database, `betaway_test`, and Redis index 1, and clear both. Only email is faked. A fake database could not show that transactions, locks and constraints are safe.
+
+Browser tests use the development database and read emails from the local inbox.
 
 ### Adding a dependency
 

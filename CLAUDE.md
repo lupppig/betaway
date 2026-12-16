@@ -6,15 +6,21 @@ Read `docs/engineering.md` for how the code works today and `docs/architecture/a
 
 ## Commands
 
-- `pnpm infra:up` / `pnpm infra:down`: start or stop PostgreSQL, Redis and LiveKit. Needs `.env`, copied from `.env.example`.
+- `pnpm infra:up` / `pnpm infra:down`: start or stop PostgreSQL, Redis, LiveKit and the Mailpit inbox. Needs `.env`, copied from `.env.example`.
 - `pnpm dev`: web on 3100, API on 4100.
 - `pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm format:check`: run before calling work done.
-- One API test file: `pnpm --filter @betaway/api exec vitest run test/health.test.ts`
+- `pnpm db:migrate`: create and apply a migration after editing `schema.prisma`. `pnpm db:deploy` applies existing ones.
+- `pnpm test` needs the infrastructure running. It uses a separate `betaway_test` database.
+- `pnpm test:e2e`: browser tests. Run it for changes to screens or to the API they use.
+- One API test file: `pnpm --filter @betaway/api exec vitest run test/accounts.test.ts`
 
 ## Code conventions
 
 - The packages are ES modules. Relative imports in `apps/api` and `packages/contracts` need the `.js` extension.
 - In the API, inject with an explicit token: `@Inject(DatabaseService)`.
+- `apps/api/src/modules/accounts` is the reference for a domain module. `apps/web/features/accounts` is the reference for a frontend feature.
+- In the web app, routes in `app/` stay thin, product code lives in `features/<name>/`, and `components/` and `lib/` know nothing about features. ESLint enforces this.
+- Build forms with `useApiForm`. Use the colour tokens in `globals.css`, never raw colours.
 - Types that cross the API boundary are Zod schemas in `packages/contracts`.
 - Add environment variables to both `apps/api/src/config/env.ts` and `.env.example`. Never log their values.
 - Every Prisma model needs a comment giving its reason to exist. Normalize, but do not over-normalize: see "Model design" in section 22 of `skills.md` before adding a model.

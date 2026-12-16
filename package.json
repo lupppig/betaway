@@ -9,14 +9,17 @@
   "scripts": {
     "infra:up": "docker compose --env-file .env -f infrastructure/docker/compose.yml up -d --wait",
     "infra:down": "docker compose --env-file .env -f infrastructure/docker/compose.yml down",
-    "infra:logs": "docker compose --env-file .env -f infrastructure/docker/compose.yml logs -f",
+    "infra:logs": "docker compose --env-file .env -f infrastructure/docker/compose.yml logs",
     "db:generate": "pnpm --filter @betaway/api db:generate",
+    "db:migrate": "pnpm --filter @betaway/api db:migrate",
+    "db:deploy": "pnpm --filter @betaway/api db:deploy",
     "prepare:workspace": "pnpm --filter @betaway/contracts build && pnpm db:generate",
     "dev": "pnpm prepare:workspace && pnpm -r --parallel dev",
     "build": "pnpm db:generate && pnpm -r build",
     "typecheck": "pnpm prepare:workspace && pnpm -r typecheck",
     "lint": "pnpm prepare:workspace && eslint .",
     "test": "pnpm prepare:workspace && pnpm -r test",
+    "test:e2e": "pnpm --filter @betaway/web test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

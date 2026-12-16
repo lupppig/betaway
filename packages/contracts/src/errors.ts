@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+export const errorCodeSchema = z.enum([
+  'VALIDATION_FAILED',
+  'UNAUTHENTICATED',
+  'INVALID_CREDENTIALS',
+  'EMAIL_NOT_VERIFIED',
+  'USERNAME_TAKEN',
+  'INVALID_OR_EXPIRED_LINK',
+  'UNTRUSTED_ORIGIN',
+  'RATE_LIMITED',
+]);
+
+/** Body of every expected error response. `fields` maps a field name to its problem. */
+export const apiErrorSchema = z.object({
+  code: errorCodeSchema,
+  message: z.string(),
+  fields: z.record(z.string(), z.string()).optional(),
+});
+
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
