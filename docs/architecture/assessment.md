@@ -1,7 +1,5 @@
 # Architecture assessment
 
-Written 16 December 2026, at the start of the project. The repository contained only a `.gitignore`, so there was no existing code to assess. This document reviews the plan in [skills.md](../../skills.md), records the decisions made so far, and lists what must be settled before later phases.
-
 ## Verdict
 
 The plan is sound: a modular monolith on PostgreSQL, with Redis for temporary state and LiveKit for media. The main risks are in the product rules, especially how results are verified for games we do not run. Four points in the specification need a decision before the work that depends on them.
