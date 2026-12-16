@@ -55,7 +55,7 @@ export class PrismaAccountRepository extends AccountRepository {
   }
 
   async verifyEmail(tokenHash: string): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       const userId = await this.useToken(tx, tokenHash, 'VERIFY_EMAIL');
       if (!userId) return false;
       await tx.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
@@ -64,7 +64,7 @@ export class PrismaAccountRepository extends AccountRepository {
   }
 
   async resetPassword(tokenHash: string, passwordHash: string): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       const userId = await this.useToken(tx, tokenHash, 'RESET_PASSWORD');
       if (!userId) return false;
       // Updating the user first takes the row lock that createSession waits for.
@@ -79,7 +79,7 @@ export class PrismaAccountRepository extends AccountRepository {
   }
 
   async createSession(account: Account, session: StoredToken): Promise<boolean> {
-    return this.db.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       const unchanged = await tx.$queryRaw<unknown[]>`
         SELECT 1 FROM "User"
         WHERE "id" = ${account.id}::uuid AND "passwordHash" = ${account.passwordHash}

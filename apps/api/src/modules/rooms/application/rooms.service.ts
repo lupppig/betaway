@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ROOM_CAPACITY } from '@betaway/contracts';
+import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { ProfileService } from '../../accounts/application/profile.service.js';
 import type { PublicProfile } from '../../accounts/domain/account.js';
 import { RoomError } from '../domain/room-error.js';
@@ -12,6 +13,7 @@ import { RoomRepository } from './room.repository.js';
 export interface RoomView {
   room: Room;
   members: { profile: PublicProfile; role: RoomRole; connected: boolean }[];
+  banned: PublicProfile[];
 }
 
 @Injectable()
@@ -22,6 +24,7 @@ export class RoomsService {
     @Inject(RoomPresence) private readonly presence: RoomPresence,
     @Inject(RoomChannel) private readonly channel: RoomChannel,
     @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(UnitOfWork) private readonly work: UnitOfWork,
   ) {}
 
   async create(name: string, hostId: string): Promise<RoomView> {
@@ -51,8 +54,7 @@ export class RoomsService {
 
   /** The previous invite stops working at once. */
   async replaceInvite(roomId: string, userId: string): Promise<RoomView> {
-    const room = await this.getOpenRoom(roomId, userId);
-    if (!isHost(room, userId)) throw new RoomError('HOST_ONLY');
+    const room = await this.getRoomAsHost(roomId, userId);
     const invite = createInvite();
     await this.rooms.replaceInvite(roomId, invite);
     return this.view({ ...room, ...invite });
@@ -81,15 +83,52 @@ export class RoomsService {
     this.channel.publish(roomId, { type: 'room.updated' });
   }
 
-  /** Accepts a closed room too, so that a failure to end the call can be retried. */
-  async close(roomId: string, userId: string): Promise<void> {
+  /**
+   * Accepts a closed room too, so that a failure to end the call can be retried. Runs
+   * `release` in the same transaction, and the room stays open if it throws.
+   */
+  async close(roomId: string, userId: string, release: () => Promise<unknown>): Promise<void> {
     const room = await this.rooms.findForMember(roomId, userId);
     if (!room) throw new RoomError('ROOM_NOT_FOUND');
     if (!isHost(room, userId)) throw new RoomError('HOST_ONLY');
-    await this.rooms.close(roomId);
+    await this.work.transaction(async () => {
+      await this.rooms.close(roomId);
+      await release();
+    });
     this.channel.publish(roomId, { type: 'room.updated' });
     this.channel.unfollow(roomId);
     await this.media.closeRoom(roomId);
+  }
+
+  /**
+   * Removes someone, who cannot rejoin until the host allows it. Runs `release` in the same
+   * transaction, and they stay if it throws. Succeeds for someone already removed, so that
+   * a failure to disconnect them can be retried.
+   */
+  async remove(
+    roomId: string,
+    hostId: string,
+    userId: string,
+    release: () => Promise<unknown>,
+  ): Promise<void> {
+    const room = await this.getRoomAsHost(roomId, hostId);
+    if (userId === hostId) throw new RoomError('HOST_CANNOT_LEAVE');
+    const isMember = room.members.some((member) => member.userId === userId);
+    if (!isMember && !room.bannedIds.includes(userId)) throw new RoomError('MEMBER_NOT_FOUND');
+    await this.work.transaction(async () => {
+      await this.rooms.ban(roomId, userId);
+      await release();
+    });
+    // Sent first, so that the removed person's own screen updates too.
+    this.channel.publish(roomId, { type: 'room.updated' });
+    this.channel.unfollow(roomId, userId);
+    await this.media.disconnect(roomId, userId);
+  }
+
+  /** Lets someone the host removed use an invite link again. */
+  async allowBack(roomId: string, hostId: string, userId: string): Promise<void> {
+    await this.getRoomAsHost(roomId, hostId);
+    await this.rooms.unban(roomId, userId);
   }
 
   /**
@@ -115,6 +154,20 @@ export class RoomsService {
     return room;
   }
 
+  /**
+   * Checks membership inside a transaction, and keeps it true until that ends. Use it when
+   * a change must not slip in after someone is removed or the room is closed.
+   */
+  async holdMembership(roomId: string, userId: string): Promise<void> {
+    if (!(await this.rooms.holdMembership(roomId, userId))) throw new RoomError('ROOM_NOT_FOUND');
+  }
+
+  private async getRoomAsHost(roomId: string, userId: string): Promise<Room> {
+    const room = await this.getOpenRoom(roomId, userId);
+    if (!isHost(room, userId)) throw new RoomError('HOST_ONLY');
+    return room;
+  }
+
   private async view(room: Room): Promise<RoomView> {
     const [view] = await this.views([room]);
     return view!;
@@ -123,7 +176,9 @@ export class RoomsService {
   /** Loads the names and presence of every room's members together. */
   private async views(rooms: Room[]): Promise<RoomView[]> {
     if (rooms.length === 0) return [];
-    const userIds = new Set(rooms.flatMap((room) => room.members.map(({ userId }) => userId)));
+    const userIds = new Set(
+      rooms.flatMap((room) => [...room.members.map(({ userId }) => userId), ...room.bannedIds]),
+    );
     const [profiles, connected] = await Promise.all([
       this.profiles.findPublic([...userIds]),
       this.presence.connectedUsers(rooms.map(({ id }) => id)),
@@ -135,6 +190,7 @@ export class RoomsService {
         if (!profile) return [];
         return [{ profile, role, connected: connected.get(room.id)?.has(userId) ?? false }];
       }),
+      banned: room.bannedIds.flatMap((userId) => profiles.get(userId) ?? []),
     }));
   }
 }

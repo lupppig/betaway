@@ -93,6 +93,36 @@ export function cancel(match: Match, userId: string): MatchChange {
   return { match: end(bump(match), 'CANCELLED'), event: null };
 }
 
+/**
+ * Whether this player is bound to the match: they accepted it, and so did someone else.
+ * Accepting is when a wager will be placed, so from then on a host must not be able to
+ * take them out, or a losing host could cancel a bet.
+ */
+export function isCommitted(match: Match, userId: string): boolean {
+  if (!isOpen(match)) return false;
+  const accepted = match.players.filter(({ status }) => status === 'ACCEPTED');
+  return accepted.length >= MIN_PLAYERS && accepted.some((player) => player.userId === userId);
+}
+
+/** Takes out someone the host is removing. Returns null if the match does not involve them. */
+export function removePlayer(match: Match, userId: string): MatchChange | null {
+  if (isCommitted(match, userId)) throw new MatchError('PLAYER_IN_MATCH');
+  if (match.status !== 'INVITING') return null;
+  if (userId === match.openedBy) return cancel(match, userId);
+  const invited = match.players.some(
+    (player) => player.userId === userId && player.status === 'INVITED',
+  );
+  return invited ? respond(match, userId, false) : null;
+}
+
+/** Ends a match whose room is closing. Returns null if it is already over. */
+export function closeRoom(match: Match): MatchChange | null {
+  if (!isOpen(match)) return null;
+  // The opener has always accepted, so they are bound as soon as anyone is.
+  if (isCommitted(match, match.openedBy)) throw new MatchError('MATCH_IN_PROGRESS');
+  return cancel(match, match.openedBy);
+}
+
 /** Ends the current stage if its time is up. Returns null if there is nothing to do. */
 export function timeOut(match: Match, now: Date): MatchChange | null {
   if (!match.dueAt || match.dueAt > now) return null;
@@ -134,6 +164,7 @@ function play(match: Match, event: MatchEvent, now: Date): MatchChange {
     : { match: end(changed, 'CANCELLED'), event };
 }
 
+const isOpen = ({ status }: Match) => status === 'INVITING' || status === 'PLAYING';
 const after = (now: Date, milliseconds: number) => new Date(now.getTime() + milliseconds);
 const bump = (match: Match): Match => ({ ...match, version: match.version + 1 });
 const end = (match: Match, status: 'FINISHED' | 'CANCELLED'): Match => ({

@@ -24,6 +24,7 @@ model User {
   sessions           Session[]
   verificationTokens VerificationToken[]
   roomMemberships    RoomMember[]
+  roomBans           RoomBan[]
   matchesOpened      Match[]             @relation("opener")
   matchesWon         Match[]             @relation("winner")
   matchPlayers       MatchPlayer[]
@@ -78,6 +79,7 @@ model Room {
   closedAt        DateTime? @db.Timestamptz(3)
 
   members RoomMember[]
+  bans RoomBan[]
   matches Match[]
   messages Message[]
 }
@@ -101,6 +103,19 @@ model RoomMember {
   @@id([roomId, userId])
   /// Listing a user's rooms.
   @@index([userId])
+}
+
+/// Reason: keeps someone the host removed from rejoining with an invite link. It is not a
+/// column on RoomMember, because a row there grants access to the room.
+model RoomBan {
+  roomId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
 }
 
 enum MatchStatus {

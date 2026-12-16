@@ -16,6 +16,8 @@ export interface Room {
   closedAt: Date | null;
   /** In the order they joined. The host is first. */
   members: RoomMember[];
+  /** Users the host removed, who cannot rejoin. */
+  bannedIds: string[];
 }
 
 export interface Invite {

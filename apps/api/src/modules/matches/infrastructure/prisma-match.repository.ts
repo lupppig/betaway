@@ -22,7 +22,7 @@ export class PrismaMatchRepository extends MatchRepository {
   }
 
   async open({ roomId, openedBy, opponentIds, ...match }: NewMatch): Promise<Match | null> {
-    return this.db.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       // The unique openRoomId makes this insert do nothing while another match is open.
       const [created] = await tx.match.createManyAndReturn({
         data: [
@@ -57,6 +57,14 @@ export class PrismaMatchRepository extends MatchRepository {
     return row && toMatch(row);
   }
 
+  async findOpenId(roomId: string): Promise<string | null> {
+    const row = await this.db.match.findUnique({
+      where: { openRoomId: roomId },
+      select: { id: true },
+    });
+    return row && row.id;
+  }
+
   async findLatest(roomId: string): Promise<Match | null> {
     const row = await this.db.match.findFirst({
       where: { roomId },
@@ -70,7 +78,7 @@ export class PrismaMatchRepository extends MatchRepository {
     matchId: string,
     decide: (match: Match) => MatchChange | null,
   ): Promise<Match | null> {
-    return this.db.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       // Simultaneous choices take turns here, so each one sees the one before it.
       await tx.$queryRaw`SELECT 1 FROM "Match" WHERE "id" = ${matchId}::uuid FOR UPDATE`;
       const row = await tx.match.findUnique({ where: { id: matchId }, include: WITH_HISTORY });

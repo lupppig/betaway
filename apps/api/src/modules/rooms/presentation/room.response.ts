@@ -6,16 +6,23 @@ import type {
 import type { RoomView } from '../application/rooms.service.js';
 import { isHost } from '../domain/room.js';
 
-/** Includes the invite only when the viewer is the host. */
-export function toRoomResponse({ room, members }: RoomView, viewerId: string): RoomResponse {
+/** Includes the invite and the removed people only when the viewer is the host. */
+export function toRoomResponse(
+  { room, members, banned }: RoomView,
+  viewerId: string,
+): RoomResponse {
+  const viewerIsHost = isHost(room, viewerId);
   return {
     id: room.id,
     name: room.name,
     createdAt: room.createdAt.toISOString(),
     members: members.map(toMemberResponse),
-    invite: isHost(room, viewerId)
+    invite: viewerIsHost
       ? { token: room.inviteToken, expiresAt: room.inviteExpiresAt.toISOString() }
       : null,
+    removed: viewerIsHost
+      ? banned.map(({ id, username, displayName }) => ({ id, username, displayName }))
+      : [],
   };
 }
 

@@ -15,6 +15,8 @@ export const errorCodeSchema = z.enum([
   'HOST_ONLY',
   'HOST_CANNOT_LEAVE',
   'MEDIA_UNAVAILABLE',
+  'MEMBER_NOT_FOUND',
+  'REMOVED_FROM_ROOM',
   'MATCH_NOT_FOUND',
   'MATCH_ALREADY_OPEN',
   'MATCH_CHANGED',
@@ -23,6 +25,8 @@ export const errorCodeSchema = z.enum([
   'NOT_YOUR_TURN',
   'ALREADY_CHOSEN',
   'OPENER_ONLY',
+  'PLAYER_IN_MATCH',
+  'MATCH_IN_PROGRESS',
   'NOT_YOUR_MESSAGE',
 ]);
 

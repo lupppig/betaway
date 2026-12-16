@@ -6,6 +6,7 @@ import { OriginGuard } from './http/origin.guard.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
+import { HostControlsModule } from './modules/host-controls/host-controls.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 
@@ -18,6 +19,7 @@ import { RoomsModule } from './modules/rooms/rooms.module.js';
     RoomsModule,
     ChatModule,
     MatchesModule,
+    HostControlsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],
 })

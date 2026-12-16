@@ -1,0 +1,157 @@
+'use client';
+
+import type { RoomMemberResponse, RoomResponse } from '@betaway/contracts';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
+import { nameOf } from '@/lib/names';
+import { useAction } from '@/lib/use-action';
+import { allowBack, removeMember } from '../api';
+
+interface MembersProps {
+  room: RoomResponse;
+  accountId: string;
+  isHost: boolean;
+  /** Players the host cannot remove until the match ends. */
+  committedIds: string[];
+}
+
+/** Everyone in the room and, for the host, the controls to remove them or let them back in. */
+export function Members({ room, accountId, isHost, committedIds }: MembersProps) {
+  return (
+    <div>
+      <ul aria-label="Members" className="divide-y divide-line border-y border-line">
+        {room.members.map((member) => (
+          <Member
+            key={member.id}
+            roomId={room.id}
+            member={member}
+            isYou={member.id === accountId}
+            removal={
+              !isHost || member.id === accountId
+                ? 'hidden'
+                : committedIds.includes(member.id)
+                  ? 'locked'
+                  : 'allowed'
+            }
+          />
+        ))}
+      </ul>
+      {room.removed.length > 0 && (
+        <section aria-labelledby="removed-heading" className="mt-8">
+          <h2 id="removed-heading" className="font-semibold">
+            Removed
+          </h2>
+          <p className="mt-1 text-sm text-muted">They cannot rejoin, even with an invite link.</p>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {room.removed.map((person) => (
+              <RemovedPerson key={person.id} roomId={room.id} person={person} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+interface MemberProps {
+  roomId: string;
+  member: RoomMemberResponse;
+  isYou: boolean;
+  removal: 'hidden' | 'locked' | 'allowed';
+}
+
+function Member({ roomId, member, isYou, removal }: MemberProps) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const remove = useAction(async () => {
+    await removeMember(roomId, member.id);
+    router.refresh();
+  });
+  const name = nameOf(member);
+
+  return (
+    <li className="py-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-lg font-semibold wrap-anywhere">
+            {name}
+            {isYou && <span className="font-normal text-muted"> (you)</span>}
+          </p>
+          <p className="text-sm text-muted first-letter:uppercase">
+            {member.role === 'HOST' && 'Host, '}
+            <span className={member.connected ? 'font-semibold text-lime' : ''}>
+              {member.connected ? 'in the call' : 'not in the call'}
+            </span>
+          </p>
+        </div>
+        {removal === 'locked' && (
+          <p className="shrink-0 text-right text-sm text-muted">Locked in until the match ends</p>
+        )}
+        {removal === 'allowed' && !confirming && (
+          <Button
+            variant="secondary"
+            aria-label={`Remove ${name}`}
+            className="shrink-0"
+            onClick={() => setConfirming(true)}
+          >
+            Remove
+          </Button>
+        )}
+      </div>
+      {/* Stays open if they accept a match meanwhile, so that the refusal can be read. */}
+      {confirming && removal !== 'hidden' && (
+        <div className="mt-4 space-y-4">
+          <p role="alert">
+            Remove {name}? They leave the call and cannot rejoin until you let them back in.
+          </p>
+          {remove.error && <Notice tone="error">{remove.error.message}</Notice>}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="danger"
+              autoFocus
+              pendingLabel={remove.pending && 'Removing…'}
+              onClick={remove.run}
+            >
+              Remove {name}
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+interface RemovedPersonProps {
+  roomId: string;
+  person: RoomResponse['removed'][number];
+}
+
+function RemovedPerson({ roomId, person }: RemovedPersonProps) {
+  const router = useRouter();
+  const allow = useAction(async () => {
+    await allowBack(roomId, person.id);
+    router.refresh();
+  });
+  return (
+    <li className="space-y-3 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <p className="min-w-0 font-semibold wrap-anywhere">{nameOf(person)}</p>
+        <Button
+          variant="secondary"
+          aria-label={`Let ${nameOf(person)} back in`}
+          className="shrink-0"
+          pendingLabel={allow.pending && 'Saving…'}
+          onClick={allow.run}
+        >
+          Let back in
+        </Button>
+      </div>
+      {allow.error && <Notice tone="error">{allow.error.message}</Notice>}
+    </li>
+  );
+}

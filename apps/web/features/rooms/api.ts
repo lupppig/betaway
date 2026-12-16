@@ -25,3 +25,10 @@ export const closeRoom = (roomId: string): Promise<void> =>
 
 export const requestMediaAccess = (roomId: string): Promise<MediaAccessResponse> =>
   apiRequest(`/rooms/${roomId}/media-tokens`, { method: 'POST', schema: mediaAccessSchema });
+
+export const removeMember = (roomId: string, userId: string): Promise<void> =>
+  apiRequest(`/rooms/${roomId}/members/${userId}`, { method: 'DELETE' });
+
+/** Lets someone the host removed join again with an invite link. */
+export const allowBack = (roomId: string, userId: string): Promise<void> =>
+  apiRequest(`/rooms/${roomId}/bans/${userId}`, { method: 'DELETE' });

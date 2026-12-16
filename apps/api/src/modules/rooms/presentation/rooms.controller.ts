@@ -87,12 +87,6 @@ export class RoomsController {
     return toRoomResponse(await this.rooms.get(id, account.id), account.id);
   }
 
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async close(@CurrentAccount() account: Account, @Param('id', roomId) id: string): Promise<void> {
-    await this.rooms.close(id, account.id);
-  }
-
   @Post(':id/invites')
   async replaceInvite(
     @CurrentAccount() account: Account,

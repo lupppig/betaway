@@ -1,9 +1,8 @@
-import type { RoomMemberResponse, RoomResponse } from '@betaway/contracts';
+import type { RoomResponse } from '@betaway/contracts';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import type { InviteLink } from '../data';
-import { nameOf } from '@/lib/names';
 import type { CallDevices } from './call';
 import { EndMembership } from './end-membership';
 import { InviteLinkField } from './invite-link-field';
@@ -12,13 +11,13 @@ import { Seats } from './seats';
 interface LobbyProps {
   room: RoomResponse;
   invite: InviteLink | null;
-  accountId: string;
   devices: CallDevices;
   onDevicesChange: (devices: CallDevices) => void;
   joining: boolean;
   problem: string | null;
   match: ReactNode;
   chat: ReactNode;
+  members: ReactNode;
   pastMatches: ReactNode;
   onJoin: () => void;
 }
@@ -26,13 +25,13 @@ interface LobbyProps {
 export function Lobby({
   room,
   invite,
-  accountId,
   devices,
   onDevicesChange,
   joining,
   problem,
   match,
   chat,
+  members,
   pastMatches,
   onJoin,
 }: LobbyProps) {
@@ -44,11 +43,7 @@ export function Lobby({
           <Seats taken={room.members.length} />
         </div>
         <div className="mt-8">{match}</div>
-        <ul aria-label="Members" className="mt-8 divide-y divide-line border-y border-line">
-          {room.members.map((member) => (
-            <Member key={member.id} member={member} isYou={member.id === accountId} />
-          ))}
-        </ul>
+        <div className="mt-8">{members}</div>
         {pastMatches}
       </div>
       <div className="space-y-12">
@@ -81,23 +76,6 @@ export function Lobby({
         <EndMembership roomId={room.id} isHost={invite !== null} />
       </div>
     </main>
-  );
-}
-
-function Member({ member, isYou }: { member: RoomMemberResponse; isYou: boolean }) {
-  return (
-    <li className="flex items-center justify-between gap-4 py-4">
-      <div className="min-w-0">
-        <p className="text-lg font-semibold break-words">
-          {nameOf(member)}
-          {isYou && <span className="font-normal text-muted"> (you)</span>}
-        </p>
-        {member.role === 'HOST' && <p className="text-sm text-muted">Host</p>}
-      </div>
-      <p className={member.connected ? 'shrink-0 font-semibold text-lime' : 'shrink-0 text-muted'}>
-        {member.connected ? 'In the call' : 'Not in the call'}
-      </p>
-    </li>
   );
 }
 
