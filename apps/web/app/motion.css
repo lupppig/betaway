@@ -52,6 +52,21 @@
     animation-delay: var(--delay);
   }
 
+  /* Continuous tickers and reels. Hovering over them pauses them. */
+  .tape {
+    animation: tape 45s linear infinite;
+  }
+  .reel {
+    animation: reel 22s linear infinite;
+  }
+  .tape-reverse,
+  .reel-reverse {
+    animation-direction: reverse;
+  }
+  .moving:hover :is(.tape, .reel) {
+    animation-play-state: paused;
+  }
+
   /* Event details open and close smoothly. */
   .event-row {
     interpolate-size: allow-keywords;
@@ -68,15 +83,6 @@
   }
 
   @supports (animation-timeline: view()) {
-    /* Two tapes of games, pulled in opposite directions by scrolling. */
-    .tape {
-      animation: tape linear both;
-      animation-timeline: view();
-    }
-    .tape-reverse {
-      animation-direction: reverse;
-    }
-
     /* The slip is dealt onto the page, then stamped. */
     .slip-deal {
       animation: slip-deal cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -89,11 +95,36 @@
       animation-range: cover 38% cover 50%;
     }
 
-    /* Each step lights up as it reaches reading height. */
-    .step-title {
-      animation: step-title linear both;
-      animation-timeline: view();
-      animation-range: entry 20% cover 40%;
+    /* Three panels pinned to the screen, moved sideways by vertical scrolling. Very short
+       screens cannot fit a panel, so they keep the stacked layout. */
+    @media (min-height: 520px) {
+      .slides {
+        height: 320vh;
+        view-timeline: --slides;
+      }
+      .slides-frame {
+        display: flex;
+        flex-direction: column;
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        overflow: clip;
+      }
+      .slides-track {
+        display: flex;
+        flex: 1;
+        width: 300%;
+        animation: slides linear both;
+        animation-timeline: --slides;
+        animation-range: contain 5% contain 95%;
+      }
+      .slides-symbol {
+        animation: slides-symbol linear both;
+        animation-timeline: --slides;
+      }
+      .slides-track > li {
+        width: calc(100% / 3);
+      }
     }
 
     /* Rows turn over like a results board. */
@@ -182,11 +213,13 @@
   }
 }
 @keyframes tape {
-  from {
-    transform: translateX(0);
-  }
   to {
-    transform: translateX(-28%);
+    transform: translateX(-50%);
+  }
+}
+@keyframes reel {
+  to {
+    transform: translateY(-50%);
   }
 }
 @keyframes slip-deal {
@@ -209,14 +242,17 @@
     transform: rotate(-12deg) scale(1);
   }
 }
-@keyframes step-title {
+@keyframes slides-symbol {
   from {
-    color: var(--color-control);
-    transform: translateX(-2.5rem);
+    transform: rotate(-160deg);
   }
   to {
-    color: var(--color-lime);
-    transform: none;
+    transform: rotate(160deg);
+  }
+}
+@keyframes slides {
+  to {
+    transform: translateX(calc(-200% / 3));
   }
 }
 @keyframes board-row {

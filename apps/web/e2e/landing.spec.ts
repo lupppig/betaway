@@ -32,3 +32,27 @@ test('nothing animates for people who ask for reduced motion', async ({ page }) 
   );
   expect(running).toBe(0);
 });
+
+test('the tickers and reels run by themselves and pause on hover', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Touch screens have no hover.');
+  await page.goto('/');
+  for (const selector of ['.tape', '.reel']) {
+    const moving = page.locator(selector).first();
+    await expect(moving).toHaveCSS('animation-play-state', 'running');
+    await page.locator('.moving', { has: page.locator(selector) }).hover();
+    await expect(moving).toHaveCSS('animation-play-state', 'paused');
+  }
+});
+
+test('every step fits on a short laptop screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto('/');
+  for (const panel of await page.locator('.slides-track > li').all()) {
+    expect(await panel.evaluate((li) => li.scrollHeight - li.clientHeight)).toBeLessThanOrEqual(0);
+    const bottom = await panel.evaluate((li) => {
+      const frame = li.closest('.slides-frame')!.getBoundingClientRect();
+      return li.getBoundingClientRect().bottom - frame.bottom;
+    });
+    expect(bottom).toBeLessThanOrEqual(1);
+  }
+});

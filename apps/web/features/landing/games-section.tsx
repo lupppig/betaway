@@ -1,25 +1,29 @@
 import { GAMES } from './games';
+import { Reels } from './reels';
 
 export function GamesSection() {
   return (
     <section className="px-6 py-24 sm:px-12 lg:py-36">
-      <div className="mx-auto max-w-6xl">
-        <h2 className="max-w-2xl text-5xl leading-none font-bold tracking-tight sm:text-6xl">
-          Games and markets in development
-        </h2>
-        <p className="mt-6 max-w-lg text-lg text-muted">
-          You cannot play or bet on these yet. Release dates have not been announced.
-        </p>
-        <ul className="mt-12 divide-y divide-line border-y border-line">
-          {GAMES.map(({ name, played }) => (
-            <li key={name} className="board-row">
-              <div className="flex items-baseline justify-between gap-6 py-4 transition-[background-color,color,padding] duration-200 hover:bg-lime hover:px-5 hover:text-ground">
-                <span className="font-display text-2xl font-semibold sm:text-3xl">{name}</span>
-                <span className="shrink-0 opacity-75">{played}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[1.3fr_1fr]">
+        <div>
+          <h2 className="max-w-2xl text-5xl leading-none font-bold tracking-tight sm:text-6xl">
+            Games and markets in development
+          </h2>
+          <p className="mt-6 max-w-lg text-lg text-muted">
+            You cannot play or bet on these yet. Release dates have not been announced.
+          </p>
+          <ul className="mt-12 divide-y divide-line border-y border-line">
+            {GAMES.map(({ name, played }) => (
+              <li key={name} className="board-row">
+                <div className="flex items-baseline justify-between gap-6 py-4 transition-[background-color,color,padding] duration-200 hover:bg-lime hover:px-5 hover:text-ground">
+                  <span className="font-display text-2xl font-semibold sm:text-3xl">{name}</span>
+                  <span className="shrink-0 opacity-75">{played}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Reels />
       </div>
     </section>
   );
