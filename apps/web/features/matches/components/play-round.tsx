@@ -7,6 +7,8 @@ import {
   type MatchResponse,
   type MatchViewResponse,
 } from '@betaway/contracts';
+import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
+import { formatMoney } from '@/lib/money';
 import { Notice } from '@/components/notice';
 import { useAction } from '@/lib/use-action';
 import { choose } from '../api';
@@ -75,6 +77,14 @@ export function PlayRound({ match, yourChoice, accountId, onChange }: PlayRoundP
         <RoundResult key={play.turn} result={play.lastRound} match={match} />
       )}
       <Scoreboard match={match} accountId={accountId} />
+      {match.stake > 0 && (
+        <div>
+          <p className="font-semibold tabular-nums">
+            Pot {formatMoney(match.pot)}, shared {match.prizeSplit.join('/')}
+          </p>
+          <TestMoneyNotice />
+        </div>
+      )}
     </div>
   );
 }

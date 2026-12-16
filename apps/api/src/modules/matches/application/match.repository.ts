@@ -5,6 +5,8 @@ export interface NewMatch {
   openedBy: string;
   opponentIds: string[];
   totalRounds: number;
+  stake: bigint;
+  prizeSplit: number[];
   dueAt: Date;
 }
 
@@ -22,7 +24,7 @@ export abstract class MatchRepository {
   abstract change(
     matchId: string,
     decide: (match: Match) => MatchChange | null,
-  ): Promise<Match | null>;
+  ): Promise<{ before: Match; after: Match } | null>;
   /** Matches whose current stage has run out of time, longest overdue first. */
   abstract findDue(now: Date, limit: number): Promise<string[]>;
 }

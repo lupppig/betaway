@@ -31,6 +31,8 @@ export class PrismaMatchRepository extends MatchRepository {
             openRoomId: roomId,
             openedById: openedBy,
             rounds: match.totalRounds,
+            stake: match.stake,
+            prizeSplit: match.prizeSplit,
             dueAt: match.dueAt,
           },
         ],
@@ -77,7 +79,7 @@ export class PrismaMatchRepository extends MatchRepository {
   async change(
     matchId: string,
     decide: (match: Match) => MatchChange | null,
-  ): Promise<Match | null> {
+  ): Promise<{ before: Match; after: Match } | null> {
     return this.database.transaction(async (tx) => {
       // Simultaneous choices take turns here, so each one sees the one before it.
       await tx.$queryRaw`SELECT 1 FROM "Match" WHERE "id" = ${matchId}::uuid FOR UPDATE`;
@@ -113,7 +115,7 @@ export class PrismaMatchRepository extends MatchRepository {
           data: { status: player.status, score: player.score },
         });
       }
-      return match;
+      return { before, after: match };
     });
   }
 
@@ -135,6 +137,8 @@ function toMatch(row: MatchRow): Match {
     openedBy: row.openedById,
     status: row.status,
     totalRounds: row.rounds,
+    stake: row.stake,
+    prizeSplit: row.prizeSplit,
     version: row.version,
     dueAt: row.dueAt,
     winnerId: row.winnerId,

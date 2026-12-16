@@ -5,6 +5,7 @@ import { ProfileService } from '../../accounts/application/profile.service.js';
 import type { PublicProfile } from '../../accounts/domain/account.js';
 import { RoomChannel } from '../../rooms/application/room-channel.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
+import { WalletService } from '../../wallet/application/wallet.service.js';
 import { MatchError } from '../domain/match-error.js';
 import {
   cancel,
@@ -18,6 +19,7 @@ import {
   type Match,
   type MatchChange,
 } from '../domain/match.js';
+import { movementOf } from '../domain/prizes.js';
 import { toMatchResponse } from './match.response.js';
 import { MatchRepository } from './match.repository.js';
 
@@ -34,6 +36,7 @@ export class MatchesService {
     @Inject(RoomsService) private readonly rooms: RoomsService,
     @Inject(RoomChannel) private readonly channel: RoomChannel,
     @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(WalletService) private readonly wallet: WalletService,
     @Inject(UnitOfWork) private readonly work: UnitOfWork,
   ) {}
 
@@ -52,13 +55,17 @@ export class MatchesService {
     }
     const match = await this.work.transaction(async () => {
       await this.rooms.holdMembership(roomId, userId);
-      return this.matches.open({
+      const opened = await this.matches.open({
         roomId,
         openedBy: userId,
         opponentIds: input.playerIds,
         totalRounds: input.totalRounds,
+        stake: BigInt(input.stake),
+        prizeSplit: input.prizeSplit,
         dueAt: inviteDeadline(new Date()),
       });
+      if (opened) await this.moveMoney(null, opened);
+      return opened;
     });
     if (!match) throw new MatchError('MATCH_ALREADY_OPEN');
     return this.publish(match);
@@ -82,7 +89,7 @@ export class MatchesService {
 
   /** Moves a match on if its time is up. Safe to call from several servers at once. */
   async timeOut(matchId: string): Promise<void> {
-    const match = await this.matches.change(matchId, (current) => timeOut(current, new Date()));
+    const match = await this.save(matchId, (current) => timeOut(current, new Date()));
     if (match) await this.publish(match);
   }
 
@@ -108,7 +115,7 @@ export class MatchesService {
     decide: (match: Match) => MatchChange | null,
   ): Promise<Match | null> {
     const id = await this.matches.findOpenId(roomId);
-    return id ? this.matches.change(id, decide) : null;
+    return id ? this.save(id, decide) : null;
   }
 
   private async change(
@@ -120,10 +127,32 @@ export class MatchesService {
     if (!current) throw new MatchError('MATCH_NOT_FOUND');
     const match = await this.work.transaction(async () => {
       await this.rooms.holdMembership(current.roomId, userId);
-      return this.matches.change(matchId, decide);
+      return this.save(matchId, decide);
     });
     if (!match) throw new MatchError('MATCH_NOT_FOUND');
     return this.publish(match);
+  }
+
+  /** Saves a change together with the money it moves, or neither. */
+  private save(
+    matchId: string,
+    decide: (match: Match) => MatchChange | null,
+  ): Promise<Match | null> {
+    return this.work.transaction(async () => {
+      const change = await this.matches.change(matchId, decide);
+      if (!change) return null;
+      await this.moveMoney(change.before, change.after);
+      return change.after;
+    });
+  }
+
+  private async moveMoney(before: Match | null, after: Match): Promise<void> {
+    const movement = movementOf(before, after);
+    if (!movement) return;
+    // Each version of a match moves money at most once.
+    const key = `match:${after.id}:${after.version}`;
+    if (movement.kind === 'STAKE') await this.wallet.holdStakes(after.id, key, movement.payments);
+    else await this.wallet.payOut(after.id, key, movement.kind, movement.payments);
   }
 
   private async publish(match: Match): Promise<MatchView> {

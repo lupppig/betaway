@@ -15,7 +15,8 @@ const RESPONSES: Record<MatchErrorCode, { status: HttpStatus; message: string }>
   },
   NOT_ENOUGH_PLAYERS: {
     status: HttpStatus.CONFLICT,
-    message: 'At least one opponent must accept before the match can start.',
+    message:
+      'Not enough players have accepted. You need an opponent, and a player for every prize.',
   },
   OPPONENT_NOT_IN_ROOM: {
     status: HttpStatus.CONFLICT,

@@ -1,6 +1,10 @@
 'use client';
 
 import {
+  MAX_STAKE,
+  MIN_STAKE,
+  MINOR_UNITS,
+  prizeSplitSchema,
   ROUND_OPTIONS,
   type MatchViewResponse,
   type OpenMatchInput,
@@ -9,9 +13,12 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
+import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
 import { useAction } from '@/lib/use-action';
 import { openMatch } from '../api';
+import { PrizeSplitField } from './prize-split-field';
 
 interface OpenMatchFormProps {
   roomId: string;
@@ -25,7 +32,23 @@ export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProp
   /** Stored as exclusions, so that someone who joins the room now is challenged too. */
   const [excluded, setExcluded] = useState<string[]>([]);
   const playerIds = opponents.map(({ id }) => id).filter((id) => !excluded.includes(id));
-  const open = useAction(async () => onChange(await openMatch(roomId, { totalRounds, playerIds })));
+  /** In whole naira, as typed. Empty means no stake. */
+  const [stakeText, setStakeText] = useState('500');
+  const stake = Math.round(Number(stakeText) * MINOR_UNITS);
+  const [split, setSplit] = useState([100]);
+  // Someone may have left, or been unticked, since the split was chosen.
+  const players = playerIds.length + 1;
+  const problem = findProblem(stake, split, players);
+  const open = useAction(async () =>
+    onChange(
+      await openMatch(roomId, {
+        totalRounds,
+        playerIds,
+        stake,
+        prizeSplit: stake > 0 ? split : [100],
+      }),
+    ),
+  );
 
   if (opponents.length === 0) {
     return (
@@ -40,14 +63,14 @@ export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProp
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!open.pending && playerIds.length > 0) open.run();
+        if (!open.pending && playerIds.length > 0 && !problem) open.run();
       }}
     >
       <div>
         <h2 className="text-2xl font-semibold">Rock-paper-scissors</h2>
         <p className="mt-2 text-muted">
           Score 1 point for every player you beat in a round. The most points after the last round
-          wins. No stake is involved.
+          wins.
         </p>
       </div>
       <fieldset>
@@ -92,14 +115,58 @@ export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProp
           ))}
         </div>
       </fieldset>
+      <div>
+        <label htmlFor="stake" className="block font-medium">
+          Stake each, in naira
+        </label>
+        <p id="stake-hint" className="mt-0.5 text-sm text-muted">
+          Leave it empty to play without a stake.
+        </p>
+        <input
+          id="stake"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={MAX_STAKE / MINOR_UNITS}
+          step={1}
+          aria-describedby="stake-hint"
+          value={stakeText}
+          onChange={(event) => setStakeText(event.target.value)}
+          className="mt-2 h-12 w-full rounded-md border border-control bg-ground px-3.5 text-base tabular-nums caret-lime"
+        />
+      </div>
+      {stake > 0 && (
+        <>
+          <PrizeSplitField players={Math.max(2, players)} value={split} onChange={setSplit} />
+          <TestMoneyNotice />
+        </>
+      )}
       {open.error && <Notice tone="error">{open.error.message}</Notice>}
       {playerIds.length === 0 ? (
         <p className="text-muted">Choose at least one opponent.</p>
+      ) : problem ? (
+        <p role="status" className="text-amber">
+          {problem}
+        </p>
       ) : (
         <Button type="submit" className="w-full" pendingLabel={open.pending && 'Challenging…'}>
           Challenge {playerIds.length} {playerIds.length === 1 ? 'player' : 'players'}
+          {stake > 0 && ` for ${formatMoney(stake)}`}
         </Button>
       )}
     </form>
   );
+}
+
+/** Why these terms cannot be offered, or null. The server checks them again. */
+function findProblem(stake: number, split: number[], players: number): string | null {
+  if (stake === 0) return null;
+  if (!(stake >= MIN_STAKE && stake <= MAX_STAKE)) {
+    return `Stake between ${formatMoney(MIN_STAKE)} and ${formatMoney(MAX_STAKE)}.`;
+  }
+  if (split.length > players) {
+    return `You pay ${split.length} places, so challenge at least ${split.length - 1} players.`;
+  }
+  const checked = prizeSplitSchema.safeParse(split);
+  return checked.success ? null : `${checked.error.issues[0]?.message}.`;
 }

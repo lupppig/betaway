@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  MatchResponse,
   MatchViewResponse,
   MediaAccessResponse,
   MessagePageResponse,
@@ -42,6 +43,10 @@ interface RoomScreenProps {
   pastMatches: ReactNode;
 }
 
+/** Stakes move while players accept, and when a match is cancelled. */
+const movesMoney = ({ stake, status }: MatchResponse) =>
+  stake > 0 && (status === 'INVITING' || status === 'CANCELLED');
+
 /** A room is either in its lobby or in its call. */
 export function RoomScreen({
   room,
@@ -80,8 +85,8 @@ export function RoomScreen({
           break;
         case 'match.updated':
           match.receiveUpdate(event.match);
-          // Adds the match to the past ones.
-          if (event.match.status === 'FINISHED') router.refresh();
+          // Adds a finished match to the past ones, and updates the balance in the header.
+          if (event.match.status === 'FINISHED' || movesMoney(event.match)) router.refresh();
           break;
         case 'message.posted':
           chat.add(event.message);

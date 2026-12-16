@@ -1,4 +1,5 @@
 import type { MatchPlayerResponse, MatchResponse } from '@betaway/contracts';
+import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
 
 /** Everyone who is playing, highest score first. */
@@ -14,6 +15,11 @@ export function Scoreboard({ match, accountId }: { match: MatchResponse; account
             {player.id === accountId && <span className="text-muted"> (you)</span>}
             {match.status === 'PLAYING' && play && (
               <span className="block text-sm text-muted">{progress(player, play)}</span>
+            )}
+            {match.stake > 0 && player.prize !== null && (
+              <span className={`block text-sm ${player.prize > 0 ? 'text-lime' : 'text-muted'}`}>
+                {player.prize > 0 ? `Wins ${formatMoney(player.prize)}` : 'Wins nothing'}
+              </span>
             )}
           </p>
           <p className="font-display text-3xl font-bold tabular-nums">

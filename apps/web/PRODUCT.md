@@ -32,15 +32,17 @@ People compete against each other, never against the platform. The contest and t
 
 **Working now:** registration, email confirmation, sign-in, password recovery, a display name, and a heads-or-tails chip toss that stakes and stores nothing. Live events are sample data.
 
-**Rooms work:** a signed-in user can open a room, invite people with a link, and hold an audio and video call of up to 8 people. Members can write to each other in the room's text chat. The host can remove a member, but not one who has accepted a match, until it ends. Members can play rock-paper-scissors there, with 2 to 8 players and no stake. Finished matches give each player a private record: wins, losses, head-to-head scores and past matches. Members also see their room's past matches.
+**Rooms work:** a signed-in user can open a room, invite people with a link, and hold an audio and video call of up to 8 people. Members can write to each other in the room's text chat. The host can remove a member, but not one who has accepted a match, until it ends. Members can play rock-paper-scissors there, with 2 to 8 players. Finished matches give each player a private record: wins, losses, head-to-head scores and past matches. Members also see their room's past matches.
 
-**Not built:** staked challenges, every other game, matchmaking, tournaments, rankings, communities, wallets and markets. Never present these as available. Sample data must be labelled as sample data.
+**Stakes work with test money only.** Every player starts with ₦10,000 of test money, which has no value and cannot be deposited or withdrawn. Whoever opens a match sets the stake and the prize split: winner takes all, top two, top three, or custom percentages that add up to 100. Betaway takes no fee. Every screen that shows a stake, pot or prize must say that it is test money.
+
+**Not built:** real-money stakes, deposits and withdrawals, every other game, matchmaking, tournaments, rankings, communities and markets. Never present these as available. Sample data must be labelled as sample data.
 
 **Betting**
 
 - The spirit of gambling belongs everywhere: risk, nerve, calling it, and somebody losing. Chips, slips, odds and stakes are part of the product's language.
 - Betaway is a real-money P2P betting platform. Copy says so, and never says that Betaway does not accept bets.
-- Betting is released per jurisdiction through the gate in section 21 of the [handbook](../../skills.md). Until it is live, say "Betting opens at launch" and do not show a control that appears to place a bet.
+- Betting is released per jurisdiction through the gate in section 21 of the [handbook](../../skills.md). Until it is live, say "Real-money betting opens at launch", and label every control that places a stake as test money.
 - Nothing may pressure people to chase a loss or spend more.
 
 **Terms**

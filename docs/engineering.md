@@ -26,7 +26,8 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Text chat in rooms                                                                   | Working          |
 | Rock-paper-scissors for 2 to 8 players, with live updates                            | Working          |
 | Player records: wins, losses, head-to-head, past matches                             | Working          |
-| Other games, matchmaking, tournaments, wallets, markets                              | Planned, later   |
+| Test-money wallet, stakes and prize splits                                           | Working          |
+| Other games, matchmaking, tournaments, real money, markets                           | Planned, later   |
 
 ## Getting started
 
@@ -181,7 +182,17 @@ Business changes that other parts of the system must hear about will use a trans
 
 These apply from the first line of code in each area.
 
-### Money (Planned)
+### Money
+
+`modules/wallet` is the ledger. It holds test money only: `TEST_NGN` has no value and cannot be deposited or withdrawn. A real currency needs its own `Currency` value and every check in section 21 of `skills.md`.
+
+- **The entries are the record.** Every movement is one `LedgerTransaction` whose entries add up to zero. A database trigger checks this at commit. `LedgerAccount.balance` is a copy, updated in the same transaction, so that spending can be checked under a lock.
+- **A key names the event behind each transaction**, such as `match:<id>:<version>`. Using a key again changes nothing, so a retry cannot pay twice.
+- **A match and its money change together.** `MatchesService.save` runs both in one `UnitOfWork` transaction. `domain/prizes.ts` works out what moves by comparing the match before and after: accepting pays the stake into the match's pot, withdrawing or cancelling returns it, and finishing pays the prizes. Every change to a match must go through `save`.
+- **Prize splits add up to 100%**, and a match cannot start with fewer players than paid places. Players who tie share the prizes of the places they cover. Amounts round down, and the winner gets the remainder.
+- **Locks are taken in one order**: membership, then match, then ledger accounts by ID.
+
+These rules apply to all money code:
 
 - Store amounts as integer minor units or exact decimals, always with their currency. Never use JavaScript floating-point numbers.
 - Record every movement as balanced debits and credits. A stored balance alone is not a financial record.
@@ -207,7 +218,7 @@ These apply from the first line of code in each area.
 - **Secrets stay on the server.** `toMatchResponse` says who has chosen, and never what. A player receives only their own choice.
 - **Deadlines live in the database.** `MatchClock` looks for overdue matches twice a second. They survive a restart, and several API instances can run it at once.
 - **A room has one open match,** enforced by the unique `openRoomId`.
-- **A host cannot break up a match.** Once at least two players have accepted, the host can neither remove one of them nor close the room until the match ends. Accepting is when a wager will be placed, so this must also hold for staked matches. `isCommitted` in `domain/match.ts` is the rule.
+- **A host cannot break up a match.** Once at least two players have accepted, the host can neither remove one of them nor close the room until the match ends. Accepting places the stake, so this holds for staked matches. `isCommitted` in `domain/match.ts` is the rule.
 - **Records are counted, not stored.** `RecordsService` reads finished matches, so totals cannot disagree with results. If counting becomes slow, measure it before storing totals.
 - **Past matches are paged by ID,** newest first. Match IDs are UUIDv7, so they begin with their creation time.
 - **Do not build account deletion as a row delete.** Deleting a user also deletes the matches they opened, and so changes other players' records. Remove the personal data and keep the row.

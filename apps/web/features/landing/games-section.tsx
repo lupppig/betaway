@@ -10,8 +10,8 @@ export function GamesSection() {
             Rock-paper-scissors is open
           </h2>
           <p className="mt-6 max-w-lg text-lg text-muted">
-            Play it in a room with up to seven friends. The other games and markets are in
-            development, and betting opens at launch.
+            Play it in a room with up to seven friends, and stake test money on the result. The
+            other games and markets are in development, and betting opens at launch.
           </p>
           <ul className="mt-12 divide-y divide-line border-y border-line">
             {GAMES.map(({ name, played }) => (
