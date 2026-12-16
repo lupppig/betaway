@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* Design tokens. Components use these names, never raw colours. */
+@theme {
+  --color-*: initial;
+  --color-ground: #141512;
+  --color-surface: #1f211c;
+  --color-surface-raised: #2a2d26;
+  --color-line: #3a3d35;
+  --color-control: #7b7f71;
+  --color-ink: #f4f1e8;
+  --color-muted: #abada0;
+  --color-lime: #c8f13a;
+  --color-lime-bright: #d8fa62;
+  --color-danger: #ff9183;
+  --color-positive: #86d694;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    accent-color: var(--color-lime);
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 3px;
+  }
+
+  /* Headings receive focus from code when a screen changes, not from the keyboard. */
+  h1:focus {
+    outline: none;
+  }
+}
