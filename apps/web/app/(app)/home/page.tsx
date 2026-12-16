@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ButtonLink } from '@/components/button-link';
 import { TextLink } from '@/components/text-link';
 import { requireAccount } from '@/features/accounts/session';
 import { CoinToss } from '@/features/coin-toss/coin-toss';
@@ -18,9 +19,12 @@ export default async function HomePage() {
           Welcome, {account.displayName ?? account.username}
         </h1>
         <p className="mt-4 max-w-lg text-lg text-muted">
-          Challenges are not live yet. They launch with the first hosted game. The coin toss works
-          now: one person calls, and the result is random and fair.
+          Open a room to talk to your friends on video while you compete. Challenges launch with the
+          first hosted game.
         </p>
+        <ButtonLink href="/rooms" className="mt-7">
+          Go to your rooms
+        </ButtonLink>
       </div>
       <CoinToss
         messages={{ won: 'Caller wins.', lost: 'Caller loses.' }}

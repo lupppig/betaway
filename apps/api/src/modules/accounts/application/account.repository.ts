@@ -1,4 +1,4 @@
-import type { Account, TokenPurpose } from '../domain/account.js';
+import type { Account, PublicProfile, TokenPurpose } from '../domain/account.js';
 
 export interface NewAccount {
   email: string;
@@ -35,4 +35,5 @@ export abstract class AccountRepository {
   abstract createSession(account: Account, session: StoredToken): Promise<boolean>;
   abstract findBySession(tokenHash: string): Promise<Account | null>;
   abstract deleteSession(tokenHash: string): Promise<void>;
+  abstract findPublicProfiles(ids: string[]): Promise<PublicProfile[]>;
 }

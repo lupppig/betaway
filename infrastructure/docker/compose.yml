@@ -42,6 +42,8 @@ services:
     command: ['--config', '/etc/livekit.yaml']
     environment:
       LIVEKIT_KEYS: '${LIVEKIT_API_KEY:?}: ${LIVEKIT_API_SECRET:?}'
+    # Lets webhooks reach the API, which runs outside Docker.
+    extra_hosts: ['host.docker.internal:host-gateway']
     ports:
       - '127.0.0.1:7880:7880' # HTTP API and WebSocket signalling
       - '127.0.0.1:7881:7881' # WebRTC over TCP

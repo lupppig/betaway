@@ -6,7 +6,7 @@ import {
   type NewAccount,
   type StoredToken,
 } from '../application/account.repository.js';
-import type { Account, TokenPurpose } from '../domain/account.js';
+import type { Account, PublicProfile, TokenPurpose } from '../domain/account.js';
 
 @Injectable()
 export class PrismaAccountRepository extends AccountRepository {
@@ -33,6 +33,13 @@ export class PrismaAccountRepository extends AccountRepository {
       skipDuplicates: true,
     });
     return created ?? null;
+  }
+
+  async findPublicProfiles(ids: string[]): Promise<PublicProfile[]> {
+    return this.db.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, username: true, displayName: true },
+    });
   }
 
   async updateDisplayName(id: string, displayName: string | null): Promise<Account> {

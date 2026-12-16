@@ -22,10 +22,9 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Accounts: registration, email confirmation, sign-in, password recovery, display name | Working          |
 | Landing page, signed-in navigation and chip toss                                     | Working          |
 | Live events                                                                          | Sample data only |
-| Competition rooms, audio/video                                                       | Planned, next    |
+| Rooms: invite links, membership, audio/video calls                                   | Working          |
+| Text chat and scoreboard in rooms                                                    | Planned, next    |
 | Games, matchmaking, tournaments, wallets, markets                                    | Planned, later   |
-
-LiveKit runs locally, but the application does not connect to it yet.
 
 ## Getting started
 
@@ -191,12 +190,34 @@ The server validates each move and calculates the result. Moves carry sequence n
 
 We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
 
-### Rooms and realtime (Planned)
+### Rooms and calls
 
-- Check room membership on the server for every join, message and media token.
-- Socket.IO carries application events, and LiveKit carries media. They are separate systems.
+`modules/rooms` owns rooms, their members and access to calls. LiveKit carries the audio and video.
+
+- **Membership authorizes everything.** A user joins with an invite link. The API then checks the `RoomMember` row on every request. Someone who is not a member gets the same 404 as for a room that does not exist.
+- **Invite links** last 24 hours. The host can replace a link, which stops the old one at once.
+- **A room holds 8 members.** Joining locks the room's row, so simultaneous joins cannot exceed this. LiveKit enforces the same limit on the call.
+- **Media tokens** last 2 minutes and allow one user to enter one room with a camera and microphone. LiveKit renews the token while the user stays connected.
+- **Only the API creates LiveKit rooms** (`auto_create: false`), so an old token cannot reopen a closed room.
+- **LiveKit's webhooks** report who enters and leaves a call. The API verifies their signature, records presence in Redis, and disconnects anyone who is not a member. Presence is for display only: never use it to decide access or a result.
+- **The media library loads only when someone joins a call,** because it is large.
+
+The lobby refreshes every 10 seconds. Replace this with Socket.IO events when chat is added.
+
+Webhooks go to port 4100, set in `livekit.dev.yaml`. After changing that file, restart LiveKit: `docker compose --env-file .env -f infrastructure/docker/compose.yml up -d --force-recreate livekit`.
+
+#### Before calls go to production
+
+- Serve the site over HTTPS. Browsers refuse camera and microphone access without it, except on localhost.
+- Run a TURN server. Without one, people behind strict firewalls cannot connect. Calls have only been tested on one machine.
+- Load test before claiming how many calls a server supports.
+
+### Realtime events (Planned)
+
+- Socket.IO will carry application events such as chat and moves. LiveKit carries media only.
+- Check room membership on the server for every event.
 - Clients will disconnect. Design for reconnection, missed events and duplicates from the start.
-- A LiveKit room must fit on one server, so interactive rooms have a participant limit. Large audiences need a broadcast stream.
+- A LiveKit room must fit on one server, so interactive rooms have a member limit. Large audiences need a broadcast stream.
 
 ## Making a change
 

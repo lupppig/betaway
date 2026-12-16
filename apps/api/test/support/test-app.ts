@@ -16,7 +16,7 @@ class FakeMailer extends Mailer {
   }
 }
 
-/** The whole application on real PostgreSQL and Redis. Only email delivery is faked. */
+/** The whole application on real PostgreSQL, Redis and LiveKit. Only email delivery is faked. */
 export async function startTestApp() {
   const mailer = new FakeMailer();
   const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -36,10 +36,12 @@ export async function startTestApp() {
     database,
     mailer,
     redis,
+    get: app.get.bind(app),
     http: () => request(app.getHttpServer()),
     close: () => app.close(),
     async reset() {
       mailer.sent.length = 0;
+      await database.room.deleteMany();
       await database.user.deleteMany();
       await redis.flushdb();
     },

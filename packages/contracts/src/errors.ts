@@ -9,6 +9,12 @@ export const errorCodeSchema = z.enum([
   'INVALID_OR_EXPIRED_LINK',
   'UNTRUSTED_ORIGIN',
   'RATE_LIMITED',
+  'ROOM_NOT_FOUND',
+  'ROOM_FULL',
+  'INVITE_INVALID',
+  'HOST_ONLY',
+  'HOST_CANNOT_LEAVE',
+  'MEDIA_UNAVAILABLE',
 ]);
 
 /** Body of every expected error response. `fields` maps a field name to its problem. */

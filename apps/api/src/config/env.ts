@@ -11,6 +11,10 @@ const envSchema = z.object({
   WEB_ORIGIN: z
     .url({ protocol: /^https?$/ })
     .refine((value) => URL.canParse(value) && new URL(value).origin === value),
+  /** Where browsers and this API reach LiveKit. */
+  LIVEKIT_URL: z.url({ protocol: /^wss?$/ }),
+  LIVEKIT_API_KEY: z.string().min(1),
+  LIVEKIT_API_SECRET: z.string().min(32),
   /** Proxies whose X-Forwarded-For header is believed, in Express `trust proxy` format. */
   TRUSTED_PROXIES: z.string().min(1).default('loopback'),
 });

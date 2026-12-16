@@ -8,6 +8,9 @@ const valid = {
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'Betaway <no-reply@example.com>',
   WEB_ORIGIN: 'http://localhost:3100',
+  LIVEKIT_URL: 'ws://localhost:7880',
+  LIVEKIT_API_KEY: 'key',
+  LIVEKIT_API_SECRET: 'a secret of at least 32 characters',
 };
 
 describe('parseEnv', () => {

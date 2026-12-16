@@ -15,6 +15,14 @@ export default defineConfig({
   use: {
     baseURL: process.env.WEB_ORIGIN,
     trace: 'retain-on-failure',
+    launchOptions: {
+      args: [
+        // A moving test picture and a beep instead of a real camera and microphone.
+        '--use-fake-device-for-media-stream',
+        // Answers "Allow", because headless Chromium cannot show the permission prompt.
+        '--use-fake-ui-for-media-stream',
+      ],
+    },
   },
   projects: [
     { name: 'desktop', use: devices['Desktop Chrome'] },

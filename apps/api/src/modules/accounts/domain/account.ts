@@ -8,6 +8,9 @@ export interface Account {
   createdAt: Date;
 }
 
+/** The part of an account that other users may see. */
+export type PublicProfile = Pick<Account, 'id' | 'username' | 'displayName'>;
+
 export type TokenPurpose = 'VERIFY_EMAIL' | 'RESET_PASSWORD';
 
 const MINUTE = 60_000;
