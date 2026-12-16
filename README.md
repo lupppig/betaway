@@ -2,7 +2,7 @@
 
 A peer-to-peer competition platform. People challenge each other, compete, and talk in live rooms.
 
-The project is at an early stage. People can create an account, confirm their email, sign in and recover a password. Games and competition rooms have not been built yet. Real-money wagering is disabled.
+The project is at an early stage. People can create an account, confirm their email, sign in and recover a password. The chip toss on the landing page works, and the live events are sample data. Games and competition rooms have not been built yet. Real-money wagering is disabled.
 
 ## Run it locally
 
@@ -16,7 +16,7 @@ pnpm db:deploy
 pnpm dev
 ```
 
-Open http://localhost:3100. The page should show the API, database and Redis as `up`. Emails sent in development appear at http://localhost:58025.
+Open http://localhost:3100. To check the API, database and Redis, open http://localhost:4100/health/ready. Emails sent in development appear at http://localhost:58025.
 
 ## Documentation
 

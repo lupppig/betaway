@@ -14,14 +14,16 @@ Real-money wagering is disabled, and stays that way until the legal, age, identi
 
 ## What works today
 
-| Area                                                                                 | Status         |
-| ------------------------------------------------------------------------------------ | -------------- |
-| Monorepo, type checking, linting and tests                                           | Working        |
-| Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working        |
-| API with validated configuration and health checks                                   | Working        |
-| Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
-| Landing page, application shell, competition rooms, audio/video                      | Planned, next  |
-| Games, matchmaking, tournaments, wallets, markets                                    | Planned, later |
+| Area                                                                                 | Status           |
+| ------------------------------------------------------------------------------------ | ---------------- |
+| Monorepo, type checking, linting and tests                                           | Working          |
+| Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working          |
+| API with validated configuration and health checks                                   | Working          |
+| Accounts: registration, email confirmation, sign-in, password recovery, display name | Working          |
+| Landing page, signed-in navigation and chip toss                                     | Working          |
+| Live events                                                                          | Sample data only |
+| Competition rooms, audio/video                                                       | Planned, next    |
+| Games, matchmaking, tournaments, wallets, markets                                    | Planned, later   |
 
 LiveKit runs locally, but the application does not connect to it yet.
 
@@ -46,7 +48,7 @@ pnpm dev
 | LiveKit     | `localhost:7880`, media on 7881–7882 |
 | Email inbox | http://localhost:58025               |
 
-To check the setup, open the web app. It asks the API for its readiness and shows the result. You can also call the API directly:
+To check the setup, ask the API whether it can reach its database and Redis:
 
 ```bash
 curl http://localhost:4100/health/ready
@@ -57,7 +59,7 @@ curl http://localhost:4100/health/ready
 ### When something does not start
 
 - **"Missing or invalid environment variables"**: compare your `.env` with `.env.example`.
-- **The status page shows a dependency as down**: run `pnpm infra:up`, then `pnpm infra:logs` if it persists.
+- **The readiness check reports a dependency as down**: run `pnpm infra:up`, then `pnpm infra:logs` if it persists.
 - **A port is already in use**: change the port and the matching URL in `.env`. The web port is set in `apps/web/package.json`, and `WEB_ORIGIN` must match it. The LiveKit ports are set in the Compose file and `livekit.dev.yaml`.
 
 ## How the code is organised
@@ -108,6 +110,8 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Build forms with `useApiForm`.** It validates with the shared contract, puts server errors beside their fields, and reports anything else in one place.
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
+- **Label sample data.** Every list of sample events must show `SampleDataNotice`.
+- **Check the claims.** [PRODUCT.md](../apps/web/PRODUCT.md) sets the voice and what public copy may say. Never suggest that people can bet real money.
 
 The browser calls the API at `/api` on the web app's own address, and `proxy.ts` forwards the request. The session cookie is therefore first-party, and no CORS setup is needed. The proxy does not check access. The API does.
 

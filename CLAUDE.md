@@ -4,6 +4,8 @@ Peer-to-peer competition platform. TypeScript modular monolith: NestJS API, Next
 
 Read `docs/engineering.md` for how the code works today and `docs/architecture/assessment.md` for decisions and open questions. `skills.md` is the full specification. Read the sections relevant to your task. It describes the target, not what exists.
 
+Read `apps/web/PRODUCT.md` before writing public copy or designing a screen. It defines who the product is for and what may be claimed.
+
 ## Commands
 
 - `pnpm infra:up` / `pnpm infra:down`: start or stop PostgreSQL, Redis, LiveKit and the Mailpit inbox. Needs `.env`, copied from `.env.example`.
