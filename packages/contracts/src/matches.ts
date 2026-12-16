@@ -1,0 +1,92 @@
+import { z } from 'zod';
+import { ROOM_CAPACITY } from './rooms.js';
+
+export const CHOICES = ['ROCK', 'PAPER', 'SCISSORS'] as const;
+export const ROUND_OPTIONS = [3, 5, 7] as const;
+/** How long players have to choose. */
+export const ROUND_SECONDS = 20;
+
+export const choiceSchema = z.enum(CHOICES);
+
+export const openMatchSchema = z.object({
+  totalRounds: z.literal(ROUND_OPTIONS),
+  /** The members to challenge, without the user who opens the match. */
+  playerIds: z
+    .array(z.uuid())
+    .min(1, 'Choose at least one opponent')
+    .max(ROOM_CAPACITY - 1)
+    .refine((ids) => new Set(ids).size === ids.length),
+});
+export const respondToMatchSchema = z.object({ accept: z.boolean() });
+export const chooseSchema = z.object({
+  /** The turn the player was looking at, so a late choice cannot count for the next one. */
+  turn: z.number().int().min(1),
+  choice: choiceSchema,
+});
+
+export const matchPlayerSchema = z.object({
+  id: z.uuid(),
+  username: z.string(),
+  displayName: z.string().nullable(),
+  status: z.enum(['INVITED', 'ACCEPTED', 'DECLINED']),
+  score: z.number().int(),
+});
+
+export const roundResultSchema = z.object({
+  round: z.number().int(),
+  tieBreak: z.boolean(),
+  /** Nobody chose, so the round is played again. */
+  void: z.boolean(),
+  /** A null choice was not made in time. */
+  choices: z.array(
+    z.object({
+      playerId: z.uuid(),
+      choice: choiceSchema.nullable(),
+      points: z.number().int(),
+    }),
+  ),
+});
+
+/** The public state of a match. It never contains a choice from an unfinished round. */
+export const matchSchema = z.object({
+  id: z.uuid(),
+  roomId: z.uuid(),
+  /** Grows with every change, so that clients can ignore updates that arrive late. */
+  version: z.number().int(),
+  status: z.enum(['INVITING', 'PLAYING', 'FINISHED', 'CANCELLED']),
+  totalRounds: z.number().int(),
+  openedBy: z.uuid(),
+  winnerId: z.uuid().nullable(),
+  /** Time left to accept or to choose. Relative, because a user's clock may be wrong. */
+  remainingMs: z.number().int().nullable(),
+  players: z.array(matchPlayerSchema),
+  /** Null until the match starts. */
+  play: z
+    .object({
+      /** Counts every attempt, including rounds that are played again. */
+      turn: z.number().int(),
+      round: z.number().int(),
+      tieBreak: z.boolean(),
+      /** Who plays this round. Only the tied players play a tie-break. */
+      contenderIds: z.array(z.uuid()),
+      chosenIds: z.array(z.uuid()),
+      lastRound: roundResultSchema.nullable(),
+    })
+    .nullable(),
+});
+
+/** A match as one user sees it. */
+export const matchViewSchema = z.object({
+  match: matchSchema.nullable(),
+  /** This user's own choice in the current round. */
+  yourChoice: choiceSchema.nullable(),
+});
+
+export type Choice = z.infer<typeof choiceSchema>;
+export type OpenMatchInput = z.infer<typeof openMatchSchema>;
+export type RespondToMatchInput = z.infer<typeof respondToMatchSchema>;
+export type ChooseInput = z.infer<typeof chooseSchema>;
+export type MatchPlayerResponse = z.infer<typeof matchPlayerSchema>;
+export type RoundResultResponse = z.infer<typeof roundResultSchema>;
+export type MatchResponse = z.infer<typeof matchSchema>;
+export type MatchViewResponse = z.infer<typeof matchViewSchema>;

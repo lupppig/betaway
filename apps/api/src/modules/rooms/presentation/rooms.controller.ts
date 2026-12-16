@@ -21,14 +21,17 @@ import {
   type RoomResponse,
 } from '@betaway/contracts';
 import { RateLimiter } from '../../../http/rate-limiter.js';
+import { UuidPipe } from '../../../http/uuid.pipe.js';
 import { ZodBodyPipe } from '../../../http/zod-body.pipe.js';
 import type { Account } from '../../accounts/domain/account.js';
 import { CurrentAccount, SessionGuard } from '../../accounts/presentation/session.guard.js';
 import { RoomsService } from '../application/rooms.service.js';
+import { RoomError } from '../domain/room-error.js';
 import { CREATE_ROOM_PER_USER, JOIN_CALL_PER_USER, USE_INVITE_PER_USER } from './rate-limits.js';
 import { RoomErrorFilter } from './room-error.filter.js';
-import { RoomIdPipe } from './room-id.pipe.js';
 import { toInvitePreviewResponse, toRoomResponse } from './room.response.js';
+
+const roomId = new UuidPipe(() => new RoomError('ROOM_NOT_FOUND'));
 
 @Controller('rooms')
 @UseGuards(SessionGuard)
@@ -79,41 +82,35 @@ export class RoomsController {
   @Get(':id')
   async get(
     @CurrentAccount() account: Account,
-    @Param('id', RoomIdPipe) id: string,
+    @Param('id', roomId) id: string,
   ): Promise<RoomResponse> {
     return toRoomResponse(await this.rooms.get(id, account.id), account.id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async close(
-    @CurrentAccount() account: Account,
-    @Param('id', RoomIdPipe) id: string,
-  ): Promise<void> {
+  async close(@CurrentAccount() account: Account, @Param('id', roomId) id: string): Promise<void> {
     await this.rooms.close(id, account.id);
   }
 
   @Post(':id/invites')
   async replaceInvite(
     @CurrentAccount() account: Account,
-    @Param('id', RoomIdPipe) id: string,
+    @Param('id', roomId) id: string,
   ): Promise<RoomResponse> {
     return toRoomResponse(await this.rooms.replaceInvite(id, account.id), account.id);
   }
 
   @Delete(':id/members/me')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async leave(
-    @CurrentAccount() account: Account,
-    @Param('id', RoomIdPipe) id: string,
-  ): Promise<void> {
+  async leave(@CurrentAccount() account: Account, @Param('id', roomId) id: string): Promise<void> {
     await this.rooms.leave(id, account.id);
   }
 
   @Post(':id/media-tokens')
   async grantMediaAccess(
     @CurrentAccount() account: Account,
-    @Param('id', RoomIdPipe) id: string,
+    @Param('id', roomId) id: string,
   ): Promise<MediaAccessResponse> {
     await this.limiter.consume(JOIN_CALL_PER_USER, account.id);
     return this.rooms.grantMediaAccess(id, account);

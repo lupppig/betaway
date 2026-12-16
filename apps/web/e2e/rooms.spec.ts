@@ -1,20 +1,7 @@
-import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
-import { createAccount, password, test } from './support';
+import { expect, type Page } from '@playwright/test';
+import { createAccount, openSession, signIn, test } from './support';
 
 test.describe.configure({ timeout: 120_000 });
-
-async function signIn(page: Page, email: string) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-}
-
-/** A separate browser session, because each user needs their own cookies. */
-async function openSession(browser: Browser, options: BrowserContextOptions) {
-  const context = await browser.newContext(options);
-  const page = await context.newPage();
-  return { page, user: await createAccount(page.request) };
-}
 
 async function openRoom(page: Page, name: string) {
   await page.goto('/rooms');
@@ -66,14 +53,10 @@ test('two players meet in a call through an invite link', async ({
   await host.getByRole('button', { name: 'Join call' }).click();
   await expect(host.getByRole('status').first()).toHaveText('1 in the call', { timeout: 20_000 });
 
-  // The lobby learns from LiveKit's webhook that the host is in the call.
-  await expect(async () => {
-    await friend.reload();
-    await expect(friend.getByRole('listitem').filter({ hasText: hostUser.username })).toContainText(
-      'In the call',
-      { timeout: 1_000 },
-    );
-  }).toPass({ timeout: 15_000 });
+  // The lobby learns from LiveKit's webhook that the host is in the call, without a reload.
+  await expect(
+    friend.getByRole('list', { name: 'Members' }).getByRole('listitem').first(),
+  ).toContainText('In the call', { timeout: 10_000 });
 
   await friend.getByRole('button', { name: 'Join call' }).click();
   await expectMovingVideos(host, 2);

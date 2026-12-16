@@ -44,6 +44,10 @@
   .table-flood {
     animation: table-flood 900ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+  /* Choices and results turn over when a round ends. */
+  .reveal {
+    animation: reveal 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .message-slam {
     animation: message-slam 420ms cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -190,6 +194,11 @@
   }
   to {
     clip-path: circle(150% at 50% 38%);
+  }
+}
+@keyframes reveal {
+  from {
+    transform: perspective(600px) rotateY(90deg);
   }
 }
 @keyframes message-slam {

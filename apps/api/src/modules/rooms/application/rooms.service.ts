@@ -5,6 +5,7 @@ import type { PublicProfile } from '../../accounts/domain/account.js';
 import { RoomError } from '../domain/room-error.js';
 import { createInvite, isHost, type Room, type RoomRole } from '../domain/room.js';
 import { MediaServer, type CallEvent, type MediaAccess } from './media-server.js';
+import { RoomChannel } from './room-channel.js';
 import { RoomPresence } from './room-presence.js';
 import { RoomRepository } from './room.repository.js';
 
@@ -19,6 +20,7 @@ export class RoomsService {
     @Inject(RoomRepository) private readonly rooms: RoomRepository,
     @Inject(MediaServer) private readonly media: MediaServer,
     @Inject(RoomPresence) private readonly presence: RoomPresence,
+    @Inject(RoomChannel) private readonly channel: RoomChannel,
     @Inject(ProfileService) private readonly profiles: ProfileService,
   ) {}
 
@@ -31,7 +33,7 @@ export class RoomsService {
   }
 
   async get(roomId: string, userId: string): Promise<RoomView> {
-    return this.view(await this.requireOpenRoom(roomId, userId));
+    return this.view(await this.getOpenRoom(roomId, userId));
   }
 
   async previewInvite(inviteToken: string): Promise<RoomView> {
@@ -43,12 +45,13 @@ export class RoomsService {
   async join(inviteToken: string, userId: string): Promise<RoomView> {
     const result = await this.rooms.join(inviteToken, userId, ROOM_CAPACITY);
     if ('refused' in result) throw new RoomError(result.refused);
+    this.channel.publish(result.room.id, { type: 'room.updated' });
     return this.view(result.room);
   }
 
   /** The previous invite stops working at once. */
   async replaceInvite(roomId: string, userId: string): Promise<RoomView> {
-    const room = await this.requireOpenRoom(roomId, userId);
+    const room = await this.getOpenRoom(roomId, userId);
     if (!isHost(room, userId)) throw new RoomError('HOST_ONLY');
     const invite = createInvite();
     await this.rooms.replaceInvite(roomId, invite);
@@ -56,7 +59,7 @@ export class RoomsService {
   }
 
   async grantMediaAccess(roomId: string, user: PublicProfile): Promise<MediaAccess> {
-    await this.requireOpenRoom(roomId, user.id);
+    await this.getOpenRoom(roomId, user.id);
     await this.media.openRoom(roomId, ROOM_CAPACITY);
     // The host may have closed the room, or the user left it, while it was being opened.
     const room = await this.rooms.findForMember(roomId, user.id);
@@ -69,11 +72,13 @@ export class RoomsService {
   }
 
   async leave(roomId: string, userId: string): Promise<void> {
-    const room = await this.requireOpenRoom(roomId, userId);
+    const room = await this.getOpenRoom(roomId, userId);
     if (isHost(room, userId)) throw new RoomError('HOST_CANNOT_LEAVE');
     // Membership goes last, so a failure here leaves the user able to try again.
     await this.media.disconnect(roomId, userId);
     await this.rooms.removeMember(roomId, userId);
+    this.channel.unfollow(roomId, userId);
+    this.channel.publish(roomId, { type: 'room.updated' });
   }
 
   /** Accepts a closed room too, so that a failure to end the call can be retried. */
@@ -82,6 +87,8 @@ export class RoomsService {
     if (!room) throw new RoomError('ROOM_NOT_FOUND');
     if (!isHost(room, userId)) throw new RoomError('HOST_ONLY');
     await this.rooms.close(roomId);
+    this.channel.publish(roomId, { type: 'room.updated' });
+    this.channel.unfollow(roomId);
     await this.media.closeRoom(roomId);
   }
 
@@ -98,10 +105,11 @@ export class RoomsService {
       }
     }
     await this.presence.record(event);
+    this.channel.publish(event.roomId, { type: 'room.updated' });
   }
 
   /** Strangers get the same answer as for a room that does not exist. */
-  private async requireOpenRoom(roomId: string, userId: string): Promise<Room> {
+  async getOpenRoom(roomId: string, userId: string): Promise<Room> {
     const room = await this.rooms.findForMember(roomId, userId);
     if (!room || room.closedAt) throw new RoomError('ROOM_NOT_FOUND');
     return room;

@@ -1,0 +1,42 @@
+import { Catch, HttpStatus, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
+import type { ApiErrorBody } from '@betaway/contracts';
+import type { Response } from 'express';
+import { MatchError, type MatchErrorCode } from '../domain/match-error.js';
+
+const RESPONSES: Record<MatchErrorCode, { status: HttpStatus; message: string }> = {
+  MATCH_NOT_FOUND: { status: HttpStatus.NOT_FOUND, message: 'This match does not exist.' },
+  MATCH_ALREADY_OPEN: {
+    status: HttpStatus.CONFLICT,
+    message: 'This room already has an open match. Finish or cancel it first.',
+  },
+  MATCH_CHANGED: {
+    status: HttpStatus.CONFLICT,
+    message: 'The match has moved on, so this no longer applies.',
+  },
+  NOT_ENOUGH_PLAYERS: {
+    status: HttpStatus.CONFLICT,
+    message: 'At least one opponent must accept before the match can start.',
+  },
+  OPPONENT_NOT_IN_ROOM: {
+    status: HttpStatus.CONFLICT,
+    message: 'Someone you challenged is no longer in this room.',
+  },
+  NOT_YOUR_TURN: { status: HttpStatus.FORBIDDEN, message: 'You are not playing in this round.' },
+  ALREADY_CHOSEN: {
+    status: HttpStatus.CONFLICT,
+    message: 'You have already chosen for this round.',
+  },
+  OPENER_ONLY: {
+    status: HttpStatus.FORBIDDEN,
+    message: 'Only the player who opened the match can do this.',
+  },
+};
+
+@Catch(MatchError)
+export class MatchErrorFilter implements ExceptionFilter<MatchError> {
+  catch(error: MatchError, host: ArgumentsHost): void {
+    const { status, message } = RESPONSES[error.code];
+    const response = host.switchToHttp().getResponse<Response>();
+    response.status(status).json({ code: error.code, message } satisfies ApiErrorBody);
+  }
+}

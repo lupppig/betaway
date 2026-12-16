@@ -1,0 +1,15 @@
+export type MatchErrorCode =
+  | 'MATCH_NOT_FOUND'
+  | 'MATCH_ALREADY_OPEN'
+  | 'MATCH_CHANGED'
+  | 'NOT_ENOUGH_PLAYERS'
+  | 'OPPONENT_NOT_IN_ROOM'
+  | 'NOT_YOUR_TURN'
+  | 'ALREADY_CHOSEN'
+  | 'OPENER_ONLY';
+
+export class MatchError extends Error {
+  constructor(readonly code: MatchErrorCode) {
+    super(code);
+  }
+}

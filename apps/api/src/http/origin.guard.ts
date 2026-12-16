@@ -20,6 +20,8 @@ export class OriginGuard implements CanActivate {
   constructor(@Inject(ENV) private readonly env: Env) {}
 
   canActivate(context: ExecutionContext): boolean {
+    // SocketAdapter checks the origin once, when a WebSocket connects.
+    if (context.getType() !== 'http') return true;
     const { method, headers } = context.switchToHttp().getRequest<Request>();
     if (SAFE_METHODS.has(method) || !headers.origin || headers.origin === this.env.WEB_ORIGIN) {
       return true;

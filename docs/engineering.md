@@ -23,8 +23,9 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Landing page, signed-in navigation and chip toss                                     | Working          |
 | Live events                                                                          | Sample data only |
 | Rooms: invite links, membership, audio/video calls                                   | Working          |
-| Text chat and scoreboard in rooms                                                    | Planned, next    |
-| Games, matchmaking, tournaments, wallets, markets                                    | Planned, later   |
+| Text chat in rooms                                                                   | Planned, next    |
+| Rock-paper-scissors for 2 to 8 players, with live updates                            | Working          |
+| Other games, matchmaking, tournaments, wallets, markets                              | Planned, later   |
 
 ## Getting started
 
@@ -116,7 +117,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 
 The browser calls the API at `/api` on the web app's own address, and `proxy.ts` forwards the request. The session cookie is therefore first-party, and no CORS setup is needed. The proxy does not check access. The API does.
 
-TanStack Query and Zustand are in the plan but not installed, because nothing needs them yet. Add TanStack Query with the first screen that has live or cached server data.
+TanStack Query and Zustand are in the plan but not installed, because nothing needs them yet. Match state uses a small hook, `use-match.ts`. Add TanStack Query when several screens share live or cached data.
 
 ### Shared contracts
 
@@ -187,9 +188,18 @@ These apply from the first line of code in each area.
 - Make every operation idempotent. A retry must never pay twice.
 - Keep cash and virtual tokens in separate ledgers.
 
-### Games (Planned)
+### Games
 
-The server validates each move and calculates the result. Moves carry sequence numbers, so duplicates and out-of-turn moves can be rejected, and games can be replayed from their events.
+`modules/matches` runs games. The server validates every move and calculates every result.
+
+- **Engines are pure.** `domain/game-engine.ts` is the interface and `domain/rock-paper-scissors.ts` implements it. An engine has no clock, randomness or database.
+- **A match is rebuilt from its events.** `MatchEvent` rows record who started, who chose what, and when time ran out. Replaying them gives the state and the result. Rows are never changed, and old event shapes must keep working.
+- **One change at a time.** Every change locks the match's row, so simultaneous choices are handled in turn. A choice names its turn, so a late one cannot count for the next round.
+- **Secrets stay on the server.** `toMatchResponse` says who has chosen, and never what. A player receives only their own choice.
+- **Deadlines live in the database.** `MatchClock` looks for overdue matches twice a second. They survive a restart, and several API instances can run it at once.
+- **A room has one open match,** enforced by the unique `openRoomId`.
+
+To add a game, write its engine and tests first. The match code currently names rock-paper-scissors directly: add a game type to `Match` with the second game.
 
 We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
 
@@ -205,8 +215,6 @@ We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their res
 - **LiveKit's webhooks** report who enters and leaves a call. The API verifies their signature, records presence in Redis, and disconnects anyone who is not a member. Presence is for display only: never use it to decide access or a result.
 - **The media library loads only when someone joins a call,** because it is large.
 
-The lobby refreshes every 10 seconds. Replace this with Socket.IO events when chat is added.
-
 Webhooks go to port 4100, set in `livekit.dev.yaml`. After changing that file, restart LiveKit: `docker compose --env-file .env -f infrastructure/docker/compose.yml up -d --force-recreate livekit`.
 
 #### Before calls go to production
@@ -215,11 +223,14 @@ Webhooks go to port 4100, set in `livekit.dev.yaml`. After changing that file, r
 - Run a TURN server. Without one, people behind strict firewalls cannot connect. Calls have only been tested on one machine.
 - Load test before claiming how many calls a server supports.
 
-### Realtime events (Planned)
+### Realtime events
 
-- Socket.IO will carry application events such as chat and moves. LiveKit carries media only.
-- Check room membership on the server for every event.
-- Clients will disconnect. Design for reconnection, missed events and duplicates from the start.
+Socket.IO carries application events, and LiveKit carries media. Clients only listen on the socket, and act through HTTP endpoints.
+
+- **Publish with `RoomChannel`** after the change is saved. Redis passes the event to clients on other API instances.
+- **Events can be lost.** Clients load the current state after every connection, so nothing may depend on receiving one. `Match.version` lets them ignore updates that arrive late.
+- **Access:** the socket uses the session cookie and accepts only `WEB_ORIGIN`. Membership is checked when a client follows a room, and leaving the room ends it. Signing out does not close a socket that is already open.
+- **The browser connects to `/api/socket.io`** through `proxy.ts`. In production, the load balancer should send that path straight to the API.
 - A LiveKit room must fit on one server, so interactive rooms have a member limit. Large audiences need a broadcast stream.
 
 ## Making a change

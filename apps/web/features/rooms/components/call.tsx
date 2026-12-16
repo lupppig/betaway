@@ -16,7 +16,7 @@ import {
   type MediaDeviceFailure,
   type RoomOptions,
 } from 'livekit-client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CallControls } from './call-controls';
 import { ParticipantTile } from './participant-tile';
 
@@ -46,11 +46,12 @@ interface CallProps {
   access: MediaAccessResponse;
   /** What to switch on when the call starts. */
   devices: CallDevices;
+  match: ReactNode;
   /** Called with a message if the call ended for any reason but the user leaving. */
   onEnd: (problem: string | null) => void;
 }
 
-export function Call({ roomName, access, devices, onEnd }: CallProps) {
+export function Call({ roomName, access, devices, match, onEnd }: CallProps) {
   const [failures, setFailures] = useState<DeviceFailures>({});
 
   return (
@@ -78,7 +79,12 @@ export function Call({ roomName, access, devices, onEnd }: CallProps) {
           <h1 className="text-2xl font-semibold break-words">{roomName}</h1>
           <CallStatus />
         </div>
-        <Participants />
+        <div className="grid flex-1 gap-3 px-3 sm:px-12 lg:grid-cols-[1fr_26rem]">
+          <div className="lg:order-last lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto">
+            {match}
+          </div>
+          <Participants />
+        </div>
         <CallControls failures={failures} onLeave={() => onEnd(null)} />
       </main>
       <RoomAudioRenderer />
@@ -117,7 +123,7 @@ function Participants() {
   return (
     <ul
       aria-label="People in the call"
-      className="grid flex-1 auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3 px-3 sm:px-12"
+      className="grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3"
     >
       {cameras.map((camera) => (
         <ParticipantTile key={camera.participant.identity} camera={camera} />

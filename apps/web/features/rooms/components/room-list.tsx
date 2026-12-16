@@ -1,6 +1,6 @@
 import type { RoomResponse } from '@betaway/contracts';
 import Link from 'next/link';
-import { nameOf } from '../names';
+import { nameOf } from '@/lib/names';
 import { Seats } from './seats';
 
 export function RoomList({ rooms }: { rooms: RoomResponse[] }) {
