@@ -3,7 +3,7 @@
 import type { MatchViewResponse, MediaAccessResponse, RoomResponse } from '@betaway/contracts';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { MatchPanel } from '@/features/matches/components/match-panel';
 import { useMatch } from '@/features/matches/use-match';
 import { useAction } from '@/lib/use-action';
@@ -28,10 +28,17 @@ interface RoomScreenProps {
   invite: InviteLink | null;
   accountId: string;
   initialMatch: MatchViewResponse;
+  pastMatches: ReactNode;
 }
 
 /** A room is either in its lobby or in its call. */
-export function RoomScreen({ room, invite, accountId, initialMatch }: RoomScreenProps) {
+export function RoomScreen({
+  room,
+  invite,
+  accountId,
+  initialMatch,
+  pastMatches,
+}: RoomScreenProps) {
   const router = useRouter();
   const [devices, setDevices] = useState<CallDevices>({ microphone: true, camera: true });
   const [access, setAccess] = useState<MediaAccessResponse | null>(null);
@@ -55,7 +62,8 @@ export function RoomScreen({ room, invite, accountId, initialMatch }: RoomScreen
   const connected = useRoomEvents(room.id, {
     onEvent(event) {
       if (event.type === 'match.updated') match.receiveUpdate(event.match);
-      else router.refresh();
+      // Updates the members, or adds the finished match to the past ones.
+      if (event.type === 'room.updated' || event.match.status === 'FINISHED') router.refresh();
     },
     onConnect() {
       match.reload();
@@ -93,6 +101,7 @@ export function RoomScreen({ room, invite, accountId, initialMatch }: RoomScreen
       joining={join.pending}
       problem={join.error?.message ?? callProblem}
       match={matchPanel}
+      pastMatches={pastMatches}
       onJoin={join.run}
     />
   );

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const DESTINATIONS = [
   { href: '/home', label: 'Home' },
   { href: '/rooms', label: 'Rooms' },
+  { href: '/record', label: 'Record' },
   { href: '/live', label: 'Live' },
   { href: '/account', label: 'Account' },
 ];
@@ -21,7 +22,7 @@ export function AppNavigation() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ground pb-[env(safe-area-inset-bottom)] sm:static sm:border-0 sm:pb-0"
     >
-      <ul className="grid grid-cols-4 sm:flex sm:gap-2">
+      <ul className="grid grid-cols-5 sm:flex sm:gap-2">
         {DESTINATIONS.map(({ href, label }) => (
           <li key={href}>
             <Link

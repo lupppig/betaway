@@ -132,8 +132,8 @@ model Match {
   players  MatchPlayer[]
   events   MatchEvent[]
 
-  /// The latest match in a room.
-  @@index([roomId, createdAt])
+  /// A room's matches in order. IDs begin with their creation time.
+  @@index([roomId, id])
   /// Finding rounds and invitations whose time is up.
   @@index([dueAt])
 }
@@ -157,8 +157,8 @@ model MatchPlayer {
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([matchId, userId])
-  /// A user's match history.
-  @@index([userId])
+  /// A user's matches in order, and the totals in their record.
+  @@index([userId, matchId])
 }
 
 /// Reason: the ordered record of what happened in a match. It is the source of truth for
