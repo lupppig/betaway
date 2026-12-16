@@ -2,8 +2,8 @@ export interface Competitor {
   name: string;
   /** Null until the event starts. */
   score: number | null;
-  /** Decimal price for this side to win, as text so that it is shown exactly as given. */
-  price: string;
+  /** Decimal odds in the match winner market, as text so that they are shown as given. */
+  odds: string;
 }
 
 export interface LiveEvent {

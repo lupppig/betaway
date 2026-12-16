@@ -7,9 +7,9 @@ import { nextRotation, SIDES, toss, type Side } from './toss';
 const FLIP_MS = 1500;
 
 interface CoinTossProps {
-  /** Who won, in the words of the screen it appears on. */
+  /** The outcome for the caller. Shown after the side that landed. */
   messages: { won: string; lost: string };
-  /** Names for the running score. */
+  /** Labels for the running score: tosses the caller won, and tosses they lost. */
   players: { caller: string; opponent: string };
   className?: string;
 }
@@ -53,9 +53,11 @@ export function CoinToss({ messages, players, className = '' }: CoinTossProps) {
     );
   }
 
-  let message = 'Call it.';
+  let message = 'Heads or tails?';
   if (flipping) message = `You called ${call}…`;
-  else if (landed) message = landed === call ? messages.won : messages.lost;
+  else if (landed) {
+    message = `${landed === 'heads' ? 'Heads' : 'Tails'}. ${landed === call ? messages.won : messages.lost}`;
+  }
 
   return (
     <div

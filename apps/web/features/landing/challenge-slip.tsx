@@ -1,8 +1,8 @@
 const TERMS = [
-  ['Game', 'Chess, rapid'],
-  ['Format', 'Best of three'],
-  ['On the line', 'Bragging rights'],
-  ['Status', 'Waiting for Tunde'],
+  ['Game', 'Chess (rapid)'],
+  ['Format', 'Best of 3'],
+  ['Stake', '$20.00 each'],
+  ['Status', 'Pending acceptance'],
 ];
 
 /** Shows how a challenge will look. The people and terms are examples. */
@@ -12,7 +12,7 @@ export function ChallengeSlip() {
       <div className="slip -rotate-2 bg-ink px-8 pt-10 pb-12 text-ground">
         <p className="font-display text-5xl leading-none font-bold tracking-tight">
           Ada
-          <span className="my-2 block text-2xl font-medium">called out</span>
+          <span className="my-2 block text-2xl font-medium">challenged</span>
           Tunde
         </p>
         <dl className="mt-8 border-t-2 border-dashed border-ground/40 pt-2">
@@ -24,9 +24,7 @@ export function ChallengeSlip() {
           ))}
         </dl>
       </div>
-      <figcaption className="mt-8 text-center text-sm text-muted">
-        Sample slip. Challenges are not open yet.
-      </figcaption>
+      <figcaption className="mt-8 text-center text-sm text-muted">Sample bet slip</figcaption>
     </figure>
   );
 }

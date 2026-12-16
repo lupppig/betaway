@@ -8,7 +8,7 @@ const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space
 
 export const metadata: Metadata = {
   title: { default: 'Betaway', template: '%s | Betaway' },
-  description: 'Peer-to-peer competition platform',
+  description: 'Peer-to-peer betting platform',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

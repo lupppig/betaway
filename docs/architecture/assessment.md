@@ -64,13 +64,13 @@ Separate queues for each game, mode, currency, region and exact stake could leav
 
 ## Main risks
 
-| Risk                                                 | Response                                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Wagering is regulated, and the rules vary by country | Keep real money disabled. Get legal advice before designing payment flows, because it may change them. |
-| Collusion and false results                          | Record how each result was verified, and build disputes and audit logs before stakes.                  |
-| Concurrency errors in financial code                 | Test against a real PostgreSQL database with simultaneous requests.                                    |
-| The 100,000-connection target is unproven            | Load test in stages from 10,000, and publish only measured results.                                    |
-| Large audiences in one LiveKit room                  | Limit interactive rooms, and use a broadcast stream for large events.                                  |
+| Risk                                                 | Response                                                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wagering is regulated, and the rules vary by country | Release betting per jurisdiction through the gate in section 21 of the handbook. Get legal advice before designing payment flows, because it may change them. |
+| Collusion and false results                          | Record how each result was verified, and build disputes and audit logs before stakes.                                                                         |
+| Concurrency errors in financial code                 | Test against a real PostgreSQL database with simultaneous requests.                                                                                           |
+| The 100,000-connection target is unproven            | Load test in stages from 10,000, and publish only measured results.                                                                                           |
+| Large audiences in one LiveKit room                  | Limit interactive rooms, and use a broadcast stream for large events.                                                                                         |
 
 ## Next steps
 

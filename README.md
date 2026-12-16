@@ -1,8 +1,8 @@
 # Betaway
 
-A peer-to-peer competition platform. People challenge each other, compete, and talk in live rooms.
+A peer-to-peer (P2P) betting platform. People challenge each other, stake on the result, and compete in live rooms.
 
-The project is at an early stage. People can create an account, confirm their email, sign in and recover a password. The chip toss on the landing page works, and the live events are sample data. Games and competition rooms have not been built yet. Real-money wagering is disabled.
+The project is at an early stage. People can create an account, confirm their email, sign in and recover a password. The chip toss on the landing page works, and the live events are sample data. Games and competition rooms have not been built yet. Wallets, stakes and settlement have not been built yet either.
 
 ## Run it locally
 

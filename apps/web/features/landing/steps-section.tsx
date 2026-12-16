@@ -1,14 +1,14 @@
 const STEPS = [
-  ['Call them out', 'Send the slip. They accept it, or everyone sees that they didn’t.'],
-  ['Face them', 'Play in a room with your friends watching, talking and taking sides.'],
-  ['Settle it', 'The result goes on the record. Want it back? Ask for a rematch.'],
+  ['Challenge', 'Send a bet slip to your opponent. It becomes binding only when they accept.'],
+  ['Compete', 'Play the match in a room with live audio, video and text chat.'],
+  ['Settle', 'The result is verified, the slip is settled and both match histories are updated.'],
 ];
 
 export function StepsSection() {
   return (
     <section className="bg-surface px-6 py-24 sm:px-12 lg:py-32">
       <div className="mx-auto max-w-6xl">
-        <h2 className="text-xl font-semibold text-muted">How it will work</h2>
+        <h2 className="text-xl font-semibold text-muted">How a head-to-head will work</h2>
         <ol className="mt-6 divide-y divide-line border-y border-line">
           {STEPS.map(([title, text]) => (
             <li key={title} className="grid gap-3 py-9 md:grid-cols-2 md:items-baseline md:gap-12">

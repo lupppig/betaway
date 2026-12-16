@@ -16,18 +16,18 @@ export function Hero() {
             Somebody has to lose.
           </h1>
           <p className="mt-7 max-w-md text-lg text-muted">
-            Betaway is for friends who can’t let it go. Call them out, play them head to head, and
-            make the result stick.
+            Betaway is a peer-to-peer (P2P) betting platform. Challenge a friend, agree the stake,
+            and bet against each other instead of a bookmaker.
           </p>
           <ButtonLink href="/register" className="mt-9">
-            Claim your username
+            Create account
           </ButtonLink>
-          <p className="mt-4 text-muted">The games are not open yet. The good names are.</p>
+          <p className="mt-4 text-muted">You can register now. Betting opens at launch.</p>
         </div>
       </div>
       <CoinToss
-        messages={{ won: 'You called it.', lost: 'Wrong call.' }}
-        players={{ caller: 'You', opponent: 'The chip' }}
+        messages={{ won: 'You win.', lost: 'You lose.' }}
+        players={{ caller: 'Wins', opponent: 'Losses' }}
       />
     </div>
   );

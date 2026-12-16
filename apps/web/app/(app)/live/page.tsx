@@ -6,16 +6,16 @@ import { SAMPLE_EVENTS } from '@/features/live-events/sample-events';
 export const metadata: Metadata = { title: 'Live' };
 
 const GROUPS = [
-  { status: 'live', title: 'Live now' },
-  { status: 'upcoming', title: 'Coming up' },
-  { status: 'finished', title: 'Finished' },
+  { status: 'live', title: 'In-play' },
+  { status: 'upcoming', title: 'Pre-match' },
+  { status: 'finished', title: 'Results' },
 ] as const;
 
 export default async function LivePage() {
   await requireAccount();
   return (
     <main className="mx-auto max-w-4xl px-6 py-10 sm:px-12 lg:py-14">
-      <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl">Pick a side</h1>
+      <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl">Live events and odds</h1>
       <SampleDataNotice />
       {GROUPS.map(({ status, title }) => (
         <section key={status} className="mt-12">

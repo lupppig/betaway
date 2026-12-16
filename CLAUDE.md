@@ -31,7 +31,7 @@ Read `apps/web/PRODUCT.md` before writing public copy or designing a screen. It 
 
 ## Rules that must hold
 
-- Real-money wagering stays disabled.
+- Betaway is a real-money P2P betting platform. Betting is released per jurisdiction through the server-side gate in section 21 of `skills.md`. Never bypass it.
 - Money is never a JavaScript float. Use integer minor units or exact decimals.
 - Financial writes are atomic, idempotent and double-entry. PostgreSQL is the source of truth, never Redis.
 - The server decides game results, permissions and balances. Never trust the client for them.

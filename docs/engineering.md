@@ -10,7 +10,7 @@ Betaway lets people compete against each other across board games, casual games,
 
 Users take opposing positions against each other. Betaway does not act as the house: an offer with no opponent is not an accepted wager.
 
-Real-money wagering is disabled, and stays that way until the legal, age, identity and jurisdiction requirements are met.
+Betaway accepts real-money bets. Betting is released one jurisdiction at a time, once the licence, age verification, KYC/AML, geolocation, player limits and settlement are live there. Section 21 of the [handbook](../skills.md) defines this release gate. None of these parts has been built yet.
 
 ## What works today
 
@@ -111,7 +111,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
 - **Label sample data.** Every list of sample events must show `SampleDataNotice`.
-- **Check the claims.** [PRODUCT.md](../apps/web/PRODUCT.md) sets the voice and what public copy may say. Never suggest that people can bet real money.
+- **Check the claims.** [PRODUCT.md](../apps/web/PRODUCT.md) sets the voice and what public copy may say. Describe Betaway as a betting platform, and do not offer a bet that the user cannot place.
 
 The browser calls the API at `/api` on the web app's own address, and `proxy.ts` forwards the request. The session cookie is therefore first-party, and no CORS setup is needed. The proxy does not check access. The API does.
 

@@ -14,7 +14,7 @@ Later audiences, in no confirmed order: competitive gamers looking for opponents
 
 ## Product Purpose
 
-Betaway is a place to compete against people you know, and later against people you don't. Each competition has a room where participants can play or follow the contest, talk to each other and see the result.
+Betaway is a peer-to-peer betting platform. People stake on contests against people they know, and later against people they don't. Each competition has a room where participants can play or follow the contest, talk to each other and see the result.
 
 It should become where a group goes to settle who is better. No success metrics have been set.
 
@@ -34,11 +34,11 @@ People compete against each other, never against the platform. The contest and t
 
 **Not built:** challenges, invitations, games, competition rooms, chat, audio and video, matchmaking, tournaments, rankings, communities, wallets and markets. Never present these as available. Sample data must be labelled as sample data.
 
-**Wagering**
+**Betting**
 
 - The spirit of gambling belongs everywhere: risk, nerve, calling it, and somebody losing. Chips, slips, odds and stakes are part of the product's language.
-- Never state or imply that anyone can stake or win money yet. Where a stake appears, say that real money is switched off.
-- Real-money wagering stays disabled until legal, age, identity and jurisdiction requirements are met.
+- Betaway is a real-money P2P betting platform. Copy says so, and never says that Betaway does not accept bets.
+- Betting is released per jurisdiction through the gate in section 21 of the [handbook](../../skills.md). Until it is live, say "Betting opens at launch" and do not show a control that appears to place a bet.
 - Nothing may pressure people to chase a loss or spend more.
 
 **Terms**
@@ -46,6 +46,12 @@ People compete against each other, never against the platform. The contest and t
 - _Competition_: any contest between people.
 - _Challenge_: an invitation to compete.
 - _Room_: where a competition takes place and its participants talk.
+- _Bet slip_: the record of a challenge's terms: opponents, game, format and stake.
+- _Stake_: the amount each side commits.
+- _Odds_: always decimal, such as 1.90.
+- _Market_: a question people can take positions on, such as match winner. It is open, suspended or closed.
+- _Pre-match_ and _in-play_: before and after an event starts.
+- _Settle_: apply the verified result to a bet slip or market.
 
 **Undecided**
 
@@ -55,7 +61,8 @@ People compete against each other, never against the platform. The contest and t
 
 ## Brand Commitments
 
-- The voice is competitive and a little ruthless between friends. It teases and dares. It never mocks someone for losing money.
+- The voice is competitive and a little ruthless between friends. It never mocks someone for losing money.
+- Copy is precise. Use the standard industry term and state exactly what happens. Slogans belong only in display headlines, never in instructions, labels or status text.
 - "Betaway" is a working name and may change. Do not build the visual identity, illustrations or wordplay around it.
 - Section 24 of the [handbook](../../skills.md) is binding for visual direction.
 

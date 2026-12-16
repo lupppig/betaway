@@ -1,12 +1,12 @@
 import type { Competitor, LiveEvent } from '../types';
 
 const MARKET_LABELS = {
-  open: 'Prices to win',
-  suspended: 'Prices to win, suspended',
-  closed: 'Closing prices to win',
+  open: 'Match winner, decimal odds',
+  suspended: 'Match winner, market suspended',
+  closed: 'Match winner, closing odds',
 };
 
-/** A compact score line that opens to show prices and the story so far. */
+/** A compact score line that opens to show the match winner market and the timeline. */
 export function LiveEventRow({ event }: { event: LiveEvent }) {
   const { home, away, market, timeline } = event;
   return (
@@ -38,7 +38,7 @@ export function LiveEventRow({ event }: { event: LiveEvent }) {
             {[home, away].map((side) => (
               <div key={side.name} className="flex justify-between border-b border-line py-2">
                 <dt>{side.name}</dt>
-                <dd className="font-semibold tabular-nums">{side.price}</dd>
+                <dd className="font-semibold tabular-nums">{side.odds}</dd>
               </div>
             ))}
           </dl>
@@ -46,7 +46,7 @@ export function LiveEventRow({ event }: { event: LiveEvent }) {
         <div>
           <h3 className="text-sm text-muted">{event.competition}</h3>
           {timeline.length === 0 ? (
-            <p className="mt-3">Not started.</p>
+            <p className="mt-3">The event has not started.</p>
           ) : (
             <ol className="mt-2 space-y-2 pt-1">
               {timeline.map(({ at, text }) => (

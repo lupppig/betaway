@@ -15,11 +15,11 @@ export default async function HomePage() {
     <main className="grid lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1fr_26rem] lg:grid-rows-[auto_1fr]">
       <div className="px-6 py-10 sm:px-12 lg:pt-14">
         <h1 className="text-4xl leading-tight font-bold tracking-tight break-words sm:text-5xl">
-          Who’s next, {account.displayName ?? account.username}?
+          Welcome, {account.displayName ?? account.username}
         </h1>
         <p className="mt-4 max-w-lg text-lg text-muted">
-          You can’t call anyone out yet. Challenges open with the first game. Until then, settle it
-          with the chip.
+          Challenges are not live yet. They launch with the first hosted game. The coin toss works
+          now: one person calls, and the result is random and fair.
         </p>
       </div>
       <CoinToss
@@ -29,8 +29,8 @@ export default async function HomePage() {
       />
       <section className="px-6 py-10 sm:px-12 lg:pt-4">
         <div className="mb-4 flex items-baseline justify-between gap-6">
-          <h2 className="text-2xl font-semibold">Live now</h2>
-          <TextLink href="/live">See all events</TextLink>
+          <h2 className="text-2xl font-semibold">In-play</h2>
+          <TextLink href="/live">All events</TextLink>
         </div>
         <SampleDataNotice />
         <div className="mt-4">
