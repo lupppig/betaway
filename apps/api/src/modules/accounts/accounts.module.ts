@@ -26,5 +26,7 @@ import { SessionsController } from './presentation/sessions.controller.js';
     SessionCookie,
     SessionService,
   ],
+  // SessionGuard needs SessionCookie and SessionService wherever it is used.
+  exports: [ProfileService, RateLimiter, SessionCookie, SessionService],
 })
 export class AccountsModule {}

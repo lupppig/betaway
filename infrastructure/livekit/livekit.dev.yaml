@@ -6,3 +6,10 @@ rtc:
   use_external_ip: false
   # Browsers on this machine reach the container through the published ports.
   node_ip: 127.0.0.1
+room:
+  # Only the API creates rooms, so an old token cannot reopen one that was closed.
+  auto_create: false
+webhook:
+  # The key that signs webhooks: the same as LIVEKIT_API_KEY.
+  api_key: betaway_dev
+  urls: ['http://host.docker.internal:4100/livekit/webhooks']

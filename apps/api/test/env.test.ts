@@ -8,6 +8,9 @@ const valid = {
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'Betaway <no-reply@example.com>',
   WEB_ORIGIN: 'http://localhost:3100',
+  LIVEKIT_URL: 'ws://localhost:7880',
+  LIVEKIT_API_KEY: 'key',
+  LIVEKIT_API_SECRET: 'a secret of at least 32 characters',
 };
 
 describe('parseEnv', () => {
@@ -16,6 +19,7 @@ describe('parseEnv', () => {
       ...valid,
       API_PORT: 4100,
       TRUSTED_PROXIES: 'loopback',
+      EMAIL_VERIFICATION: 'required',
     });
   });
 
@@ -29,6 +33,14 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, WEB_ORIGIN: 'http://localhost:3100/' })).toThrow(
       'WEB_ORIGIN',
     );
+  });
+
+  it('allows email verification to be off on localhost only', () => {
+    const off = { ...valid, EMAIL_VERIFICATION: 'off' };
+    expect(parseEnv(off).EMAIL_VERIFICATION).toBe('off');
+    for (const WEB_ORIGIN of ['https://betaway.example', 'http://localhost.example']) {
+      expect(() => parseEnv({ ...off, WEB_ORIGIN })).toThrow('EMAIL_VERIFICATION');
+    }
   });
 
   it('does not leak the value of a bad variable', () => {

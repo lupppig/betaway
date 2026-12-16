@@ -1,0 +1,27 @@
+import {
+  mediaAccessSchema,
+  roomSchema,
+  type CreateRoomInput,
+  type InviteTokenInput,
+  type MediaAccessResponse,
+  type RoomResponse,
+} from '@betaway/contracts';
+import { apiRequest } from '@/lib/api-client';
+
+export const createRoom = (body: CreateRoomInput): Promise<RoomResponse> =>
+  apiRequest('/rooms', { method: 'POST', body, schema: roomSchema });
+
+export const joinRoom = (body: InviteTokenInput): Promise<RoomResponse> =>
+  apiRequest('/rooms/joins', { method: 'POST', body, schema: roomSchema });
+
+export const replaceInvite = (roomId: string): Promise<RoomResponse> =>
+  apiRequest(`/rooms/${roomId}/invites`, { method: 'POST', schema: roomSchema });
+
+export const leaveRoom = (roomId: string): Promise<void> =>
+  apiRequest(`/rooms/${roomId}/members/me`, { method: 'DELETE' });
+
+export const closeRoom = (roomId: string): Promise<void> =>
+  apiRequest(`/rooms/${roomId}`, { method: 'DELETE' });
+
+export const requestMediaAccess = (roomId: string): Promise<MediaAccessResponse> =>
+  apiRequest(`/rooms/${roomId}/media-tokens`, { method: 'POST', schema: mediaAccessSchema });

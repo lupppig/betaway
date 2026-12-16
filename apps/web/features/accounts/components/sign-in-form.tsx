@@ -13,7 +13,8 @@ import { signIn } from '../api';
 import { FormHeading } from './form-heading';
 import { ResendVerification } from './resend-verification';
 
-export function SignInForm() {
+/** `destination` is where to go afterwards. */
+export function SignInForm({ destination }: { destination: string }) {
   const router = useRouter();
   const [attemptedEmail, setAttemptedEmail] = useState('');
   const { register, fieldError, isSubmitting, error, submit } = useApiForm({
@@ -22,7 +23,7 @@ export function SignInForm() {
     async onSubmit(values) {
       setAttemptedEmail(values.email);
       await signIn(values);
-      router.replace('/home');
+      router.replace(destination);
       router.refresh();
     },
   });

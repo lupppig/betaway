@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { SignInInput } from '@betaway/contracts';
+import { ENV, type Env } from '../../../config/env.js';
 import { AccountError } from '../domain/account-error.js';
 import { SESSION_LIFETIME_MS, type Account } from '../domain/account.js';
 import { createSecretToken, hashSecretToken } from '../domain/secret-token.js';
@@ -17,6 +18,7 @@ export class SessionService {
   constructor(
     @Inject(AccountRepository) private readonly accounts: AccountRepository,
     @Inject(PasswordHasher) private readonly passwords: PasswordHasher,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async signIn({ email, password }: SignInInput): Promise<StartedSession> {
@@ -24,7 +26,9 @@ export class SessionService {
     const matches = await this.passwords.verify(account?.passwordHash ?? null, password);
     if (!account || !matches) throw new AccountError('INVALID_CREDENTIALS');
     // Only someone who knows the password learns that the email is unverified.
-    if (!account.emailVerifiedAt) throw new AccountError('EMAIL_NOT_VERIFIED');
+    if (!account.emailVerifiedAt && this.env.EMAIL_VERIFICATION === 'required') {
+      throw new AccountError('EMAIL_NOT_VERIFIED');
+    }
 
     const { token, tokenHash } = createSecretToken();
     const expiresAt = new Date(Date.now() + SESSION_LIFETIME_MS);

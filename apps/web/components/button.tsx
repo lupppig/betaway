@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 const VARIANTS = {
   primary: 'bg-lime text-ground hover:bg-lime-bright',
   secondary: 'border border-control text-ink hover:bg-surface-raised',
+  danger: 'bg-danger text-ground hover:brightness-110',
 };
 
 interface ButtonProps extends ComponentProps<'button'> {

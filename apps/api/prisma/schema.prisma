@@ -23,6 +23,7 @@ model User {
 
   sessions           Session[]
   verificationTokens VerificationToken[]
+  roomMemberships    RoomMember[]
 }
 
 /// Reason: a user has many, and each one expires or is revoked separately.
@@ -58,4 +59,40 @@ model VerificationToken {
 
   /// A new link replaces the previous one, so only the latest works.
   @@unique([userId, purpose])
+}
+
+/// Reason: has its own lifecycle, open and then closed, and outlives any one call in it.
+/// The current invite stays here because a room has only one at a time.
+model Room {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  name            String
+  /// Not hashed, because the host must be able to copy the link again. It only lets a
+  /// signed-in user join this room, and it expires.
+  inviteToken     String    @unique
+  inviteExpiresAt DateTime  @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  closedAt        DateTime? @db.Timestamptz(3)
+
+  members RoomMember[]
+}
+
+enum RoomRole {
+  HOST
+  PLAYER
+}
+
+/// Reason: a room has many members and a user has many rooms. Each membership has its own
+/// role and join time, and it is what authorizes access to the room.
+model RoomMember {
+  roomId   String   @db.Uuid
+  userId   String   @db.Uuid
+  role     RoomRole
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  /// Listing a user's rooms.
+  @@index([userId])
 }
