@@ -110,6 +110,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Build forms with `useApiForm`.** It validates with the shared contract, puts server errors beside their fields, and reports anything else in one place.
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
+- **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. Scroll-linked effects use CSS `view()` timelines, so there is no animation library.
 - **Label sample data.** Every list of sample events must show `SampleDataNotice`.
 - **Check the claims.** [PRODUCT.md](../apps/web/PRODUCT.md) sets the voice and what public copy may say. Describe Betaway as a betting platform, and do not offer a bet that the user cannot place.
 

@@ -10,7 +10,7 @@ const MARKET_LABELS = {
 export function LiveEventRow({ event }: { event: LiveEvent }) {
   const { home, away, market, timeline } = event;
   return (
-    <details className="group">
+    <details className="event-row group">
       <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-4 transition-colors duration-150 hover:bg-surface sm:grid-cols-[11rem_1fr_auto] sm:px-3 [&::-webkit-details-marker]:hidden">
         <div className="col-span-2 flex items-baseline gap-3 sm:col-span-1 sm:block">
           <p className={event.status === 'live' ? 'font-semibold text-lime' : 'text-muted'}>

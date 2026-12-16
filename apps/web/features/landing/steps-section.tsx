@@ -6,13 +6,13 @@ const STEPS = [
 
 export function StepsSection() {
   return (
-    <section className="bg-surface px-6 py-24 sm:px-12 lg:py-32">
+    <section className="overflow-x-clip bg-surface px-6 py-24 sm:px-12 lg:py-32">
       <div className="mx-auto max-w-6xl">
         <h2 className="text-xl font-semibold text-muted">How a head-to-head will work</h2>
         <ol className="mt-6 divide-y divide-line border-y border-line">
           {STEPS.map(([title, text]) => (
             <li key={title} className="grid gap-3 py-9 md:grid-cols-2 md:items-baseline md:gap-12">
-              <h3 className="font-display text-4xl leading-none font-bold tracking-tight sm:text-6xl">
+              <h3 className="step-title font-display text-4xl leading-none font-bold tracking-tight sm:text-6xl">
                 {title}
               </h3>
               <p className="max-w-md text-lg text-muted">{text}</p>

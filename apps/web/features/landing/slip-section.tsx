@@ -2,7 +2,7 @@ import { ChallengeSlip } from './challenge-slip';
 
 export function SlipSection() {
   return (
-    <section className="px-6 py-24 sm:px-12 lg:py-36">
+    <section className="overflow-x-clip px-6 py-24 sm:px-12 lg:py-36">
       <div className="mx-auto grid max-w-6xl items-center gap-16 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <h2 className="text-5xl leading-none font-bold tracking-tight sm:text-6xl">

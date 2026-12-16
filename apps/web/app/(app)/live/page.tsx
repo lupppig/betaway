@@ -15,7 +15,9 @@ export default async function LivePage() {
   await requireAccount();
   return (
     <main className="mx-auto max-w-4xl px-6 py-10 sm:px-12 lg:py-14">
-      <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-5xl">Live events and odds</h1>
+      <h1 className="fade-up mb-4 text-4xl font-bold tracking-tight sm:text-5xl">
+        Live events and odds
+      </h1>
       <SampleDataNotice />
       {GROUPS.map(({ status, title }) => (
         <section key={status} className="mt-12">

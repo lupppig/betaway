@@ -27,7 +27,7 @@ export function Button({
       // Not `disabled`, which would drop keyboard focus in the middle of the action.
       aria-disabled={pending}
       onClick={pending ? (event) => event.preventDefault() : onClick}
-      className={`min-h-12 cursor-pointer rounded-md px-5 font-semibold transition-colors duration-150 aria-disabled:cursor-progress aria-disabled:opacity-70 ${VARIANTS[variant]} ${className}`}
+      className={`min-h-12 cursor-pointer rounded-md px-5 font-semibold press aria-disabled:cursor-progress aria-disabled:opacity-70 ${VARIANTS[variant]} ${className}`}
       {...props}
     >
       {pending ? pendingLabel : children}

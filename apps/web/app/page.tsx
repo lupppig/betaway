@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { TextLink } from '@/components/text-link';
 import { Wordmark } from '@/components/wordmark';
 import { ClosingSection } from '@/features/landing/closing-section';
+import { GameTape } from '@/features/landing/game-tape';
 import { GamesSection } from '@/features/landing/games-section';
 import { Hero } from '@/features/landing/hero';
 import { SlipSection } from '@/features/landing/slip-section';
@@ -18,6 +19,7 @@ export default function LandingPage() {
     <>
       <main>
         <Hero />
+        <GameTape />
         <SlipSection />
         <StepsSection />
         <GamesSection />

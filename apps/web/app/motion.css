@@ -1,0 +1,235 @@
+/*
+ * Motion. Everything here is inside a no-preference query, so people who ask for
+ * reduced motion get the finished state. Scroll-linked effects also sit inside
+ * @supports, so browsers without them show the content normally.
+ */
+
+/* Buttons and links give way slightly when pressed. */
+@media (prefers-reduced-motion: no-preference) {
+  .press {
+    transition:
+      background-color 150ms,
+      scale 150ms cubic-bezier(0.2, 1, 0.3, 1);
+  }
+  .press:active {
+    scale: 0.96;
+  }
+
+  /* Headline lines rise from behind their own baseline. */
+  .rise {
+    display: block;
+    overflow: clip;
+    overflow-clip-margin: 0.12em;
+  }
+  .rise > span {
+    display: block;
+    animation: rise 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--delay, 0ms);
+  }
+  .fade-up {
+    animation: fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  /* The chip is dropped onto the table, spins and settles. */
+  .chip-drop {
+    animation: chip-drop 1500ms linear backwards;
+  }
+  .chip-tilt {
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* The landed side floods the table from under the chip. */
+  .table-flood {
+    animation: table-flood 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .message-slam {
+    animation: message-slam 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .payout > span {
+    animation: payout 1100ms cubic-bezier(0.12, 0.8, 0.3, 1) forwards;
+    animation-delay: var(--delay);
+  }
+
+  /* Event details open and close smoothly. */
+  .event-row {
+    interpolate-size: allow-keywords;
+  }
+  .event-row::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 300ms cubic-bezier(0.16, 1, 0.3, 1),
+      content-visibility 300ms allow-discrete;
+  }
+  .event-row[open]::details-content {
+    height: auto;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Two tapes of games, pulled in opposite directions by scrolling. */
+    .tape {
+      animation: tape linear both;
+      animation-timeline: view();
+    }
+    .tape-reverse {
+      animation-direction: reverse;
+    }
+
+    /* The slip is dealt onto the page, then stamped. */
+    .slip-deal {
+      animation: slip-deal cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+    .slip-stamp {
+      animation: slip-stamp cubic-bezier(0.5, 0, 0.9, 0.4) both;
+      animation-timeline: view();
+      animation-range: cover 38% cover 50%;
+    }
+
+    /* Each step lights up as it reaches reading height. */
+    .step-title {
+      animation: step-title linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+
+    /* Rows turn over like a results board. */
+    .board-row {
+      transform-origin: top;
+      animation: board-row ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 160%;
+    }
+
+    /* A chip rolls across the last section without slipping. */
+    .chip-roll {
+      animation: chip-roll linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+/* Hidden unless the payout animation runs. */
+.payout > span {
+  opacity: 0;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(110%) rotate(4deg);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+@keyframes chip-drop {
+  0% {
+    transform: translateY(-85vh) rotateX(-1440deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  48% {
+    transform: translateY(0) rotateX(-380deg);
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.5, 1);
+  }
+  66% {
+    transform: translateY(-16%) rotateX(-150deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  82% {
+    transform: translateY(0) rotateX(-18deg);
+    animation-timing-function: ease-out;
+  }
+  91% {
+    transform: translateY(-2%) rotateX(9deg);
+  }
+  100% {
+    transform: translateY(0) rotateX(0deg);
+  }
+}
+@keyframes table-flood {
+  from {
+    clip-path: circle(0% at 50% 38%);
+  }
+  to {
+    clip-path: circle(150% at 50% 38%);
+  }
+}
+@keyframes message-slam {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+@keyframes payout {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(0) rotateX(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(var(--distance) * -1))
+      rotateX(720deg);
+  }
+}
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-28%);
+  }
+}
+@keyframes slip-deal {
+  from {
+    transform: translate(70vw, -8rem) rotate(38deg);
+  }
+  to {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes slip-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-32deg) scale(3.2);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(-12deg) scale(1);
+  }
+}
+@keyframes step-title {
+  from {
+    color: var(--color-control);
+    transform: translateX(-2.5rem);
+  }
+  to {
+    color: var(--color-lime);
+    transform: none;
+  }
+}
+@keyframes board-row {
+  from {
+    opacity: 0.15;
+    transform: perspective(900px) rotateX(-78deg);
+  }
+}
+@keyframes chip-roll {
+  from {
+    transform: translateX(-30vw) rotate(-540deg);
+  }
+  to {
+    transform: translateX(0) rotate(0deg);
+  }
+}

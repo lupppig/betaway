@@ -14,7 +14,7 @@ interface ButtonLinkProps extends ComponentProps<typeof Link> {
 export function ButtonLink({ tone = 'lime', className = '', ...props }: ButtonLinkProps) {
   return (
     <Link
-      className={`inline-flex min-h-14 items-center rounded-md px-7 text-lg font-semibold transition-colors duration-150 ${TONES[tone]} ${className}`}
+      className={`inline-flex min-h-14 items-center rounded-md px-7 text-lg font-semibold press ${TONES[tone]} ${className}`}
       {...props}
     />
   );

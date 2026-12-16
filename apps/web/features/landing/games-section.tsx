@@ -1,12 +1,4 @@
-const GAMES = [
-  { name: 'Rock-paper-scissors', played: 'Hosted on Betaway' },
-  { name: 'Chess', played: 'Hosted on Betaway' },
-  { name: 'Ludo', played: 'Hosted on Betaway' },
-  { name: 'Checkers', played: 'Hosted on Betaway' },
-  { name: 'EA Sports FC', played: 'Played on console' },
-  { name: 'Mortal Kombat', played: 'Played on console' },
-  { name: 'Live sports', played: 'P2P betting market' },
-];
+import { GAMES } from './games';
 
 export function GamesSection() {
   return (
@@ -20,9 +12,11 @@ export function GamesSection() {
         </p>
         <ul className="mt-12 divide-y divide-line border-y border-line">
           {GAMES.map(({ name, played }) => (
-            <li key={name} className="flex items-baseline justify-between gap-6 py-4">
-              <span className="font-display text-2xl font-semibold sm:text-3xl">{name}</span>
-              <span className="shrink-0 text-muted">{played}</span>
+            <li key={name} className="board-row">
+              <div className="flex items-baseline justify-between gap-6 py-4 transition-[background-color,color,padding] duration-200 hover:bg-lime hover:px-5 hover:text-ground">
+                <span className="font-display text-2xl font-semibold sm:text-3xl">{name}</span>
+                <span className="shrink-0 opacity-75">{played}</span>
+              </div>
             </li>
           ))}
         </ul>

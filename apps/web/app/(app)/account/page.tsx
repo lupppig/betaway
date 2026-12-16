@@ -17,7 +17,7 @@ export default async function AccountPage() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-12 sm:px-12">
-      <h1 className="text-4xl font-semibold tracking-tight break-words">
+      <h1 className="fade-up text-4xl font-semibold tracking-tight break-words">
         {account.displayName ?? account.username}
       </h1>
       <dl className="mt-8 divide-y divide-line border-y border-line">

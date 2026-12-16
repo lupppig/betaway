@@ -21,3 +21,14 @@ test('signed-in screens send visitors to sign in', async ({ page }) => {
     await expect(page).toHaveURL('/sign-in');
   }
 });
+
+test('nothing animates for people who ask for reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tails' }).click();
+  await expect(page.getByText(/(Heads|Tails)\. You (win|lose)\./)).toBeVisible();
+  const running = await page.evaluate(
+    () => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).length,
+  );
+  expect(running).toBe(0);
+});

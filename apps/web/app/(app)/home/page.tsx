@@ -14,7 +14,7 @@ export default async function HomePage() {
   return (
     <main className="grid lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1fr_26rem] lg:grid-rows-[auto_1fr]">
       <div className="px-6 py-10 sm:px-12 lg:pt-14">
-        <h1 className="text-4xl leading-tight font-bold tracking-tight break-words sm:text-5xl">
+        <h1 className="fade-up text-4xl leading-tight font-bold tracking-tight break-words sm:text-5xl">
           Welcome, {account.displayName ?? account.username}
         </h1>
         <p className="mt-4 max-w-lg text-lg text-muted">

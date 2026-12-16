@@ -10,37 +10,42 @@ const NOTCHES = Array.from({ length: 8 }, (_, index) => index * 45);
 /** Stacked discs that give the chip its thickness. */
 const EDGE_LAYERS = Array.from({ length: 13 }, (_, index) => index - 6);
 
+const FACE = 'absolute inset-0 [backface-visibility:hidden]';
+
 /** A casino chip with a different face on each side. */
 export function Chip({ ref, rotation }: { ref: Ref<HTMLDivElement>; rotation: number }) {
   return (
     <div className="[perspective:1200px]" aria-hidden>
-      <div
-        ref={ref}
-        className="relative aspect-square w-full [transform-style:preserve-3d]"
-        style={{ transform: `rotateX(${rotation}deg)` }}
-      >
-        {EDGE_LAYERS.map((z) => (
-          <div
-            key={z}
-            className="absolute inset-[2px] rounded-full bg-surface-raised"
-            style={{ transform: `translateZ(${z}px)` }}
-          />
-        ))}
-        <Face side="heads" transform="translateZ(7px)" />
-        <Face side="tails" transform="rotateX(180deg) translateZ(7px)" />
+      <div className="chip-tilt [transform-style:preserve-3d]">
+        <div
+          ref={ref}
+          className="chip-drop relative aspect-square w-full [transform-style:preserve-3d]"
+          style={{ transform: `rotateX(${rotation}deg)` }}
+        >
+          {EDGE_LAYERS.map((z) => (
+            <div
+              key={z}
+              className="absolute inset-[2px] rounded-full bg-surface-raised"
+              style={{ transform: `translateZ(${z}px)` }}
+            />
+          ))}
+          <div className={FACE} style={{ transform: 'translateZ(7px)' }}>
+            <ChipFace side="heads" />
+          </div>
+          <div className={FACE} style={{ transform: 'rotateX(180deg) translateZ(7px)' }}>
+            <ChipFace side="tails" />
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function Face({ side, transform }: { side: Side; transform: string }) {
+/** One flat side of the chip, drawn in SVG. */
+export function ChipFace({ side, className = '' }: { side: Side; className?: string }) {
   const { body, mark, text, label } = FACES[side];
   return (
-    <svg
-      viewBox="-100 -100 200 200"
-      className="absolute inset-0 size-full [backface-visibility:hidden]"
-      style={{ transform }}
-    >
+    <svg viewBox="-100 -100 200 200" className={className} aria-hidden>
       <circle r="100" fill={body} />
       {NOTCHES.map((angle) => (
         <path
