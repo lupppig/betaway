@@ -1,0 +1,190 @@
+# Engineering guide
+
+This guide is for anyone contributing to Betaway. It explains what we are building, how the code is organised, and the rules that keep the platform correct.
+
+Sections marked **Planned** describe agreed direction that has no code yet. The full specification is in [skills.md](../skills.md).
+
+## What we are building
+
+Betaway lets people compete against each other across board games, casual games, esports, video games and sports. Each competition has a room where participants can chat, talk, and follow the score.
+
+Users take opposing positions against each other. Betaway does not act as the house: an offer with no opponent is not an accepted wager.
+
+Real-money wagering is disabled, and stays that way until the legal, age, identity and jurisdiction requirements are met.
+
+## What works today
+
+| Area                                                    | Status                       |
+| ------------------------------------------------------- | ---------------------------- |
+| Monorepo, type checking, linting and tests              | Working                      |
+| Local PostgreSQL, Redis and LiveKit                     | Working                      |
+| API with validated configuration and health checks      | Working                      |
+| Web app                                                 | Development status page only |
+| Accounts, design system, competition rooms, audio/video | Planned, next                |
+| Games, matchmaking, tournaments, wallets, markets       | Planned, later               |
+
+LiveKit runs locally, but the application does not connect to it yet.
+
+## Getting started
+
+You need Node.js 24, pnpm 12, and Docker with Compose.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm infra:up
+pnpm dev
+```
+
+| Service    | Address                              |
+| ---------- | ------------------------------------ |
+| Web        | http://localhost:3100                |
+| API        | http://localhost:4100                |
+| PostgreSQL | `localhost:55442`                    |
+| Redis      | `localhost:56389`                    |
+| LiveKit    | `localhost:7880`, media on 7881–7882 |
+
+To check the setup, open the web app. It asks the API for its readiness and shows the result. You can also call the API directly:
+
+```bash
+curl http://localhost:4100/health/ready
+```
+
+`pnpm infra:down` stops the containers and keeps the database. `pnpm infra:logs` follows their output.
+
+### When something does not start
+
+- **"Missing or invalid environment variables"**: compare your `.env` with `.env.example`.
+- **The status page shows a dependency as down**: run `pnpm infra:up`, then `pnpm infra:logs` if it persists.
+- **A port is already in use**: change `API_PORT` and `API_URL`, or the PostgreSQL or Redis port and its URL, in `.env`. The web port is set in `apps/web/package.json`. The LiveKit ports are set in the Compose file and `livekit.dev.yaml`.
+
+## How the code is organised
+
+```text
+apps/
+  api/            NestJS application
+  web/            Next.js application
+packages/
+  contracts/      Zod schemas and types shared by the API and web app
+infrastructure/
+  docker/         Compose file for local services
+  livekit/        LiveKit development configuration
+docs/             This guide and the architecture assessment
+```
+
+We add a package or module when a feature needs it, so the larger layout in the handbook is a destination. Do not create empty placeholders.
+
+### One application, separate domains
+
+The API is a modular monolith: one deployable application, divided into domains such as users, competitions and wallets. This keeps transactions and debugging simple while the product is young. Clear boundaries let us extract a service later if measurements show a need.
+
+Each business domain will use four layers:
+
+| Layer             | Contains                                             |
+| ----------------- | ---------------------------------------------------- |
+| `domain/`         | Business rules. No HTTP, Redis or Prisma imports.    |
+| `application/`    | Use cases, and the services other domains may call   |
+| `infrastructure/` | Database, Redis and third-party implementations      |
+| `presentation/`   | Controllers, WebSocket gateways and input validation |
+
+Domains call each other through application services, never through each other's tables. The health module is too small to need these layers.
+
+### Shared contracts
+
+Anything sent between the API and web app is defined once, as a Zod schema in `packages/contracts`. The API uses the inferred type, and the receiving side parses the data with the schema. `health.ts` is a working example.
+
+### Configuration
+
+The API validates its environment at startup and refuses to start if a value is missing or malformed. The error names the variables but never prints values, which may be secrets. To add a variable, update `apps/api/src/config/env.ts` and `.env.example`.
+
+### Health checks
+
+- `GET /health/live` reports that the process is running. It checks no dependencies, so a database outage does not cause every instance to restart.
+- `GET /health/ready` checks PostgreSQL and Redis and returns 503 if either is down. Load balancers should use this one.
+
+## Where data lives
+
+**PostgreSQL** is the source of truth for everything that must survive: accounts, results, messages and, later, every financial record.
+
+**Redis** holds state we can afford to lose or rebuild, such as presence, caches, rate limits and matchmaking queues. If losing a value would cost a user money or a result, it does not belong only in Redis.
+
+**LiveKit** carries audio and video. Media never passes through our API.
+
+### Designing models
+
+Normalize the data, but do not over-normalize it. Every model must have a reason to exist, written as a comment above it in `schema.prisma`.
+
+- **Create a table** when the thing has its own identity or lifecycle, when a parent can have many of them, or when it needs its own constraints or history.
+- **Use columns on the owning table** otherwise. Grouping related fields is not enough reason for a one-to-one table.
+- **Start from the queries.** If a common page needs many joins, reconsider the model boundaries.
+- **Duplicate data only on purpose**, for a frequent read or to preserve history. Document which copy is the source of truth. The ledger always is for money.
+- **Avoid N+1 queries.** Load related rows with a join or one batched query, never one query per item.
+
+Reviewers should ask why each new model exists. The full rules are in section 22 of the [handbook](../skills.md).
+
+### Planned: events
+
+Business changes that other parts of the system must hear about will use a transactional outbox. The event is written in the same database transaction as the change, and a worker publishes it afterwards. This avoids saving a change and then losing its event in a crash. Consumers must tolerate receiving an event twice.
+
+## Rules for sensitive areas
+
+These apply from the first line of code in each area.
+
+### Money (Planned)
+
+- Store amounts as integer minor units or exact decimals, always with their currency. Never use JavaScript floating-point numbers.
+- Record every movement as balanced debits and credits. A stored balance alone is not a financial record.
+- Reserve funds atomically, so that two simultaneous requests cannot spend the same balance.
+- Make every operation idempotent. A retry must never pay twice.
+- Keep cash and virtual tokens in separate ledgers.
+
+### Games (Planned)
+
+The server validates each move and calculates the result. Moves carry sequence numbers, so duplicates and out-of-turn moves can be rejected, and games can be replayed from their events.
+
+We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
+
+### Rooms and realtime (Planned)
+
+- Check room membership on the server for every join, message and media token.
+- Socket.IO carries application events, and LiveKit carries media. They are separate systems.
+- Clients will disconnect. Design for reconnection, missed events and duplicates from the start.
+- A LiveKit room must fit on one server, so interactive rooms have a participant limit. Large audiences need a broadcast stream.
+
+## Making a change
+
+1. Branch from `dev`, the default branch, and open your pull request against it.
+2. Find the domain that owns the behaviour, and read its section in the handbook.
+3. For a schema change, include a Prisma migration.
+4. Write tests, including the failure cases.
+5. Run the checks:
+
+```bash
+pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm format:check
+```
+
+6. Open a pull request that explains what changed and why, how you tested it, and any known limitations.
+
+There is no CI yet, so reviewers depend on you having run these checks.
+
+### What tests should cover
+
+| Change     | Also test                                                |
+| ---------- | -------------------------------------------------------- |
+| Financial  | Simultaneous requests, retries and partial failure       |
+| Realtime   | Reconnection, ordering and duplicate events              |
+| Media      | Poor networks and realistic participant numbers          |
+| Frontend   | Desktop and mobile, with loading, empty and error states |
+| Permission | That users without access are refused                    |
+
+The current API tests replace PostgreSQL and Redis with fakes, so they run without Docker. Code that relies on transactions, locks or constraints must be tested against a real PostgreSQL database, because a fake cannot show that it is safe.
+
+### Adding a dependency
+
+Prefer a maintained library to writing our own infrastructure. pnpm holds back very recent releases and blocks install scripts by default, which protects us from compromised packages. If either check stops you, find out why before adding an exception in `pnpm-workspace.yaml`.
+
+## Performance
+
+We are designing for 100,000 concurrent connections. **This is a target, and nothing has been load tested yet.** Do not quote it as a capability.
+
+In practice, this means keeping API instances stateless, limiting the work done per request, paginating large lists by key rather than offset, and sending events only to the users who need them. Choose the simplest approach that is correct, and measure before optimising.

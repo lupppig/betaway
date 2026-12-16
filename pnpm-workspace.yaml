@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Packages allowed to run install scripts. Prisma fetches its migration engine.
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+
+# pnpm holds back newly published versions. Next 16.5.2 is exempt because it
+# fixes high-severity vulnerabilities. Remove this list at the next upgrade.
+minimumReleaseAgeExclude:
+  - next@16.5.2
+  - '@next/*'

@@ -1,0 +1,9 @@
+// Models arrive with the feature that needs them, each with a migration.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

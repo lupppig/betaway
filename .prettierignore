@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+skills.md
+dist
+.next
+apps/api/src/generated

@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { parseEnv } from '../src/config/env.js';
+
+const valid = {
+  API_PORT: '4100',
+  DATABASE_URL: 'postgresql://user:secret@localhost:5432/db',
+  REDIS_URL: 'redis://localhost:6379',
+};
+
+describe('parseEnv', () => {
+  it('parses valid configuration', () => {
+    expect(parseEnv(valid)).toEqual({ ...valid, API_PORT: 4100 });
+  });
+
+  it('names every bad variable', () => {
+    expect(() => parseEnv({ ...valid, API_PORT: 'abc', REDIS_URL: undefined })).toThrow(
+      'Missing or invalid environment variables: API_PORT, REDIS_URL',
+    );
+  });
+
+  it('does not leak the value of a bad variable', () => {
+    const parse = () => parseEnv({ ...valid, DATABASE_URL: 'mysql://user:hunter2@host/db' });
+    expect(parse).toThrow('DATABASE_URL');
+    expect(parse).not.toThrow('hunter2');
+  });
+});

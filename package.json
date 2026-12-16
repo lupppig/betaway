@@ -1,0 +1,30 @@
+{
+  "name": "betaway",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "infra:up": "docker compose --env-file .env -f infrastructure/docker/compose.yml up -d --wait",
+    "infra:down": "docker compose --env-file .env -f infrastructure/docker/compose.yml down",
+    "infra:logs": "docker compose --env-file .env -f infrastructure/docker/compose.yml logs -f",
+    "db:generate": "pnpm --filter @betaway/api db:generate",
+    "prepare:workspace": "pnpm --filter @betaway/contracts build && pnpm db:generate",
+    "dev": "pnpm prepare:workspace && pnpm -r --parallel dev",
+    "build": "pnpm db:generate && pnpm -r build",
+    "typecheck": "pnpm prepare:workspace && pnpm -r typecheck",
+    "lint": "pnpm prepare:workspace && eslint .",
+    "test": "pnpm prepare:workspace && pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.76.0"
+  }
+}
