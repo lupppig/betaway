@@ -7,7 +7,7 @@ const panel = (page: Page) => page.getByRole('region', { name: 'Match' });
 const pick = (page: Page, choice: string) =>
   panel(page).getByRole('button', { name: choice }).click();
 
-test('three players finish a match of rock-paper-scissors', async ({
+test('three players finish a match of rock-paper-scissors and see it in their records', async ({
   browser,
   contextOptions,
   extraHTTPHeaders,
@@ -63,4 +63,14 @@ test('three players finish a match of rock-paper-scissors', async ({
   await expect(panel(tunde).getByRole('heading', { name: 'Ada wins.' })).toBeVisible();
   await expect(panel(tunde).getByRole('list', { name: 'Scores' })).toContainText('6 points');
   await expect(panel(chidi).getByRole('button', { name: 'Challenge 2 players' })).toBeVisible();
+
+  // The result joins the room's past matches without a reload, and each player's record.
+  await expect(chidi.getByRole('list', { name: 'Past matches' })).toContainText('Ada won');
+  await tunde.getByRole('navigation').getByRole('link', { name: 'Record' }).click();
+  await expect(tunde.getByRole('heading', { name: 'Your record' })).toBeVisible();
+  await expect(tunde.getByRole('definition').nth(1)).toHaveText('1');
+  await expect(
+    tunde.getByRole('region', { name: 'Head-to-head' }).getByRole('listitem'),
+  ).toContainText(['Ada', 'Chidi']);
+  await expect(tunde.getByRole('region', { name: 'Head-to-head' })).toContainText('they lead');
 });

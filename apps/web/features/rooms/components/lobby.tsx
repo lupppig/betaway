@@ -18,6 +18,7 @@ interface LobbyProps {
   joining: boolean;
   problem: string | null;
   match: ReactNode;
+  pastMatches: ReactNode;
   onJoin: () => void;
 }
 
@@ -30,6 +31,7 @@ export function Lobby({
   joining,
   problem,
   match,
+  pastMatches,
   onJoin,
 }: LobbyProps) {
   return (
@@ -45,6 +47,7 @@ export function Lobby({
             <Member key={member.id} member={member} isYou={member.id === accountId} />
           ))}
         </ul>
+        {pastMatches}
       </div>
       <div className="space-y-12">
         <section aria-labelledby="call-heading" className="rounded-md bg-surface p-6 sm:p-8">

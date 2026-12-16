@@ -60,7 +60,7 @@ export class PrismaMatchRepository extends MatchRepository {
   async findLatest(roomId: string): Promise<Match | null> {
     const row = await this.db.match.findFirst({
       where: { roomId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { id: 'desc' },
       include: WITH_HISTORY,
     });
     return row && toMatch(row);

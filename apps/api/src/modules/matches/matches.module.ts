@@ -4,16 +4,22 @@ import { RoomsModule } from '../rooms/rooms.module.js';
 import { MatchClock } from './application/match-clock.js';
 import { MatchRepository } from './application/match.repository.js';
 import { MatchesService } from './application/matches.service.js';
+import { RecordRepository } from './application/record.repository.js';
+import { RecordsService } from './application/records.service.js';
 import { PrismaMatchRepository } from './infrastructure/prisma-match.repository.js';
+import { PrismaRecordRepository } from './infrastructure/prisma-record.repository.js';
 import { MatchesController } from './presentation/matches.controller.js';
+import { RecordsController } from './presentation/records.controller.js';
 
 @Module({
   imports: [AccountsModule, RoomsModule],
-  controllers: [MatchesController],
+  controllers: [MatchesController, RecordsController],
   providers: [
     { provide: MatchRepository, useClass: PrismaMatchRepository },
+    { provide: RecordRepository, useClass: PrismaRecordRepository },
     MatchClock,
     MatchesService,
+    RecordsService,
   ],
 })
 export class MatchesModule {}

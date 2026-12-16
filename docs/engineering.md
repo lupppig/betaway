@@ -25,6 +25,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Rooms: invite links, membership, audio/video calls                                   | Working          |
 | Text chat in rooms                                                                   | Planned, next    |
 | Rock-paper-scissors for 2 to 8 players, with live updates                            | Working          |
+| Player records: wins, losses, head-to-head, past matches                             | Working          |
 | Other games, matchmaking, tournaments, wallets, markets                              | Planned, later   |
 
 ## Getting started
@@ -198,6 +199,9 @@ These apply from the first line of code in each area.
 - **Secrets stay on the server.** `toMatchResponse` says who has chosen, and never what. A player receives only their own choice.
 - **Deadlines live in the database.** `MatchClock` looks for overdue matches twice a second. They survive a restart, and several API instances can run it at once.
 - **A room has one open match,** enforced by the unique `openRoomId`.
+- **Records are counted, not stored.** `RecordsService` reads finished matches, so totals cannot disagree with results. If counting becomes slow, measure it before storing totals.
+- **Past matches are paged by ID,** newest first. Match IDs are UUIDv7, so they begin with their creation time.
+- **Do not build account deletion as a row delete.** Deleting a user also deletes the matches they opened, and so changes other players' records. Remove the personal data and keep the row.
 
 To add a game, write its engine and tests first. The match code currently names rock-paper-scissors directly: add a game type to `Match` with the second game.
 

@@ -1,0 +1,39 @@
+import type { PastMatchResponse } from '@betaway/contracts';
+import { LocalDate } from '@/components/local-date';
+import { nameOf } from '@/lib/names';
+
+interface MatchListProps {
+  matches: PastMatchResponse[];
+  accountId: string;
+}
+
+/** Finished matches: who won, everyone's score, and when. */
+export function MatchList({ matches, accountId }: MatchListProps) {
+  return (
+    <ol aria-label="Past matches" className="divide-y divide-line border-y border-line">
+      {matches.map(({ id, winnerId, players, openedAt }) => {
+        const winner = players.find((player) => player.id === winnerId);
+        const youWon = winnerId === accountId;
+        return (
+          <li key={id} className="py-4">
+            <div className="flex items-baseline justify-between gap-6">
+              <p
+                className={`min-w-0 font-display text-xl font-semibold break-words ${youWon ? 'text-lime' : ''}`}
+              >
+                {youWon ? 'You won' : `${winner ? nameOf(winner) : 'A former member'} won`}
+              </p>
+              <LocalDate value={openedAt} className="shrink-0 text-muted" />
+            </div>
+            <p className="mt-1 break-words text-muted tabular-nums">
+              {players
+                .map(
+                  (player) => `${player.id === accountId ? 'You' : nameOf(player)} ${player.score}`,
+                )
+                .join(', ')}
+            </p>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
