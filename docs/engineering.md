@@ -165,7 +165,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm format:check
 
 6. Open a pull request that explains what changed and why, how you tested it, and any known limitations.
 
-There is no CI yet, so reviewers depend on you having run these checks.
+CI runs the same checks on every pull request and every push to `dev`.
 
 ### What tests should cover
 
