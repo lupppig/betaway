@@ -1,6 +1,7 @@
 import type { Invite, Room } from '../domain/room.js';
 
-export type JoinResult = { room: Room } | { refused: 'INVITE_INVALID' | 'ROOM_FULL' };
+export type JoinResult =
+  { room: Room } | { refused: 'INVITE_INVALID' | 'ROOM_FULL' | 'REMOVED_FROM_ROOM' };
 
 export abstract class RoomRepository {
   abstract create(name: string, hostId: string, invite: Invite): Promise<Room>;
@@ -13,6 +14,14 @@ export abstract class RoomRepository {
   /** Adds the user unless the room is full. Joining twice changes nothing. */
   abstract join(inviteToken: string, userId: string, capacity: number): Promise<JoinResult>;
   abstract replaceInvite(roomId: string, invite: Invite): Promise<void>;
+  /**
+   * Whether the user is a member of this open room. Until the transaction ends, nobody can
+   * remove them or close the room.
+   */
+  abstract holdMembership(roomId: string, userId: string): Promise<boolean>;
+  /** Ends the membership, and stops the user from joining again. */
+  abstract ban(roomId: string, userId: string): Promise<void>;
+  abstract unban(roomId: string, userId: string): Promise<void>;
   abstract removeMember(roomId: string, userId: string): Promise<void>;
   abstract close(roomId: string): Promise<void>;
 }

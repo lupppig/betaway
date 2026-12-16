@@ -26,6 +26,14 @@ const RESPONSES: Record<MatchErrorCode, { status: HttpStatus; message: string }>
     status: HttpStatus.CONFLICT,
     message: 'You have already chosen for this round.',
   },
+  PLAYER_IN_MATCH: {
+    status: HttpStatus.CONFLICT,
+    message: 'This player has accepted the current match. You can remove them once it ends.',
+  },
+  MATCH_IN_PROGRESS: {
+    status: HttpStatus.CONFLICT,
+    message: 'Players have accepted the current match. You can close the room once it ends.',
+  },
   OPENER_ONLY: {
     status: HttpStatus.FORBIDDEN,
     message: 'Only the player who opened the match can do this.',

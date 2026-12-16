@@ -12,6 +12,7 @@ export abstract class MatchRepository {
   /** Returns null, changing nothing, if the room already has an open match. */
   abstract open(match: NewMatch): Promise<Match | null>;
   abstract find(matchId: string): Promise<Match | null>;
+  abstract findOpenId(roomId: string): Promise<string | null>;
   /** The room's newest match, open or not. */
   abstract findLatest(roomId: string): Promise<Match | null>;
   /**

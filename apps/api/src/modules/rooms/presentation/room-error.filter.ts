@@ -21,6 +21,14 @@ const RESPONSES: Record<RoomErrorCode, { status: HttpStatus; message: string }> 
     status: HttpStatus.CONFLICT,
     message: 'The host cannot leave the room. Close it instead.',
   },
+  MEMBER_NOT_FOUND: {
+    status: HttpStatus.NOT_FOUND,
+    message: 'This person is no longer in the room.',
+  },
+  REMOVED_FROM_ROOM: {
+    status: HttpStatus.FORBIDDEN,
+    message: 'The host removed you from this room. Only the host can let you back in.',
+  },
   MEDIA_UNAVAILABLE: {
     status: HttpStatus.SERVICE_UNAVAILABLE,
     message: 'The call server is not responding. Try again in a moment.',

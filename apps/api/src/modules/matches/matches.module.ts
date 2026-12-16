@@ -21,5 +21,6 @@ import { RecordsController } from './presentation/records.controller.js';
     MatchesService,
     RecordsService,
   ],
+  exports: [MatchesService],
 })
 export class MatchesModule {}

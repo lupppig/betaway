@@ -6,7 +6,9 @@ export type MatchErrorCode =
   | 'OPPONENT_NOT_IN_ROOM'
   | 'NOT_YOUR_TURN'
   | 'ALREADY_CHOSEN'
-  | 'OPENER_ONLY';
+  | 'OPENER_ONLY'
+  | 'PLAYER_IN_MATCH'
+  | 'MATCH_IN_PROGRESS';
 
 export class MatchError extends Error {
   constructor(readonly code: MatchErrorCode) {

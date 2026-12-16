@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ChatPanel } from '@/features/chat/components/chat-panel';
 import { useChat } from '@/features/chat/use-chat';
+import { committedPlayerIds } from '@/features/matches/commitment';
 import { MatchPanel } from '@/features/matches/components/match-panel';
 import { useMatch } from '@/features/matches/use-match';
 import { useAction } from '@/lib/use-action';
@@ -20,6 +21,7 @@ import { useRoomEvents } from '../use-room-events';
 import type { CallDevices } from './call';
 import { CallSide } from './call-side';
 import { Lobby } from './lobby';
+import { Members } from './members';
 
 // The media library is large, so it loads only when someone joins a call.
 const Call = dynamic(() => import('./call').then((module) => module.Call), {
@@ -104,8 +106,17 @@ export function RoomScreen({
     />
   );
 
+  const isHost = invite !== null;
   const chatPanel = (
-    <ChatPanel roomId={room.id} accountId={accountId} isHost={invite !== null} chat={chat} />
+    <ChatPanel roomId={room.id} accountId={accountId} isHost={isHost} chat={chat} />
+  );
+  const members = (
+    <Members
+      room={room}
+      accountId={accountId}
+      isHost={isHost}
+      committedIds={committedPlayerIds(match.view.match)}
+    />
   );
 
   if (access) {
@@ -119,6 +130,7 @@ export function RoomScreen({
           <CallSide
             match={matchPanel}
             chat={chatPanel}
+            members={members}
             turn={match.view.match && `${match.view.match.id} ${match.view.match.play?.turn}`}
             messages={chat.messages}
             accountId={accountId}
@@ -131,13 +143,13 @@ export function RoomScreen({
     <Lobby
       room={room}
       invite={invite}
-      accountId={accountId}
       devices={devices}
       onDevicesChange={setDevices}
       joining={join.pending}
       problem={join.error?.message ?? callProblem}
       match={matchPanel}
       chat={chatPanel}
+      members={members}
       pastMatches={pastMatches}
       onJoin={join.run}
     />

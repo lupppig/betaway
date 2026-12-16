@@ -4,7 +4,9 @@ export type RoomErrorCode =
   | 'INVITE_INVALID'
   | 'HOST_ONLY'
   | 'HOST_CANNOT_LEAVE'
-  | 'MEDIA_UNAVAILABLE';
+  | 'MEDIA_UNAVAILABLE'
+  | 'MEMBER_NOT_FOUND'
+  | 'REMOVED_FROM_ROOM';
 
 export class RoomError extends Error {
   constructor(readonly code: RoomErrorCode) {

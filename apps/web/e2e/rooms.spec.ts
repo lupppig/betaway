@@ -56,7 +56,7 @@ test('two players meet in a call through an invite link', async ({
   // The lobby learns from LiveKit's webhook that the host is in the call, without a reload.
   await expect(
     friend.getByRole('list', { name: 'Members' }).getByRole('listitem').first(),
-  ).toContainText('In the call', { timeout: 10_000 });
+  ).toContainText('Host, in the call', { timeout: 10_000 });
 
   await friend.getByRole('button', { name: 'Join call' }).click();
   await expectMovingVideos(host, 2);
@@ -73,6 +73,11 @@ test('two players meet in a call through an invite link', async ({
   await expect(host.getByRole('button', { name: 'Accept' })).toBeVisible();
   await friend.getByRole('button', { name: 'Cancel match' }).click();
   await expect(host.getByText('The match was cancelled before it started.')).toBeVisible();
+
+  // The host manages members without leaving the call.
+  await host.getByRole('button', { name: 'Members' }).click();
+  await expect(host.getByRole('button', { name: `Remove ${friendUser.username}` })).toBeVisible();
+  await host.getByRole('button', { name: 'Match', exact: true }).click();
 
   // The host sees what the friend switches off.
   const friendTile = host.getByRole('listitem').filter({ hasText: friendUser.username });

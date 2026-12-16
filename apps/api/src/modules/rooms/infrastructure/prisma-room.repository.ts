@@ -4,12 +4,15 @@ import { DatabaseService } from '../../../infrastructure/database/database.servi
 import { RoomRepository, type JoinResult } from '../application/room.repository.js';
 import type { Invite, Room } from '../domain/room.js';
 
-const WITH_MEMBERS = {
+const WITH_PEOPLE = {
   members: {
     select: { userId: true, role: true },
     orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
   },
+  bans: { select: { userId: true }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.RoomInclude;
+
+type RoomRow = Prisma.RoomGetPayload<{ include: typeof WITH_PEOPLE }>;
 
 const LIST_LIMIT = 50;
 
@@ -24,37 +27,41 @@ export class PrismaRoomRepository extends RoomRepository {
   }
 
   async create(name: string, hostId: string, invite: Invite): Promise<Room> {
-    return this.db.room.create({
+    const row = await this.db.room.create({
       data: { name, ...invite, members: { create: { userId: hostId, role: 'HOST' } } },
-      include: WITH_MEMBERS,
+      include: WITH_PEOPLE,
     });
+    return toRoom(row);
   }
 
   async findForMember(roomId: string, userId: string): Promise<Room | null> {
-    return this.db.room.findUnique({
+    const row = await this.db.room.findUnique({
       where: { id: roomId, members: { some: { userId } } },
-      include: WITH_MEMBERS,
+      include: WITH_PEOPLE,
     });
+    return row && toRoom(row);
   }
 
   async listOpenForMember(userId: string): Promise<Room[]> {
-    return this.db.room.findMany({
+    const rows = await this.db.room.findMany({
       where: { closedAt: null, members: { some: { userId } } },
-      include: WITH_MEMBERS,
+      include: WITH_PEOPLE,
       orderBy: { createdAt: 'desc' },
       take: LIST_LIMIT,
     });
+    return rows.map(toRoom);
   }
 
   async findByInvite(inviteToken: string): Promise<Room | null> {
-    return this.db.room.findUnique({
+    const row = await this.db.room.findUnique({
       where: { inviteToken, inviteExpiresAt: { gt: new Date() }, closedAt: null },
-      include: WITH_MEMBERS,
+      include: WITH_PEOPLE,
     });
+    return row && toRoom(row);
   }
 
   async join(inviteToken: string, userId: string, capacity: number): Promise<JoinResult> {
-    return this.db.$transaction(async (tx) => {
+    return this.database.transaction(async (tx) => {
       // Locking the room makes simultaneous joins take turns, so they cannot overfill it.
       const [locked] = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "Room"
@@ -63,19 +70,42 @@ export class PrismaRoomRepository extends RoomRepository {
       if (!locked) return { refused: 'INVITE_INVALID' };
 
       const roomId = locked.id;
+      const banned = await tx.roomBan.findUnique({ where: { roomId_userId: { roomId, userId } } });
+      if (banned) return { refused: 'REMOVED_FROM_ROOM' };
       const members = await tx.roomMember.findMany({ where: { roomId }, select: { userId: true } });
       if (!members.some((member) => member.userId === userId)) {
         if (members.length >= capacity) return { refused: 'ROOM_FULL' };
         await tx.roomMember.create({ data: { roomId, userId, role: 'PLAYER' } });
       }
-      return {
-        room: await tx.room.findUniqueOrThrow({ where: { id: roomId }, include: WITH_MEMBERS }),
-      };
+      const row = await tx.room.findUniqueOrThrow({
+        where: { id: roomId },
+        include: WITH_PEOPLE,
+      });
+      return { room: toRoom(row) };
     });
   }
 
   async replaceInvite(roomId: string, invite: Invite): Promise<void> {
     await this.db.room.update({ where: { id: roomId }, data: invite });
+  }
+
+  async holdMembership(roomId: string, userId: string): Promise<boolean> {
+    const held = await this.db.$queryRaw<unknown[]>`
+      SELECT 1 FROM "RoomMember" m JOIN "Room" r ON r."id" = m."roomId"
+      WHERE m."roomId" = ${roomId}::uuid AND m."userId" = ${userId}::uuid AND r."closedAt" IS NULL
+      FOR SHARE`;
+    return held.length > 0;
+  }
+
+  async ban(roomId: string, userId: string): Promise<void> {
+    await this.database.transaction(async (tx) => {
+      await tx.roomMember.deleteMany({ where: { roomId, userId } });
+      await tx.roomBan.createMany({ data: { roomId, userId }, skipDuplicates: true });
+    });
+  }
+
+  async unban(roomId: string, userId: string): Promise<void> {
+    await this.db.roomBan.deleteMany({ where: { roomId, userId } });
   }
 
   async removeMember(roomId: string, userId: string): Promise<void> {
@@ -88,4 +118,8 @@ export class PrismaRoomRepository extends RoomRepository {
       data: { closedAt: new Date() },
     });
   }
+}
+
+function toRoom({ bans, ...room }: RoomRow): Room {
+  return { ...room, bannedIds: bans.map(({ userId }) => userId) };
 }

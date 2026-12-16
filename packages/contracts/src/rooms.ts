@@ -27,6 +27,10 @@ export const roomSchema = z.object({
   members: z.array(roomMemberSchema),
   /** Only the host receives it. */
   invite: z.object({ token: inviteToken, expiresAt: z.iso.datetime() }).nullable(),
+  /** People the host removed, who cannot rejoin. Empty for everyone but the host. */
+  removed: z.array(
+    z.object({ id: z.uuid(), username: z.string(), displayName: z.string().nullable() }),
+  ),
 });
 
 /** What an invited user sees before joining. */
