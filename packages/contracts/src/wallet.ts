@@ -13,7 +13,16 @@ export const WALLET_PAGE_SIZE = 20;
 
 export const walletEntrySchema = z.object({
   id: z.uuid(),
-  kind: z.enum(['GRANT', 'STAKE', 'RETURN', 'PRIZE', 'DEPOSIT', 'WITHDRAWAL', 'WITHDRAWAL_RETURN']),
+  kind: z.enum([
+    'GRANT',
+    'STAKE',
+    'RETURN',
+    'PRIZE',
+    'WINNINGS',
+    'DEPOSIT',
+    'WITHDRAWAL',
+    'WITHDRAWAL_RETURN',
+  ]),
   /** Negative when it left the wallet. */
   amount: amountSchema,
   createdAt: z.iso.datetime(),
@@ -22,7 +31,7 @@ export const walletEntrySchema = z.object({
 export const walletSchema = z.object({
   currency: z.literal(CURRENCY),
   available: amountSchema,
-  /** Held in matches that have not ended. */
+  /** Held in matches that have not ended and in bets that are not settled. */
   staked: amountSchema,
 });
 

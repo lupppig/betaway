@@ -11,8 +11,9 @@ export function GamesSection() {
           </h2>
           <p className="mt-6 max-w-lg text-lg text-muted">
             Play chess, checkers, Ludo, rock-paper-scissors or a dice duel with friends in a room,
-            and stake test money on the result. The other games and markets are in development, and
-            betting opens at launch.
+            and stake test money on the result. Or bet test money against other players on simulated
+            esports matches, pre-match and in-play. Real matches, the other games and real-money
+            betting are in development.
           </p>
           <ul className="mt-12 divide-y divide-line border-y border-line">
             {GAMES.map(({ name, played }) => (

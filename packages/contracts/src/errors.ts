@@ -33,6 +33,13 @@ export const errorCodeSchema = z.enum([
   'PAYMENT_NOT_FOUND',
   'PAYMENT_ID_USED',
   'NOT_YOUR_MESSAGE',
+  'EVENT_NOT_FOUND',
+  'MARKET_NOT_FOUND',
+  'MARKET_CLOSED',
+  'ODDS_CHANGED',
+  'OWN_OFFER',
+  'BET_NOT_FOUND',
+  'NOTHING_TO_CANCEL',
 ]);
 
 /** Body of every expected error response. `fields` maps a field name to its problem. */

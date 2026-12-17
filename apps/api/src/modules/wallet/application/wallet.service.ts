@@ -32,6 +32,11 @@ export class WalletService {
     return { currency: CURRENCY, available: toNumber(available), staked: toNumber(staked) };
   }
 
+  /** Makes sure that a player has their starting money. */
+  async open(userId: string): Promise<void> {
+    await this.openWallets([userId]);
+  }
+
   async entries(userId: string, before?: string): Promise<WalletEntryPageResponse> {
     await this.openWallets([userId]);
     // One more than a page, to learn whether another page follows.
@@ -49,27 +54,27 @@ export class WalletService {
   }
 
   /**
-   * Moves stakes from players into a match's pot. `key` names the event, and using it again
-   * changes nothing. Run it in the transaction that changes the match.
+   * Moves stakes from players into the pot of a match or a market. `key` names the event, and using it again
+   * changes nothing. Run it in the transaction that changes the match or market.
    */
-  async holdStakes(matchId: string, key: string, stakes: Payment[]): Promise<void> {
+  async holdStakes(potId: string, key: string, stakes: Payment[]): Promise<void> {
     await this.openWallets(stakes.map(({ userId }) => userId));
     await this.ledger.post({
       kind: 'STAKE',
       key,
-      matchId,
-      postings: potPostings(matchId, stakes, 1n),
+      potId,
+      postings: potPostings(potId, stakes, 1n),
     });
   }
 
-  /** Moves money from a match's pot back to players. See `holdStakes` about `key`. */
+  /** Moves money from a pot back to players. See `holdStakes` about `key`. */
   async payOut(
-    matchId: string,
+    potId: string,
     key: string,
-    kind: 'RETURN' | 'PRIZE',
+    kind: 'RETURN' | 'PRIZE' | 'WINNINGS',
     payments: Payment[],
   ): Promise<void> {
-    await this.ledger.post({ kind, key, matchId, postings: potPostings(matchId, payments, -1n) });
+    await this.ledger.post({ kind, key, potId, postings: potPostings(potId, payments, -1n) });
   }
 
   /** Adds money that the payment company received. Run it in the transaction that ends the payment. */
@@ -98,7 +103,7 @@ export class WalletService {
     await this.ledger.post({
       kind,
       key: `payment:${paymentId}:${kind}`,
-      matchId: null,
+      potId: null,
       postings: [
         { account: provider, amount: -amount },
         { account: player(userId), amount },
@@ -116,7 +121,7 @@ export class WalletService {
     await this.ledger.post({
       kind: 'GRANT',
       key,
-      matchId: null,
+      potId: null,
       postings: [
         { account: issuer, amount: -amount },
         { account: player(userId), amount },
@@ -126,10 +131,10 @@ export class WalletService {
 }
 
 /** `direction` is 1 to fill the pot from the players, and -1 to pay it out to them. */
-function potPostings(matchId: string, payments: Payment[], direction: 1n | -1n): Posting[] {
+function potPostings(potId: string, payments: Payment[], direction: 1n | -1n): Posting[] {
   const total = payments.reduce((sum, { amount }) => sum + amount, 0n);
   return [
-    { account: pot(matchId), amount: direction * total },
+    { account: pot(potId), amount: direction * total },
     ...payments.map(({ userId, amount }) => ({
       account: player(userId),
       amount: -direction * amount,

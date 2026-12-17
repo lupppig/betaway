@@ -1,0 +1,136 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import { ESPORTS_GAMES, type EsportsGame, type Outcome } from '@betaway/contracts';
+import { RedisService } from '../../../infrastructure/redis/redis.service.js';
+import { EsportsFeed } from '../application/esports-feed.js';
+import { winnerOf, type EsportsEvent, type FeedEvent, type MapScore } from '../domain/event.js';
+
+const SEED_KEY = 'esports:simulation-seed';
+/** A new event starts this often. */
+const SLOT_MS = 2 * 60_000;
+const BEST_OF = 3;
+const POINT_MS = 5_000;
+const BREAK_MS = 20_000;
+/** How long betting stops after a map ends. */
+const PAUSE_MS = 6_000;
+/** Slots to report before and after the current one. Every event lasts less than this. */
+const PAST_SLOTS = 10;
+const FUTURE_SLOTS = 10;
+
+/** Points that win a map: rounds in the shooters, and kills in the others. */
+const TARGETS: Record<EsportsGame, number> = {
+  CS2: 13,
+  VALORANT: 13,
+  DOTA_2: 20,
+  LEAGUE_OF_LEGENDS: 15,
+};
+/** Invented names. Never use real teams or tournaments here. */
+const TEAMS = [
+  'Ember',
+  'Static',
+  'Lagos Nine',
+  'Night Shift',
+  'Cobalt',
+  'Red Kite',
+  'Paper Tigers',
+  'Overcast',
+  'Third Rail',
+  'Harmattan',
+  'Low Tide',
+  'Glasshouse',
+];
+const TOURNAMENT = 'Sample Invitational';
+
+/**
+ * Invents events until a data company is chosen. An event is worked out from the time and a
+ * secret seed alone, so every server reports the same one and nothing has to be saved.
+ * Nobody can work out the results without the seed.
+ */
+@Injectable()
+export class SimulatedEsportsFeed extends EsportsFeed {
+  readonly simulated = true;
+
+  constructor(@Inject(RedisService) private readonly redis: RedisService) {
+    super();
+  }
+
+  async read(now: Date, unfinished: EsportsEvent[]): Promise<FeedEvent[]> {
+    const seed = await this.seed();
+    const slot = Math.floor(now.getTime() / SLOT_MS);
+    const current = Array.from({ length: PAST_SLOTS + FUTURE_SLOTS + 1 }, (_, index) =>
+      simulate(seed, slot - PAST_SLOTS + index, now),
+    );
+    const reported = new Set(current.map(({ externalId }) => externalId));
+    const older = unfinished
+      .filter(({ externalId }) => !reported.has(externalId))
+      .map((event): FeedEvent => {
+        const again = simulate(seed, event.startsAt.getTime() / SLOT_MS, now);
+        // The seed was lost, and the rest of the event with it.
+        if (again.externalId !== event.externalId) {
+          return { ...event, status: 'CANCELLED', suspended: false };
+        }
+        return again;
+      });
+    return [...current, ...older];
+  }
+
+  /** It lives in Redis because losing it only changes events that are invented anyway. */
+  private async seed(): Promise<string> {
+    const { client } = this.redis;
+    await client.set(SEED_KEY, randomBytes(32).toString('hex'), 'NX');
+    return (await client.get(SEED_KEY))!;
+  }
+}
+
+/** The event that starts in this slot, as it is at `now`. */
+export function simulate(seed: string, slot: number, now: Date): FeedEvent {
+  /** A number from 0 up to 1 that depends only on the seed, the slot and the name. */
+  const chance = (name: string) =>
+    createHmac('sha256', seed).update(`${slot} ${name}`).digest().readUInt32BE() / 2 ** 32;
+
+  const game = ESPORTS_GAMES[((slot % 4) + 4) % 4]!;
+  const home = Math.floor(chance('home') * TEAMS.length);
+  const away = (home + 1 + Math.floor(chance('away') * (TEAMS.length - 1))) % TEAMS.length;
+  /** How often the home side takes a point. */
+  const strength = 0.4 + chance('strength') * 0.2;
+  const startsAt = new Date(slot * SLOT_MS);
+  const event = {
+    // Part of the seed is in the ID, so that a new seed cannot change a known event.
+    externalId: `simulated:${createHmac('sha256', seed).update('id').digest('hex').slice(0, 8)}:${slot}`,
+    game,
+    tournament: TOURNAMENT,
+    home: TEAMS[home]!,
+    away: TEAMS[away]!,
+    bestOf: BEST_OF,
+    startsAt,
+  };
+  if (now < startsAt) return { ...event, status: 'UPCOMING', maps: [], suspended: false };
+
+  const maps: MapScore[] = [];
+  let clock = startsAt.getTime();
+  while (!winnerOf({ maps, bestOf: BEST_OF })) {
+    const map: MapScore = { home: 0, away: 0, winner: null };
+    maps.push(map);
+    while (!map.winner) {
+      clock += POINT_MS;
+      const target = TARGETS[game];
+      if (clock > now.getTime()) {
+        // The next point can decide the map.
+        const suspended = Math.max(map.home, map.away) === target - 1;
+        return { ...event, status: 'LIVE', maps, suspended };
+      }
+      const side: Outcome =
+        chance(`${maps.length} ${map.home} ${map.away}`) < strength ? 'HOME' : 'AWAY';
+      if (side === 'HOME') map.home++;
+      else map.away++;
+      if (map.home === target || map.away === target) map.winner = side;
+    }
+    if (winnerOf({ maps, bestOf: BEST_OF })) break;
+    const sinceEnd = now.getTime() - clock;
+    if (sinceEnd < BREAK_MS) {
+      return { ...event, status: 'LIVE', maps, suspended: sinceEnd < PAUSE_MS };
+    }
+    clock += BREAK_MS;
+  }
+  return { ...event, status: 'FINISHED', maps, suspended: false };
+}

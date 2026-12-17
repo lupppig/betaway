@@ -5,7 +5,14 @@ export type AccountRef =
   | { kind: 'PROVIDER'; ownerId: typeof PROVIDER_ID };
 
 export type TransactionKind =
-  'GRANT' | 'STAKE' | 'RETURN' | 'PRIZE' | 'DEPOSIT' | 'WITHDRAWAL' | 'WITHDRAWAL_RETURN';
+  | 'GRANT'
+  | 'STAKE'
+  | 'RETURN'
+  | 'PRIZE'
+  | 'WINNINGS'
+  | 'DEPOSIT'
+  | 'WITHDRAWAL'
+  | 'WITHDRAWAL_RETURN';
 
 export interface Posting {
   account: AccountRef;
@@ -18,7 +25,8 @@ export interface LedgerTransaction {
   kind: TransactionKind;
   /** Names the event behind it. A second transaction with the same key changes nothing. */
   key: string;
-  matchId: string | null;
+  /** The match or market whose pot it uses, if any. */
+  potId: string | null;
   postings: Posting[];
 }
 
@@ -27,7 +35,7 @@ export const ISSUER_ID = '00000000-0000-0000-0000-000000000000';
 export const PROVIDER_ID = '00000000-0000-0000-0000-000000000001';
 
 export const player = (userId: string): AccountRef => ({ kind: 'PLAYER', ownerId: userId });
-export const pot = (matchId: string): AccountRef => ({ kind: 'POT', ownerId: matchId });
+export const pot = (potId: string): AccountRef => ({ kind: 'POT', ownerId: potId });
 export const issuer: AccountRef = { kind: 'ISSUER', ownerId: ISSUER_ID };
 export const provider: AccountRef = { kind: 'PROVIDER', ownerId: PROVIDER_ID };
 

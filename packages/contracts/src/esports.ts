@@ -1,0 +1,126 @@
+import { z } from 'zod';
+import { MAX_STAKE, MIN_STAKE } from './matches.js';
+import { amountSchema } from './wallet.js';
+
+export const ESPORTS_GAMES = ['CS2', 'VALORANT', 'DOTA_2', 'LEAGUE_OF_LEGENDS'] as const;
+export const OUTCOMES = ['HOME', 'AWAY'] as const;
+
+/**
+ * Bets are made of shares. A winning share pays this many kobo and a losing one nothing, so
+ * a share at 40 costs 40 kobo, has decimal odds of 2.50, and its other side costs 60.
+ */
+export const SHARE_PAYOUT = 100;
+
+export const outcomeSchema = z.enum(OUTCOMES);
+export const priceSchema = z
+  .int()
+  .min(1)
+  .max(SHARE_PAYOUT - 1);
+
+/** Decimal odds, rounded for display. The price is what counts. */
+export const oddsOf = (price: number): string => (SHARE_PAYOUT / price).toFixed(2);
+
+/** The shares that a stake buys at a price. What is left over is not staked. */
+export const sharesFor = (stake: number, price: number): number => Math.floor(stake / price);
+
+export const placeBetSchema = z.object({
+  /** Made by the client. Sending the same one again does not place another bet. */
+  clientId: z.uuid(),
+  outcome: outcomeSchema,
+  /** The most to pay for a share, which sets the lowest odds to accept. */
+  price: priceSchema,
+  /** The most to spend. A better price costs less. */
+  stake: amountSchema.min(MIN_STAKE).max(MAX_STAKE),
+  /**
+   * What happens to the part that nobody takes now. True leaves it as an offer for others,
+   * and false drops it.
+   */
+  keepOffer: z.boolean(),
+});
+
+/** The shares that a player can have at one price, summed over everyone who offers it. */
+const levelSchema = z.object({ price: priceSchema, shares: z.int() });
+
+export const marketSchema = z.object({
+  id: z.uuid(),
+  /** 0 is the winner of the event, and any other number the winner of that map. */
+  map: z.int(),
+  /** Suspended also covers an event that the feed has stopped reporting. */
+  status: z.enum(['OPEN', 'SUSPENDED', 'SETTLED', 'VOID']),
+  result: outcomeSchema.nullable(),
+  /** What can be taken on each outcome, the best odds first. */
+  available: z.object({ HOME: z.array(levelSchema), AWAY: z.array(levelSchema) }),
+  /** The stakes that are matched. */
+  matched: amountSchema,
+});
+
+export const esportsMapSchema = z.object({
+  home: z.int(),
+  away: z.int(),
+  winner: outcomeSchema.nullable(),
+});
+
+export const esportsEventSchema = z.object({
+  id: z.uuid(),
+  game: z.enum(ESPORTS_GAMES),
+  tournament: z.string(),
+  home: z.string(),
+  away: z.string(),
+  bestOf: z.int(),
+  startsAt: z.iso.datetime(),
+  status: z.enum(['UPCOMING', 'LIVE', 'FINISHED', 'CANCELLED']),
+  /** Played maps and the current one. */
+  maps: z.array(esportsMapSchema),
+  version: z.int(),
+  /** The event comes from a simulation and is not played by real teams. */
+  simulated: z.boolean(),
+  /** The winner market first, then the maps in order. */
+  markets: z.array(marketSchema),
+});
+
+export const esportsEventsSchema = z.object({
+  live: z.array(esportsEventSchema),
+  /** The next to start first. */
+  upcoming: z.array(esportsEventSchema),
+  /** The latest first. */
+  finished: z.array(esportsEventSchema),
+});
+
+/** One of the player's own bets. */
+export const betSchema = z.object({
+  id: z.uuid(),
+  eventId: z.uuid(),
+  marketId: z.uuid(),
+  home: z.string(),
+  away: z.string(),
+  map: z.int(),
+  outcome: outcomeSchema,
+  price: priceSchema,
+  /** The stake that someone has taken the other side of, and what it pays if it wins. */
+  matched: amountSchema,
+  pays: amountSchema,
+  /** The part of the stake that is still offered to others. */
+  offered: amountSchema,
+  status: z.enum(['OPEN', 'WON', 'LOST', 'VOID']),
+  createdAt: z.iso.datetime(),
+});
+
+export const betsSchema = z.array(betSchema);
+export const betsQuerySchema = z.object({ eventId: z.uuid().optional() });
+
+/** Sent by a client to follow an event. The server answers with `{ ok: boolean }`. */
+export const FOLLOW_EVENT = 'esports:follow';
+export const followEventSchema = z.object({ eventId: z.uuid() });
+/** An event or the book of one of its markets changed. The payload is the whole event. */
+export const ESPORTS_EVENT = 'esports:event';
+/** The player's own bets changed. Load them again. */
+export const BETS_CHANGED = 'esports:bets';
+
+export type EsportsGame = (typeof ESPORTS_GAMES)[number];
+export type Outcome = z.infer<typeof outcomeSchema>;
+export type PlaceBetInput = z.infer<typeof placeBetSchema>;
+export type BetsQuery = z.infer<typeof betsQuerySchema>;
+export type MarketResponse = z.infer<typeof marketSchema>;
+export type EsportsEventResponse = z.infer<typeof esportsEventSchema>;
+export type EsportsEventsResponse = z.infer<typeof esportsEventsSchema>;
+export type BetResponse = z.infer<typeof betSchema>;

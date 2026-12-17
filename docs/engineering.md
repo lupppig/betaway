@@ -14,21 +14,22 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 
 ## What works today
 
-| Area                                                                                 | Status           |
-| ------------------------------------------------------------------------------------ | ---------------- |
-| Monorepo, type checking, linting and tests                                           | Working          |
-| Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working          |
-| API with validated configuration and health checks                                   | Working          |
-| Accounts: registration, email confirmation, sign-in, password recovery, display name | Working          |
-| Landing page, signed-in navigation and chip toss                                     | Working          |
-| Live events                                                                          | Sample data only |
-| Rooms: invite links, membership, host controls, audio/video calls                    | Working          |
-| Text chat in rooms                                                                   | Working          |
-| Rock-paper-scissors and dice duel for 2 to 8 players, with live updates              | Working          |
-| Player records: wins, losses, head-to-head, past matches                             | Working          |
-| Test-money wallet, stakes and prize splits                                           | Working          |
-| Deposits and withdrawals                                                             | Simulated        |
-| Other games, matchmaking, tournaments, real money, markets                           | Planned, later   |
+| Area                                                                                 | Status         |
+| ------------------------------------------------------------------------------------ | -------------- |
+| Monorepo, type checking, linting and tests                                           | Working        |
+| Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working        |
+| API with validated configuration and health checks                                   | Working        |
+| Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
+| Landing page, signed-in navigation and chip toss                                     | Working        |
+| Rooms: invite links, membership, host controls, audio/video calls                    | Working        |
+| Text chat in rooms                                                                   | Working        |
+| Rock-paper-scissors and dice duel for 2 to 8 players, with live updates              | Working        |
+| Player records: wins, losses, head-to-head, past matches                             | Working        |
+| Test-money wallet, stakes and prize splits                                           | Working        |
+| Deposits and withdrawals                                                             | Simulated      |
+| Esports exchange: offers, matching, live odds, settlement, with test money           | Working        |
+| Esports matches and results that it runs on                                          | Simulated      |
+| Other games, matchmaking, tournaments, real money, real data                         | Planned, later |
 
 ## Getting started
 
@@ -115,7 +116,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
 - **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. Scroll-linked effects use CSS `view()` timelines, so there is no animation library. Put anything that moves continuously inside a `.moving` element, which pauses it on hover.
-- **Label sample data.** Every list of sample events must show `SampleDataNotice`.
+- **Label simulated data.** Every screen with simulated esports events must show `SimulatedNotice`.
 - **Check the claims.** [PRODUCT.md](../apps/web/PRODUCT.md) sets the voice and what public copy may say. Describe Betaway as a betting platform, and do not offer a bet that the user cannot place.
 
 The browser calls the API at `/api` on the web app's own address, and `proxy.ts` forwards the request. The session cookie is therefore first-party, and no CORS setup is needed. The proxy does not check access. The API does.
@@ -259,6 +260,25 @@ To add a game:
 4. In the web app, add its text to `features/matches/games.ts`. A new kind of move in a game of rounds also needs controls in `play-round.tsx` and a result in `round-result.tsx`. A new kind of play needs a screen, chosen in `match-panel.tsx` and `match-result.tsx`.
 
 We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
+
+### Esports exchange
+
+`modules/esports` lets players bet against each other on esports matches. There is no house: each bet is matched with the opposite bet of another player.
+
+- **Prices and shares.** A bet buys shares. A share costs its price, from 1 to 99 kobo, and pays 100 kobo if the outcome wins. The price is therefore the chance in percent, and the decimal odds are 100 divided by it. Both sides of a share always add up to 100, so the pot of a market holds exactly what its winners are paid. All of it is whole kobo.
+- **The order book.** A bet first takes the best opposing offers, the oldest first at equal odds, and always at the odds of the offer. With `keepOffer`, the rest becomes an offer of its own. Otherwise the rest is not staked. `domain/order-book.ts` holds these rules.
+- **Offers end when the score can jump.** When a match starts, or a market is suspended or decided, its unmatched offers are cancelled and refunded. Otherwise someone who sees the result first could take them. Bets are also refused when the feed has been silent for 15 seconds.
+- **Settlement** happens in the transaction that saves the result, and only once. A result that was paid never changes. A map that was not played, or a cancelled match, makes its markets void and returns every stake.
+- **Locks.** Everything that changes an event, its markets or its bets locks the event's row first. Ledger accounts come after it. Bets on one market also queue in memory (`TurnQueue`), so that a rush on one market cannot use up the database connections.
+- **Repeats are safe.** `clientId` names a bet, so sending it again places nothing more.
+- **Live updates** go through `EsportsChannel`. An event is public and never says who bets. Only the players concerned are told that their bets changed.
+
+The matches are **simulated**. `SimulatedEsportsFeed` invents teams, scores and results from the time and a random seed in Redis. To connect a real data company:
+
+1. Choose a plan whose terms allow betting. Many esports data plans do not.
+2. Extend `EsportsFeed`, set `simulated` to `false`, and bind it in `esports.module.ts`.
+3. Report `suspended` whenever the company suspends its own markets, and add a delay to in-play bets. People at the venue see the result before the feed does.
+4. Meet every condition in section 21 of `skills.md` before any of it uses real money.
 
 ### Rooms and calls
 
