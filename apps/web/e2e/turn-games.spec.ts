@@ -119,8 +119,13 @@ test('three players play Ludo until two resign', async ({
     for (const page of pages) {
       const roll = panel(page).getByRole('button', { name: 'Roll', exact: true });
       const token = panel(page).getByRole('button', { name: /^Move You, token/ });
-      if (await token.first().isVisible()) await token.first().click({ force: true });
-      else if (await roll.isVisible()) {
+      if (await token.first().isVisible()) {
+        // The last move may still be on its way, and takes the token away when it arrives.
+        await token
+          .first()
+          .click({ force: true, timeout: 2_000 })
+          .catch(() => undefined);
+      } else if (await roll.isVisible()) {
         await roll.click();
         rolls++;
       }
