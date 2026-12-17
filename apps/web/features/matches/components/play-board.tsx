@@ -27,10 +27,15 @@ interface PlayBoardProps {
 /** A game of chess or checkers while it goes on. */
 export function PlayBoard({ match, play, accountId, onChange }: PlayBoardProps) {
   const move = useAction(async (chosen: BoardMove) =>
-    onChange(await movePiece(match.id, { turn: play.turn, move: chosen })),
+    succeed(await movePiece(match.id, { turn: play.turn, move: chosen })),
   );
-  const draw = useAction(async () => onChange(await offerDraw(match.id)));
-  const giveUp = useAction(async () => onChange(await resign(match.id)));
+  const draw = useAction(async () => succeed(await offerDraw(match.id)));
+  const giveUp = useAction(async () => succeed(await resign(match.id)));
+  /** An action that works makes the errors of the others out of date. */
+  function succeed(view: MatchViewResponse) {
+    for (const action of [move, draw, giveUp]) action.clearError();
+    onChange(view);
+  }
   const error = move.error ?? draw.error ?? giveUp.error;
 
   const isPlaying = play.sides.some(({ playerId }) => playerId === accountId);
@@ -50,8 +55,6 @@ export function PlayBoard({ match, play, accountId, onChange }: PlayBoardProps) 
       <div className="space-y-2">
         <BoardSide match={match} play={play} side={top!} accountId={accountId} />
         <Board
-          // A new turn clears what the player had chosen.
-          key={play.turn}
           play={play}
           viewerId={accountId}
           colourNames={colourNames(match.game)}

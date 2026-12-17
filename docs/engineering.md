@@ -255,9 +255,9 @@ These rules apply to all money code:
 To add a game:
 
 1. Write its rules and tests in `domain/`. Use `roundsGame` if everyone moves once per round, or `boardGame` for two players on a board.
-2. Add it to the `Game` enum in `schema.prisma` and to `GAMES` and `GAME_FORMATS` in the contracts, and register its engine in `domain/games.ts`.
+2. Add it to the `Game` enum in `schema.prisma` and to `GAMES` and `GAME_FORMATS` in the contracts, and register its engine in `domain/games.ts`. A board game also needs its rules in `BOARD_RULES` there.
 3. If its moves are new, add an event type, an endpoint and a move type in the contracts.
-4. In the web app, add its text to `features/matches/games.ts`. A new kind of play also needs a screen, chosen in `match-panel.tsx` and `match-result.tsx`.
+4. In the web app, add its text to `features/matches/games.ts`. A new kind of move in a game of rounds also needs controls in `play-round.tsx` and a result in `round-result.tsx`. A new kind of play needs a screen, chosen in `match-panel.tsx` and `match-result.tsx`.
 
 We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
 

@@ -14,6 +14,7 @@ import { activeId, type BoardRules, type BoardState } from '../src/modules/match
 import { checkers, checkersRules } from '../src/modules/matches/domain/checkers.js';
 import { chess, chessRules } from '../src/modules/matches/domain/chess.js';
 import type { GameEngine, Promotion } from '../src/modules/matches/domain/game-engine.js';
+import { act as actInMatch, timeOut, type Match } from '../src/modules/matches/domain/match.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
 
@@ -118,6 +119,32 @@ describe('chess rules', () => {
       const late = play(chess, '', `${pieces} w - - 0 1`);
       expect(chess.timeOut(late).outcome?.type).toBe(outcome);
     }
+  });
+
+  it('refuses a draw or resignation after the time, which has already decided the game', () => {
+    const dueAt = new Date();
+    const match: Match = {
+      id: 'match',
+      roomId: 'room',
+      openedBy: 'A',
+      game: 'CHESS',
+      status: 'PLAYING',
+      totalRounds: null,
+      clockMinutes: 5,
+      stake: 0n,
+      prizeSplit: [100],
+      version: 3,
+      dueAt,
+      winnerId: null,
+      players: ['A', 'B'].map((userId) => ({ userId, status: 'ACCEPTED', score: 0 })),
+      play: { ...play(chess, 'e2e4'), drawOfferedBy: 'A' },
+    };
+    const draw = { type: 'DRAW_OFFERED', playerId: 'B' } as const;
+    expect(() => actInMatch(match, draw, dueAt)).toThrow('MATCH_CHANGED');
+    expect(() => actInMatch(match, { ...draw, type: 'RESIGNED' }, dueAt)).toThrow('MATCH_CHANGED');
+    expect(timeOut(match, dueAt)?.match).toMatchObject({ status: 'FINISHED', winnerId: 'A' });
+    const inTime = new Date(dueAt.getTime() - 1);
+    expect(actInMatch(match, draw, inTime).match).toMatchObject({ winnerId: null });
   });
 
   it('draws by agreement, and a move declines the offer', () => {
