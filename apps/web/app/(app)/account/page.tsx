@@ -29,7 +29,8 @@ export default async function AccountPage() {
           </div>
         ))}
       </dl>
-      <p className="mt-4 flex gap-6">
+      <p className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+        <TextLink href="/analysis">Profit and loss</TextLink>
         <TextLink href="/record">Your record</TextLink>
         <TextLink href="/wallet">Your wallet</TextLink>
       </p>

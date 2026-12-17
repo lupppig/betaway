@@ -1,5 +1,6 @@
 import {
   ChartBarIcon,
+  ChartLineIcon,
   CheckerboardIcon,
   CrosshairIcon,
   CrownSimpleIcon,
@@ -65,6 +66,7 @@ export const PLAYER_GAMES: (Destination & { game: Game })[] = GAMES.map((game) =
 
 export const YOURS: Destination[] = [
   { href: '/bets', label: 'My bets', icon: ReceiptIcon },
+  { href: '/analysis', label: 'Analysis', icon: ChartLineIcon },
   { href: '/rooms', label: 'Rooms', icon: UsersThreeIcon },
   { href: '/record', label: 'Record', icon: ChartBarIcon },
   { href: '/wallet', label: 'Wallet', icon: WalletIcon },
