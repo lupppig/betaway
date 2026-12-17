@@ -7,7 +7,7 @@ export interface Totals {
 
 export interface HeadToHead extends Totals {
   opponentId: string;
-  /** Matches the opponent won. Less than played minus won if someone else won any. */
+  /** Matches the opponent won. The rest were drawn, or won by someone else. */
   lost: number;
 }
 
@@ -16,6 +16,7 @@ export interface PastMatch {
   game: Game;
   openedAt: Date;
   winnerId: string | null;
+  drawn: boolean;
   /** Only those who played, highest score first. */
   players: { userId: string; score: number }[];
 }

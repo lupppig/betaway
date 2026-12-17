@@ -1,4 +1,4 @@
-import { type Match } from './match.js';
+import { isDrawn, type Match } from './match.js';
 
 /** Everyone who has accepted pays the stake. */
 export function potOf(match: Match): bigint {
@@ -6,11 +6,14 @@ export function potOf(match: Match): bigint {
 }
 
 /**
- * What each player of a finished match wins. Players with equal scores share the prizes of
+ * What each player of a finished match wins. After a draw, everyone gets their stake back. Players with equal scores share the prizes of
  * the places they cover. Amounts are rounded down, and first place gets what remains, so
  * the prizes always add up to the pot.
  */
 export function prizesOf(match: Match): Map<string, bigint> {
+  if (isDrawn(match)) {
+    return new Map(accepted(match).map(({ userId }) => [userId, match.stake]));
+  }
   if (match.status !== 'FINISHED' || !match.winnerId) return new Map();
   const { winnerId, prizeSplit } = match;
   const pot = potOf(match);

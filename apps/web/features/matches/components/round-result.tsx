@@ -1,6 +1,6 @@
 import type { Choice, Dice, MatchResponse, RoundResultResponse } from '@betaway/contracts';
 import { nameOf } from '@/lib/names';
-import { GAME_TEXT } from '../games';
+import { roundText } from '../games';
 import { CHOICE_NAMES, ChoiceSymbol } from './choice-symbol';
 import { DicePair } from './dice-pair';
 
@@ -45,7 +45,7 @@ export function RoundResult({ result, match }: RoundResultProps) {
                 {player ? nameOf(player) : 'Player'}
               </span>
               <span className="text-sm">
-                {move ? describe(move) : GAME_TEXT[match.game].move.missed}, +{points}
+                {move ? describe(move) : roundText(match.game).missed}, +{points}
               </span>
             </li>
           );

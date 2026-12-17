@@ -7,12 +7,12 @@ export function GamesSection() {
       <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[1.3fr_1fr]">
         <div>
           <h2 className="max-w-2xl text-5xl leading-none font-bold tracking-tight sm:text-6xl">
-            Two games are open
+            Five games are open
           </h2>
           <p className="mt-6 max-w-lg text-lg text-muted">
-            Play rock-paper-scissors or a dice duel in a room with up to seven friends, and stake
-            test money on the result. The other games and markets are in development, and betting
-            opens at launch.
+            Play chess, checkers, Ludo, rock-paper-scissors or a dice duel with friends in a room,
+            and stake test money on the result. The other games and markets are in development, and
+            betting opens at launch.
           </p>
           <ul className="mt-12 divide-y divide-line border-y border-line">
             {GAMES.map(({ name, played }) => (

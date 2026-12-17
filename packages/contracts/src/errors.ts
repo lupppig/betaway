@@ -25,6 +25,7 @@ export const errorCodeSchema = z.enum([
   'NOT_YOUR_TURN',
   'ALREADY_PLAYED',
   'WRONG_GAME',
+  'ILLEGAL_MOVE',
   'OPENER_ONLY',
   'PLAYER_IN_MATCH',
   'MATCH_IN_PROGRESS',

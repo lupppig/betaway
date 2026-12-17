@@ -2,6 +2,8 @@ import {
   matchViewSchema,
   type ChooseInput,
   type MatchViewResponse,
+  type MoveInput,
+  type MoveTokenInput,
   type OpenMatchInput,
   type RespondToMatchInput,
   type RollInput,
@@ -33,3 +35,15 @@ export const choose = (matchId: string, body: ChooseInput): Promise<MatchViewRes
 
 export const rollDice = (matchId: string, body: RollInput): Promise<MatchViewResponse> =>
   apiRequest(`/matches/${matchId}/rolls`, { method: 'POST', body, schema });
+
+export const movePiece = (matchId: string, body: MoveInput): Promise<MatchViewResponse> =>
+  apiRequest(`/matches/${matchId}/moves`, { method: 'POST', body, schema });
+
+export const moveToken = (matchId: string, body: MoveTokenInput): Promise<MatchViewResponse> =>
+  apiRequest(`/matches/${matchId}/token-moves`, { method: 'POST', body, schema });
+
+export const offerDraw = (matchId: string): Promise<MatchViewResponse> =>
+  apiRequest(`/matches/${matchId}/draw-offers`, { method: 'POST', schema });
+
+export const resign = (matchId: string): Promise<MatchViewResponse> =>
+  apiRequest(`/matches/${matchId}/resignations`, { method: 'POST', schema });

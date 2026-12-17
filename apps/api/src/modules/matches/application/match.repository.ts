@@ -6,7 +6,8 @@ export interface NewMatch {
   openedBy: string;
   game: Game;
   opponentIds: string[];
-  totalRounds: number;
+  totalRounds: number | null;
+  clockMinutes: number | null;
   stake: bigint;
   prizeSplit: number[];
   dueAt: Date;

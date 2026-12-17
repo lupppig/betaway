@@ -1,12 +1,16 @@
-import type { Game, MatchPlayerResponse, MatchResponse } from '@betaway/contracts';
+import type {
+  Game,
+  MatchPlayerResponse,
+  MatchResponse,
+  RoundsPlayResponse,
+} from '@betaway/contracts';
 import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
-import { GAME_TEXT } from '../games';
+import { roundText, scoreText } from '../games';
 
 /** Everyone who is playing, highest score first. */
 export function Scoreboard({ match, accountId }: { match: MatchResponse; accountId: string }) {
   const players = playersIn(match).toSorted((a, b) => b.score - a.score);
-  const { play } = match;
   return (
     <ol aria-label="Scores" className="divide-y divide-line border-y border-line">
       {players.map((player) => (
@@ -14,18 +18,22 @@ export function Scoreboard({ match, accountId }: { match: MatchResponse; account
           <p className="min-w-0 break-words">
             <span className="font-semibold">{nameOf(player)}</span>
             {player.id === accountId && <span className="text-muted"> (you)</span>}
-            {match.status === 'PLAYING' && play && (
-              <span className="block text-sm text-muted">{progress(match.game, player, play)}</span>
+            {match.status === 'PLAYING' && match.play?.kind === 'ROUNDS' && (
+              <span className="block text-sm text-muted">
+                {progress(match.game, player, match.play)}
+              </span>
             )}
             {match.stake > 0 && player.prize !== null && (
               <span className={`block text-sm ${player.prize > 0 ? 'text-lime' : 'text-muted'}`}>
-                {player.prize > 0 ? `Wins ${formatMoney(player.prize)}` : 'Wins nothing'}
+                {prizeText(player.prize, match.drawn)}
               </span>
             )}
           </p>
           <p className="font-display text-3xl font-bold tabular-nums">
-            {player.score}
-            <span className="sr-only"> {player.score === 1 ? 'point' : 'points'}</span>
+            {scoreText(match.game, player.score, match.drawn)}
+            {match.game !== 'LUDO' && (
+              <span className="sr-only"> {player.score === 1 ? 'point' : 'points'}</span>
+            )}
           </p>
         </li>
       ))}
@@ -38,12 +46,13 @@ export function playersIn(match: MatchResponse): MatchPlayerResponse[] {
   return match.players.filter(({ status }) => status === 'ACCEPTED');
 }
 
-function progress(
-  game: Game,
-  player: MatchPlayerResponse,
-  play: NonNullable<MatchResponse['play']>,
-): string {
+function prizeText(prize: number, drawn: boolean): string {
+  if (drawn) return `Gets ${formatMoney(prize)} back`;
+  return prize > 0 ? `Wins ${formatMoney(prize)}` : 'Wins nothing';
+}
+
+function progress(game: Game, player: MatchPlayerResponse, play: RoundsPlayResponse): string {
   if (!play.contenderIds.includes(player.id)) return 'Not in the tie-break';
-  const { done, waiting } = GAME_TEXT[game].move;
+  const { done, waiting } = roundText(game);
   return play.movedIds.includes(player.id) ? done : waiting;
 }

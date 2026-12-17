@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { Dice } from '../src/modules/matches/application/dice.js';
 import { diceDuel as engine, type Roll } from '../src/modules/matches/domain/dice-duel.js';
 import type { RoundsState } from '../src/modules/matches/domain/rounds.js';
+import { roundsOf } from './support/rounds.js';
 import { closeConnections, connect } from './support/connection.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
@@ -21,7 +22,8 @@ describe('dice duel rules', () => {
     let next = state;
     contenders.forEach((id, index) => {
       const move = rolls[index];
-      if (move) next = engine.move(next, id, { turn, move }) as State;
+      if (move)
+        next = engine.act(next, { type: 'ROLLED', playerId: id, turn, dice: move }) as State;
     });
     return rolls.includes(null) ? engine.timeOut(next) : next;
   }
@@ -59,21 +61,21 @@ describe('dice duel rules', () => {
     ];
     let state = play('ABC', tie, tie, tie);
     expect(state.contenders).toEqual(['A', 'B']);
-    expect(engine.outcome(state)).toBeNull();
+    expect(state.outcome).toBeNull();
     state = playRound(state, [
       [2, 2],
       [1, 3],
     ]);
-    expect(engine.outcome(state)).toBeNull();
+    expect(state.outcome).toBeNull();
     state = playRound(state, [
       [2, 2],
       [1, 4],
     ]);
-    expect(engine.outcome(state)).toEqual({ type: 'WON', winnerId: 'B' });
+    expect(state.outcome).toEqual({ type: 'WON', winnerId: 'B' });
   });
 
   it('abandons the match after two rounds without a roll', () => {
-    expect(engine.outcome(play('AB', [null, null], [null, null]))).toEqual({ type: 'ABANDONED' });
+    expect(play('AB', [null, null], [null, null]).outcome).toEqual({ type: 'ABANDONED' });
   });
 
   it('rolls every face about equally often', () => {
@@ -147,7 +149,7 @@ describe('dice duel matches', () => {
       (await tunde.get(`/rooms/${roomId}/matches/latest`)).body,
     );
     expect(match).toMatchObject({ game: 'DICE_DUEL', status: 'FINISHED', winnerId: ada.id });
-    expect(match!.play!.lastRound!.moves).toContainEqual({
+    expect(roundsOf(match).lastRound!.moves).toContainEqual({
       playerId: ada.id,
       move: [1, 1],
       points: 0,
@@ -194,7 +196,7 @@ describe('dice duel matches', () => {
     const rps = await start('ROCK_PAPER_SCISSORS');
     expectError(await roll(ada, rps, 1), 409, 'WRONG_GAME');
     await app.database.match.deleteMany();
-    const unknown = { game: 'CHESS', totalRounds: 3, playerIds: [tunde.id] };
+    const unknown = { game: 'POKER', totalRounds: 3, playerIds: [tunde.id] };
     expectError(await ada.post(`/rooms/${roomId}/matches`, unknown), 400, 'VALIDATION_FAILED');
   });
 });

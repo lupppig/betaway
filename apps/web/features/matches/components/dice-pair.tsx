@@ -17,17 +17,23 @@ const FACES = [
   [...CORNERS, [NEAR, MIDDLE], [FAR, MIDDLE]],
 ];
 
-/** Two dice that tumble as they appear. Decorative: always shown with their values in text. */
+/** One die that tumbles as it appears. Decorative: always shown with its value in text. */
+export function Die({ value, className = 'h-full' }: { value: number; className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" className={`dice-tumble ${className}`}>
+      <rect x="4" y="4" width="92" height="92" rx="20" fill="currentColor" />
+      {FACES[value - 1]!.map(([x, y]) => (
+        <circle key={`${x} ${y}`} cx={x} cy={y} r="9.5" fill="var(--symbol-detail)" />
+      ))}
+    </svg>
+  );
+}
+
 export function DicePair({ dice, className = '' }: { dice: Dice; className?: string }) {
   return (
     <span aria-hidden className={`flex justify-center gap-1.5 ${className}`}>
       {dice.map((value, index) => (
-        <svg key={index} viewBox="0 0 100 100" className="dice-tumble h-full">
-          <rect x="4" y="4" width="92" height="92" rx="20" fill="currentColor" />
-          {FACES[value - 1]!.map(([x, y]) => (
-            <circle key={`${x} ${y}`} cx={x} cy={y} r="9.5" fill="var(--symbol-detail)" />
-          ))}
-        </svg>
+        <Die key={index} value={value} />
       ))}
     </span>
   );

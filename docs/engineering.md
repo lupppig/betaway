@@ -231,10 +231,18 @@ These rules apply to all money code:
 
 `modules/matches` runs games. The server validates every move and calculates every result.
 
-- **Engines are pure.** `domain/game-engine.ts` is the interface. An engine has no clock, randomness or database. `domain/rounds.ts` is the engine for games in which everyone makes one secret move per round, so rock-paper-scissors and the dice duel add only their scoring.
+- **Engines are pure.** `domain/game-engine.ts` is the interface. An engine has no clock, randomness or database. There are three:
+  - `domain/rounds.ts` runs games in which everyone makes one secret move per round. Rock-paper-scissors and the dice duel add only their scoring.
+  - `domain/board.ts` runs games for two on an open board, with clocks, resignation, draw offers and repetition. Chess and checkers add only their rules, as `BoardRules`. Chess uses `chess.js`. Checkers is American checkers on 64 squares, and its tests compare the number of legal moves with published figures.
+  - `domain/ludo.ts` runs Ludo.
+- **Clocks belong to the state.** Each player's remaining time is replayed from the `spentMs` in their moves, and `Match.dueAt` is when the active player's clock runs out. The server measures the time, so it includes the network delay.
+- **The order of play is random** for every game, because moving first can be an advantage.
+- **The server lists the legal moves.** The web app only shows them, so no rule is written twice.
 - **Dice are rolled by the server.** The `Dice` service uses Node's cryptographic generator, and the roll is saved in the event, so replaying a match gives the same dice. Nobody sees any dice before the round ends, not even their own.
-- **A match is rebuilt from its events.** `MatchEvent` rows record who started, who chose or rolled what, and when time ran out. Replaying them gives the state and the result. Rows are never changed, and old event shapes must keep working.
+- **A draw has no winner.** The match is `FINISHED` with no `winnerId`, and every player gets their stake back, whatever the prize split.
+- **A match is rebuilt from its events.** `MatchEvent` rows record who started, who played what, and when time ran out. Replaying them gives the state and the result. Rows are never changed, and old event shapes must keep working.
 - **One change at a time.** Every change locks the match's row, so simultaneous choices are handled in turn. A choice names its turn, so a late one cannot count for the next round.
+- **Replaying is fast enough for now.** Replaying a chess game of 240 moves took about 80 ms on a laptop, and happens on each move. If it becomes a bottleneck, save a snapshot of the state next to the events.
 - **Secrets stay on the server.** `toMatchResponse` says who has made a move, and never what it was. A player receives only their own choice.
 - **Deadlines live in the database.** `MatchClock` looks for overdue matches twice a second. They survive a restart, and several API instances can run it at once.
 - **A room has one open match,** enforced by the unique `openRoomId`.
@@ -245,10 +253,10 @@ These rules apply to all money code:
 
 To add a game:
 
-1. Write its rules and tests in `domain/`. Use `roundsGame` if everyone moves once per round.
-2. Add it to the `Game` enum in `schema.prisma` and to `GAMES` in the contracts, and register its engine in `domain/games.ts`.
+1. Write its rules and tests in `domain/`. Use `roundsGame` if everyone moves once per round, or `boardGame` for two players on a board.
+2. Add it to the `Game` enum in `schema.prisma` and to `GAMES` and `GAME_FORMATS` in the contracts, and register its engine in `domain/games.ts`.
 3. If its moves are new, add an event type, an endpoint and a move type in the contracts.
-4. In the web app, add its text to `features/matches/games.ts`, its controls to `play-round.tsx` and its result to `round-result.tsx`.
+4. In the web app, add its text to `features/matches/games.ts`. A new kind of play also needs a screen, chosen in `match-panel.tsx` and `match-result.tsx`.
 
 We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useTimeLeft } from '../use-time-left';
 
 interface CountdownProps {
   /** Time left when this value was received. A new value restarts the countdown. */
@@ -10,16 +10,7 @@ interface CountdownProps {
 
 /** A shrinking bar with the seconds left. */
 export function Countdown({ remainingMs, totalMs }: CountdownProps) {
-  const [left, setLeft] = useState(remainingMs);
-
-  useEffect(() => {
-    const end = performance.now() + remainingMs;
-    const update = () => setLeft(Math.max(0, end - performance.now()));
-    update();
-    const timer = setInterval(update, 200);
-    return () => clearInterval(timer);
-  }, [remainingMs]);
-
+  const left = useTimeLeft(remainingMs);
   const seconds = Math.ceil(left / 1_000);
   const urgent = seconds <= 5;
   return (

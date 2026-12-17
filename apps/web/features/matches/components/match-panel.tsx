@@ -4,6 +4,8 @@ import type { MatchViewResponse, RoomResponse } from '@betaway/contracts';
 import { Invitation } from './invitation';
 import { MatchResult } from './match-result';
 import { OpenMatchForm } from './open-match-form';
+import { PlayBoard } from './play-board';
+import { PlayLudo } from './play-ludo';
 import { PlayRound } from './play-round';
 
 interface MatchPanelProps {
@@ -29,19 +31,27 @@ export function MatchPanel({ room, accountId, view, connected, onChange }: Match
       {match?.status === 'INVITING' && (
         <Invitation match={match} accountId={accountId} onChange={onChange} />
       )}
-      {match?.status === 'PLAYING' && (
+      {match?.status === 'PLAYING' && match.play?.kind === 'ROUNDS' && (
         <PlayRound
           match={match}
+          play={match.play}
           yourChoice={yourChoice}
           accountId={accountId}
           onChange={onChange}
         />
+      )}
+      {match?.status === 'PLAYING' && match.play?.kind === 'BOARD' && (
+        <PlayBoard match={match} play={match.play} accountId={accountId} onChange={onChange} />
+      )}
+      {match?.status === 'PLAYING' && match.play?.kind === 'LUDO' && (
+        <PlayLudo match={match} play={match.play} accountId={accountId} onChange={onChange} />
       )}
       {match && !isOpen && <MatchResult match={match} accountId={accountId} />}
       {!isOpen && (
         <OpenMatchForm
           roomId={room.id}
           opponents={room.members.filter(({ id }) => id !== accountId)}
+          lastGame={match?.game}
           onChange={onChange}
         />
       )}

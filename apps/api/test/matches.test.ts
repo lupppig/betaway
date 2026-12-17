@@ -9,6 +9,7 @@ import {
 import type { Response } from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { replay, type MatchEvent } from '../src/modules/matches/domain/match.js';
+import { roundsOf } from './support/rounds.js';
 import { closeConnections, connect } from './support/connection.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
@@ -114,7 +115,7 @@ describe('matches', () => {
     expect((await latest(host, room.id)).yourChoice).toBe('PAPER');
 
     const seen = await tunde.get(`/rooms/${room.id}/matches/latest`).expect(200);
-    expect(viewOf(seen).match?.play?.movedIds).toEqual([host.id]);
+    expect(roundsOf(viewOf(seen).match).movedIds).toEqual([host.id]);
     expect(viewOf(seen).yourChoice).toBeNull();
     await vi.waitFor(() => expect(spy.events).toHaveLength(1));
     expect(JSON.stringify([seen.body, spy.events])).not.toContain('"PAPER"');
@@ -122,7 +123,7 @@ describe('matches', () => {
     await choose(tunde, id, 1, 'ROCK');
     await choose(chidi, id, 1, 'ROCK');
     const { match } = await latest(tunde, room.id);
-    expect(match?.play?.lastRound?.moves).toContainEqual({
+    expect(roundsOf(match).lastRound?.moves).toContainEqual({
       playerId: host.id,
       move: 'PAPER',
       points: 2,
@@ -141,7 +142,7 @@ describe('matches', () => {
     expect(responses.filter(({ status }) => status === 409)).toHaveLength(4);
     const { match } = await latest(users[0]!, room.id);
     expect(match?.play).toMatchObject({ turn: 2, round: 2 });
-    expect(match?.play?.lastRound?.moves).toHaveLength(4);
+    expect(roundsOf(match).lastRound?.moves).toHaveLength(4);
   });
 
   it('refuses choices that are repeated, late, or from someone who is not playing', async () => {
@@ -209,7 +210,7 @@ describe('matches', () => {
 
     // Chidi has not answered, so the match starts without them.
     const match = matchOf(await host.post(`/matches/${id}/start`).expect(200));
-    expect(match.play?.contenderIds.toSorted()).toEqual([host.id, tunde.id].toSorted());
+    expect(roundsOf(match).contenderIds.toSorted()).toEqual([host.id, tunde.id].toSorted());
     expectError(
       await chidi.post(`/matches/${id}/responses`, { accept: true }),
       409,

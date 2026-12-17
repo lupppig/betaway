@@ -1,17 +1,14 @@
-import { ROUND_SECONDS } from '@betaway/contracts';
-import type { Roll } from './dice-duel.js';
 import { ENGINES, type Game, type PlayState } from './games.js';
+import type { Action, BoardMove, Settings } from './game-engine.js';
 import { MatchError } from './match-error.js';
-import type { Choice } from './rock-paper-scissors.js';
 
 export type MatchStatus = 'INVITING' | 'PLAYING' | 'FINISHED' | 'CANCELLED';
 export type MatchPlayerStatus = 'INVITED' | 'ACCEPTED' | 'DECLINED';
 
 /** Everything that changes the state of play. Stored as JSON, so never change old shapes. */
 export type MatchEvent =
-  | { type: 'STARTED'; playerIds: string[]; totalRounds: number }
-  | { type: 'CHOSE'; playerId: string; turn: number; choice: Choice }
-  | { type: 'ROLLED'; playerId: string; turn: number; dice: Roll }
+  | ({ type: 'STARTED'; playerIds: string[] } & Settings)
+  | Action
   | { type: 'TIMED_OUT'; turn: number };
 
 export interface MatchPlayer {
@@ -26,13 +23,17 @@ export interface Match {
   openedBy: string;
   game: Game;
   status: MatchStatus;
-  totalRounds: number;
+  /** Null for games that are not played in rounds. */
+  totalRounds: number | null;
+  /** Each player's thinking time. Null for games without clocks. */
+  clockMinutes: number | null;
   /** What each player pays into the pot, in minor units. 0 when nothing is staked. */
   stake: bigint;
   /** Each place's percentage of the pot, first place first. */
   prizeSplit: number[];
   version: number;
   dueAt: Date | null;
+  /** Null until the match finishes, and after a draw. */
   winnerId: string | null;
   players: MatchPlayer[];
   /** Null until the match starts. */
@@ -46,7 +47,6 @@ export interface MatchChange {
 }
 
 export const INVITATION_MS = 10 * 60_000;
-const ROUND_MS = ROUND_SECONDS * 1_000;
 const MIN_PLAYERS = 2;
 
 export const inviteDeadline = (now: Date) => after(now, INVITATION_MS);
@@ -71,7 +71,13 @@ export function respond(match: Match, userId: string, accept: boolean): MatchCha
   return { match: everyoneDeclined ? end(changed, 'CANCELLED') : changed, event: null };
 }
 
-export function start(match: Match, userId: string, now: Date): MatchChange {
+/** `shuffle` decides who plays first. It must be random, because going first can be better. */
+export function start(
+  match: Match,
+  userId: string,
+  now: Date,
+  shuffle: (playerIds: string[]) => string[],
+): MatchChange {
   requireStatus(match, 'INVITING');
   if (userId !== match.openedBy) throw new MatchError('OPENER_ONLY');
   const playerIds = match.players
@@ -80,30 +86,37 @@ export function start(match: Match, userId: string, now: Date): MatchChange {
   // Every prize needs someone to win it.
   const needed = match.stake > 0n ? Math.max(MIN_PLAYERS, match.prizeSplit.length) : MIN_PLAYERS;
   if (playerIds.length < needed) throw new MatchError('NOT_ENOUGH_PLAYERS');
-  return play(match, { type: 'STARTED', playerIds, totalRounds: match.totalRounds }, now);
+  const { totalRounds, clockMinutes } = match;
+  return play(
+    match,
+    {
+      type: 'STARTED',
+      playerIds: shuffle(playerIds),
+      ...(totalRounds !== null && { totalRounds }),
+      ...(clockMinutes !== null && { clockMs: clockMinutes * 60_000 }),
+    },
+    now,
+  );
 }
 
-export function choose(
+/** Anything a player does during play. Dice must come from the server, never from the player. */
+export function act(match: Match, action: Action, now: Date): MatchChange {
+  requireStatus(match, 'PLAYING');
+  return play(match, action, now);
+}
+
+/** Moves a piece in a game with clocks, and charges the time it took to the player's clock. */
+export function movePiece(
   match: Match,
   playerId: string,
-  move: { turn: number; choice: Choice },
+  { turn, path, promotion }: { turn: number } & BoardMove,
   now: Date,
 ): MatchChange {
   requireStatus(match, 'PLAYING');
-  if (match.game !== 'ROCK_PAPER_SCISSORS') throw new MatchError('WRONG_GAME');
-  return play(match, { type: 'CHOSE', playerId, ...move }, now);
-}
-
-/** `dice` must come from the server, never from the player. */
-export function roll(
-  match: Match,
-  playerId: string,
-  move: { turn: number; dice: Roll },
-  now: Date,
-): MatchChange {
-  requireStatus(match, 'PLAYING');
-  if (match.game !== 'DICE_DUEL') throw new MatchError('WRONG_GAME');
-  return play(match, { type: 'ROLLED', playerId, ...move }, now);
+  const left = match.dueAt!.getTime() - now.getTime();
+  const spentMs = Math.max(0, ENGINES[match.game].turnMs(match.play!) - left);
+  const move = { path, ...(promotion && { promotion }) };
+  return act(match, { type: 'MOVED', playerId, turn, spentMs, ...move }, now);
 }
 
 export function cancel(match: Match, userId: string): MatchChange {
@@ -159,8 +172,7 @@ function apply(game: Game, state: PlayState | null, event: MatchEvent): PlayStat
   if (event.type === 'STARTED') return engine.start(event.playerIds, event);
   if (!state) throw new Error(`${event.type} came before STARTED`);
   if (event.type === 'TIMED_OUT') return engine.timeOut(state);
-  const move = event.type === 'CHOSE' ? event.choice : event.dice;
-  const next = engine.move(state, event.playerId, { turn: event.turn, move });
+  const next = engine.act(state, event);
   if ('refused' in next) throw new MatchError(next.refused);
   return next;
 }
@@ -172,18 +184,22 @@ function play(match: Match, event: MatchEvent, now: Date): MatchChange {
     ...bump(match),
     status: 'PLAYING',
     play: state,
-    dueAt: newTurn ? after(now, ROUND_MS) : match.dueAt,
+    dueAt: newTurn ? after(now, ENGINES[match.game].turnMs(state)) : match.dueAt,
     players: match.players.map((player) => ({
       ...player,
       score: state.scores[player.userId] ?? 0,
     })),
   };
-  const outcome = ENGINES[match.game].outcome(state);
+  const { outcome } = state;
   if (!outcome) return { match: changed, event };
-  return outcome.type === 'WON'
-    ? { match: { ...end(changed, 'FINISHED'), winnerId: outcome.winnerId }, event }
-    : { match: end(changed, 'CANCELLED'), event };
+  if (outcome.type === 'ABANDONED') return { match: end(changed, 'CANCELLED'), event };
+  const winnerId = outcome.type === 'WON' ? outcome.winnerId : null;
+  return { match: { ...end(changed, 'FINISHED'), winnerId }, event };
 }
+
+/** Whether the match finished without a winner. */
+export const isDrawn = ({ status, play }: Match): boolean =>
+  status === 'FINISHED' && play?.outcome?.type === 'DRAWN';
 
 const isOpen = ({ status }: Match) => status === 'INVITING' || status === 'PLAYING';
 const after = (now: Date, milliseconds: number) => new Date(now.getTime() + milliseconds);

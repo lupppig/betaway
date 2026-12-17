@@ -1,4 +1,5 @@
-import type { GameEngine, GameOutcome } from './game-engine.js';
+import { ROUND_SECONDS } from '@betaway/contracts';
+import type { Action, BaseState, GameEngine } from './game-engine.js';
 
 /** The match is abandoned when nobody plays this many times in a row. */
 const MAX_VOID_TURNS = 2;
@@ -10,35 +11,35 @@ export interface RoundResult<Move> {
   moves: { playerId: string; move: Move | null; points: number }[];
 }
 
-export interface RoundsState<Move> {
+export interface RoundsState<Move> extends BaseState {
+  kind: 'ROUNDS';
   totalRounds: number;
-  /** Counts every attempt, including rounds that are played again. */
-  turn: number;
   round: number;
   /** Who plays this round: everyone, or only the tied players in a tie-break. */
   contenders: string[];
   /** Secret until the round ends. */
   moves: Record<string, Move>;
-  scores: Record<string, number>;
   voidTurns: number;
   lastRound: RoundResult<Move> | null;
-  outcome: GameOutcome | null;
 }
 
-/** The points for one player's move, given every move made in the round, theirs included. */
-export type Scoring<Move> = (mine: Move, all: Move[], players: number) => number;
+interface RoundsRules<Move> {
+  /** The game's move in this action, or null if the action belongs to another game. */
+  moveOf(action: Action): Move | null;
+  /** The points for one player's move, given every move made in the round, theirs included. */
+  score(mine: Move, all: Move[], players: number): number;
+}
 
 /**
  * A game in which everyone makes one secret move per round, and only the scoring differs.
  * After the last round, players tied for first play tie-breaks until one leads. Someone who
  * does not move in time scores nothing.
  */
-export function roundsGame<Move>(
-  score: Scoring<Move>,
-): GameEngine<RoundsState<Move>, { turn: number; move: Move }, { totalRounds: number }> {
+export function roundsGame<Move>(rules: RoundsRules<Move>): GameEngine<RoundsState<Move>> {
   return {
     start: (playerIds, { totalRounds }) => ({
-      totalRounds,
+      kind: 'ROUNDS',
+      totalRounds: totalRounds!,
       turn: 1,
       round: 1,
       contenders: playerIds,
@@ -49,23 +50,26 @@ export function roundsGame<Move>(
       outcome: null,
     }),
 
-    move(state, playerId, { turn, move }) {
+    act(state, action) {
+      const move = rules.moveOf(action);
+      if (move === null || !('turn' in action)) return { refused: 'WRONG_GAME' };
+      const { playerId, turn } = action;
       if (state.outcome || turn !== state.turn) return { refused: 'MATCH_CHANGED' };
       if (!state.contenders.includes(playerId)) return { refused: 'NOT_YOUR_TURN' };
       if (state.moves[playerId]) return { refused: 'ALREADY_PLAYED' };
 
       const next = { ...state, moves: { ...state.moves, [playerId]: move } };
       const everyoneMoved = next.contenders.every((id) => next.moves[id]);
-      return everyoneMoved ? endTurn(next, score) : next;
+      return everyoneMoved ? endTurn(next, rules) : next;
     },
 
-    timeOut: (state) => (state.outcome ? state : endTurn(state, score)),
+    timeOut: (state) => (state.outcome ? state : endTurn(state, rules)),
 
-    outcome: (state) => state.outcome,
+    turnMs: () => ROUND_SECONDS * 1_000,
   };
 }
 
-function endTurn<Move>(state: RoundsState<Move>, score: Scoring<Move>): RoundsState<Move> {
+function endTurn<Move>(state: RoundsState<Move>, rules: RoundsRules<Move>): RoundsState<Move> {
   const { contenders, moves, round, totalRounds } = state;
   const all = Object.values(moves);
   const isVoid = all.length === 0;
@@ -75,7 +79,7 @@ function endTurn<Move>(state: RoundsState<Move>, score: Scoring<Move>): RoundsSt
     void: isVoid,
     moves: contenders.map((playerId) => {
       const move = moves[playerId] ?? null;
-      return { playerId, move, points: move ? score(move, all, contenders.length) : 0 };
+      return { playerId, move, points: move ? rules.score(move, all, contenders.length) : 0 };
     }),
   };
   const next = { ...state, turn: state.turn + 1, moves: {}, lastRound };

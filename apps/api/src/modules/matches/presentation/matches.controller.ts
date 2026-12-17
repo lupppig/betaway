@@ -13,11 +13,15 @@ import {
 } from '@nestjs/common';
 import {
   chooseSchema,
+  moveSchema,
+  moveTokenSchema,
   openMatchSchema,
   respondToMatchSchema,
   rollSchema,
   type ChooseInput,
   type MatchViewResponse,
+  type MoveInput,
+  type MoveTokenInput,
   type OpenMatchInput,
   type RespondToMatchInput,
   type RollInput,
@@ -101,7 +105,7 @@ export class MatchesController {
     return toMatchViewResponse(await this.matches.choose(match, userId, input), userId);
   }
 
-  /** Rolls the player's dice. The result is shown once everyone has rolled. */
+  /** Rolls the player's dice. In a dice duel they are shown once everyone has rolled. */
   @Post('matches/:matchId/rolls')
   @HttpCode(HttpStatus.OK)
   async roll(
@@ -111,6 +115,52 @@ export class MatchesController {
   ): Promise<MatchViewResponse> {
     await this.limiter.consume(ACT_PER_USER, userId);
     return toMatchViewResponse(await this.matches.roll(match, userId, input), userId);
+  }
+
+  /** Moves a piece in chess or checkers. */
+  @Post('matches/:matchId/moves')
+  @HttpCode(HttpStatus.OK)
+  async movePiece(
+    @CurrentAccount() { id: userId }: Account,
+    @Param('matchId', matchId) match: string,
+    @Body(new ZodBodyPipe(moveSchema)) input: MoveInput,
+  ): Promise<MatchViewResponse> {
+    await this.limiter.consume(ACT_PER_USER, userId);
+    return toMatchViewResponse(await this.matches.movePiece(match, userId, input), userId);
+  }
+
+  /** Moves a Ludo token by the last roll. */
+  @Post('matches/:matchId/token-moves')
+  @HttpCode(HttpStatus.OK)
+  async moveToken(
+    @CurrentAccount() { id: userId }: Account,
+    @Param('matchId', matchId) match: string,
+    @Body(new ZodBodyPipe(moveTokenSchema)) input: MoveTokenInput,
+  ): Promise<MatchViewResponse> {
+    await this.limiter.consume(ACT_PER_USER, userId);
+    return toMatchViewResponse(await this.matches.moveToken(match, userId, input), userId);
+  }
+
+  /** Offers a draw, or accepts the opponent's offer. */
+  @Post('matches/:matchId/draw-offers')
+  @HttpCode(HttpStatus.OK)
+  async offerDraw(
+    @CurrentAccount() { id: userId }: Account,
+    @Param('matchId', matchId) match: string,
+  ): Promise<MatchViewResponse> {
+    await this.limiter.consume(ACT_PER_USER, userId);
+    return toMatchViewResponse(await this.matches.offerDraw(match, userId), userId);
+  }
+
+  /** Gives up a game of chess, checkers or Ludo. */
+  @Post('matches/:matchId/resignations')
+  @HttpCode(HttpStatus.OK)
+  async resign(
+    @CurrentAccount() { id: userId }: Account,
+    @Param('matchId', matchId) match: string,
+  ): Promise<MatchViewResponse> {
+    await this.limiter.consume(ACT_PER_USER, userId);
+    return toMatchViewResponse(await this.matches.resign(match, userId), userId);
   }
 
   /** Possible only until the match starts. */
