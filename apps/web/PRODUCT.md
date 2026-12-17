@@ -34,9 +34,9 @@ People compete against each other, never against the platform. The contest and t
 
 **Rooms work:** a signed-in user can open a room, invite people with a link, and hold an audio and video call of up to 8 people. Members can write to each other in the room's text chat. The host can remove a member, but not one who has accepted a match, until it ends. Members can play rock-paper-scissors there, with 2 to 8 players. Finished matches give each player a private record: wins, losses, head-to-head scores and past matches. Members also see their room's past matches.
 
-**Stakes work with test money only.** Every player starts with ₦10,000 of test money, which has no value and cannot be deposited or withdrawn. Whoever opens a match sets the stake and the prize split: winner takes all, top two, top three, or custom percentages that add up to 100. Betaway takes no fee. Every screen that shows a stake, pot or prize must say that it is test money.
+**Stakes work with test money only.** Every player starts with ₦10,000 of test money, which has no value. Deposits and withdrawals are simulated: no payment company is connected, and the player chooses the result on a page titled "Simulated payment". Whoever opens a match sets the stake and the prize split: winner takes all, top two, top three, or custom percentages that add up to 100. Betaway takes no fee. Every screen that shows a stake, pot or prize must say that it is test money.
 
-**Not built:** real-money stakes, deposits and withdrawals, every other game, matchmaking, tournaments, rankings, communities and markets. Never present these as available. Sample data must be labelled as sample data.
+**Not built:** real-money stakes, real deposits and withdrawals, every other game, matchmaking, tournaments, rankings, communities and markets. Never present these as available. Sample data must be labelled as sample data.
 
 **Betting**
 

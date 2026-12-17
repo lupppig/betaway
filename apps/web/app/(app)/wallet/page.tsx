@@ -1,10 +1,11 @@
-import { TOP_UP_BELOW } from '@betaway/contracts';
 import type { Metadata } from 'next';
 import { TextLink } from '@/components/text-link';
 import { requireAccount } from '@/features/accounts/session';
+import { PaymentForm } from '@/features/payments/components/payment-form';
+import { PendingPayments } from '@/features/payments/components/pending-payments';
+import { getPendingPayments } from '@/features/payments/data';
 import { EntryList } from '@/features/wallet/components/entry-list';
 import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
-import { TopUpButton } from '@/features/wallet/components/top-up-button';
 import { getWallet, getWalletEntries, readBefore } from '@/features/wallet/data';
 import { formatMoney } from '@/lib/money';
 
@@ -13,7 +14,11 @@ export const metadata: Metadata = { title: 'Wallet' };
 export default async function WalletPage({ searchParams }: PageProps<'/wallet'>) {
   await requireAccount();
   const before = readBefore(await searchParams);
-  const [wallet, page] = await Promise.all([getWallet(), getWalletEntries(before)]);
+  const [wallet, page, pending] = await Promise.all([
+    getWallet(),
+    getWalletEntries(before),
+    getPendingPayments(),
+  ]);
   if (!wallet) throw new Error('The session ended while the wallet was loading');
 
   return (
@@ -34,11 +39,8 @@ export default async function WalletPage({ searchParams }: PageProps<'/wallet'>)
           </dd>
         </div>
       </dl>
-      {wallet.available < TOP_UP_BELOW && (
-        <div className="mt-6">
-          <TopUpButton />
-        </div>
-      )}
+      <PaymentForm />
+      {pending.length > 0 && <PendingPayments payments={pending} />}
       <h2 className="mt-12 mb-4 text-2xl font-semibold">Transactions</h2>
       {page.entries.length > 0 ? (
         <EntryList entries={page.entries} />

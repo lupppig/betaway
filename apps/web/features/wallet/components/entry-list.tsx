@@ -7,6 +7,9 @@ const KIND_NAMES: Record<WalletEntryResponse['kind'], string> = {
   STAKE: 'Stake placed',
   RETURN: 'Stake returned',
   PRIZE: 'Prize won',
+  DEPOSIT: 'Deposit (simulated)',
+  WITHDRAWAL: 'Withdrawal (simulated)',
+  WITHDRAWAL_RETURN: 'Withdrawal returned',
 };
 
 export function EntryList({ entries }: { entries: WalletEntryResponse[] }) {

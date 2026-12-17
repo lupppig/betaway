@@ -4,6 +4,7 @@ import { MESSAGE_MAX_LENGTH, type MessageResponse } from '@betaway/contracts';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { createId } from '@/lib/create-id';
 import { useAction } from '@/lib/use-action';
 import { postMessage } from '../api';
 
@@ -52,13 +53,4 @@ export function MessageForm({ roomId, onSent }: MessageFormProps) {
       </div>
     </form>
   );
-}
-
-/** A random UUID. Unlike crypto.randomUUID, this also works on http, as on a phone in development. */
-function createId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }
