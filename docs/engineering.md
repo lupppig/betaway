@@ -27,6 +27,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Rock-paper-scissors and dice duel for 2 to 8 players, with live updates              | Working        |
 | Player records: wins, losses, head-to-head, past matches                             | Working        |
 | Profit and loss by day, week, month and year, and by game                            | Working        |
+| Challenges shared by link, with a preview for other apps                             | Working        |
 | Test-money wallet, stakes and prize splits                                           | Working        |
 | Deposits and withdrawals                                                             | Simulated      |
 | Esports exchange: offers, matching, live odds, settlement, with test money           | Working        |
@@ -258,6 +259,7 @@ These rules apply to all money code:
 - **A host cannot break up a match.** Once at least two players have accepted, the host can neither remove one of them nor close the room until the match ends. Accepting places the stake, so this holds for staked matches. `isCommitted` in `domain/match.ts` is the rule.
 - **Records are counted, not stored.** `RecordsService` reads finished matches, so totals cannot disagree with results. If counting becomes slow, measure it before storing totals.
 - **Profit is read from the ledger.** `ProfitRepository` adds up what a player put into and took out of each empty pot, so a draw or a returned offer is never a result. The database groups by step and game, and `domain/profit.ts` does the rest. A period is counted back from now, so it needs no time zone.
+- **A challenge with `listed: false` is for people with its link.** The lobby never shows it and never matches it with equal terms. `GET /lobby/challenges/:id` answers without a session, so that `/challenge/:id` can show the terms to visitors and to the apps that make link previews. Previews need a public `WEB_ORIGIN`: other apps cannot read localhost.
 - **Past matches are paged by ID,** newest first. Match IDs are UUIDv7, so they begin with their creation time.
 - **Do not build account deletion as a row delete.** Deleting a user also deletes the matches they opened, and so changes other players' records. Remove the personal data and keep the row.
 

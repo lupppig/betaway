@@ -144,10 +144,14 @@ export function RoomScreen({
       />
     );
   }
+  // A challenge has a link of its own. Someone who joins by the room's link gets no seat.
+  const { seats, status } = match.view.match ?? {};
+  const hasSeatsLink = typeof seats === 'number' && (status === 'INVITING' || status === 'PLAYING');
   return (
     <Lobby
       room={room}
-      invite={invite}
+      invite={hasSeatsLink ? null : invite}
+      isHost={isHost}
       devices={devices}
       onDevicesChange={setDevices}
       joining={join.pending}

@@ -1,4 +1,5 @@
 import {
+  challengeSchema,
   joinedGameSchema,
   lobbySchema,
   matchViewSchema,
@@ -134,6 +135,46 @@ describe('the public lobby', () => {
     await expect.poll(async () => (await wallet(ada)).available, { timeout: 5_000 }).toBe(START);
     // Finished games do not fill the list of rooms.
     expect((await ada.get('/rooms').expect(200)).body).toEqual([]);
+  });
+
+  it('keeps a challenge by link out of the lobby, and shows it to anyone with the link', async () => {
+    const byLink = { ...CHESS, audience: 'LINK' };
+    const { roomId } = await post(ada, byLink);
+    const { id, listed } = await match(ada, roomId);
+    expect(listed).toBe(false);
+    expect((await lobby()).open).toEqual([]);
+    // Neither side is matched with a stranger who has the same terms.
+    expect((await post(tunde)).started).toBe(false);
+    expect((await post(chidi, byLink)).started).toBe(false);
+
+    const open = async () =>
+      challengeSchema.parse((await app.http().get(`/lobby/challenges/${id}`).expect(200)).body);
+    const shown = await open();
+    expect(shown).toMatchObject({ id, state: 'OPEN', stake: 50_000, winnerId: null });
+    expect(shown.players.map((player) => player.id)).toEqual([ada.id]);
+    expect(shown.remainingMs).toBeGreaterThan(55 * 60_000);
+
+    await take(tunde, id).expect(200);
+    expect(await open()).toMatchObject({ state: 'PLAYING', remainingMs: null });
+    await tunde.post(`/matches/${id}/resignations`).expect(200);
+    expect(await open()).toMatchObject({ state: 'FINISHED', winnerId: ada.id });
+    expect(await lobby()).toMatchObject({ playing: [], settled: [] });
+  });
+
+  it('says when a shared challenge has closed, and never shows a private match', async () => {
+    const { id } = await match(ada, (await post(ada, { ...CHESS, audience: 'LINK' })).roomId);
+    await ada.delete(`/matches/${id}`).expect(200);
+    expect((await app.http().get(`/lobby/challenges/${id}`)).body).toMatchObject({
+      state: 'CLOSED',
+    });
+
+    const room = roomSchema.parse((await ada.post('/rooms', { name: 'Private' })).body);
+    await tunde.post('/rooms/joins', { token: room.invite!.token }).expect(200);
+    await ada.post(`/rooms/${room.id}/matches`, { ...CHESS, playerIds: [tunde.id] }).expect(201);
+    const hidden = await match(ada, room.id);
+    for (const unknown of [hidden.id, room.id, 'x']) {
+      expectError(await app.http().get(`/lobby/challenges/${unknown}`), 404, 'MATCH_NOT_FOUND');
+    }
   });
 
   it('checks the terms and the balance, and needs an account to stake', async () => {

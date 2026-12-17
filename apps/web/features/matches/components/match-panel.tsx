@@ -1,6 +1,7 @@
 'use client';
 
 import type { MatchViewResponse, RoomResponse } from '@betaway/contracts';
+import { useStartAlert } from '../use-start-alert';
 import { Invitation } from './invitation';
 import { MatchResult } from './match-result';
 import { OpenMatchForm } from './open-match-form';
@@ -20,6 +21,7 @@ interface MatchPanelProps {
 /** The room's match at whatever stage it has reached. */
 export function MatchPanel({ room, accountId, view, connected, onChange }: MatchPanelProps) {
   const { match, yourChoice } = view;
+  useStartAlert(match?.status);
   const isOpen = match?.status === 'INVITING' || match?.status === 'PLAYING';
   return (
     <section aria-label="Match" className="space-y-8 rounded-lg bg-surface p-4 sm:p-5">

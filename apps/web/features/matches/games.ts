@@ -3,8 +3,10 @@ import {
   LUDO_MAX_MISSED_TURNS,
   LUDO_TURN_SECONDS,
   type Game,
+  type LobbyGameResponse,
   type MatchResponse,
 } from '@betaway/contracts';
+import { formatMoney } from '@/lib/money';
 
 interface GameText {
   name: string;
@@ -45,6 +47,14 @@ export const ROUND_TEXT = {
 
 export const roundText = (game: Game) =>
   game === 'DICE_DUEL' ? ROUND_TEXT.DICE_DUEL : ROUND_TEXT.ROCK_PAPER_SCISSORS;
+
+/** The message that goes with a shared challenge. */
+export const challengeText = ({
+  game,
+  stake,
+  seats,
+}: Pick<LobbyGameResponse, 'game' | 'stake'> & { seats: number | null }): string =>
+  `Play me at ${GAME_TEXT[game].name.toLowerCase()} on Betaway. Stake ${formatMoney(stake)} of test money, winner takes ${formatMoney(stake * (seats ?? 2))}.`;
 
 /** How long a match lasts, such as "of 3 rounds". Empty if only the game decides. */
 export function lengthText({ totalRounds, clockMinutes }: MatchResponse): string {

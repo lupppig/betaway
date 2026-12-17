@@ -269,6 +269,8 @@ export const matchSchema = z.object({
   prizeSplit: z.array(z.int()),
   /** The players a public challenge needs. Null for a match in a private room. */
   seats: z.int().nullable(),
+  /** Whether the public lobby shows it. Only says something about a challenge with seats. */
+  listed: z.boolean(),
   /** The stakes of everyone who has accepted. */
   pot: amountSchema,
   openedBy: z.uuid(),

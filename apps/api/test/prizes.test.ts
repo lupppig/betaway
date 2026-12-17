@@ -16,6 +16,7 @@ function finished(scores: number[], prizeSplit: number[], stake = 1_000n): Match
     stake,
     prizeSplit,
     seats: null,
+    listed: false,
     version: 1,
     dueAt: null,
     winnerId: '0',

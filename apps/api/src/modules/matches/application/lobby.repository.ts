@@ -1,4 +1,5 @@
 import type { Game, PostChallengeInput } from '@betaway/contracts';
+import type { MatchStatus } from '../domain/match.js';
 
 export interface LobbyGame {
   id: string;
@@ -21,12 +22,15 @@ export interface Tally {
 
 /** Reads public games. MatchRepository changes them. */
 export abstract class LobbyRepository {
+  /** Only listed ones. */
   abstract list(
     status: 'INVITING' | 'PLAYING' | 'FINISHED',
     limit: number,
     now: Date,
   ): Promise<LobbyGame[]>;
-  /** Open challenges with exactly these terms from other people, the oldest first. */
+  /** One public game in any state, listed or not. Null for a match in a private room. */
+  abstract find(matchId: string): Promise<(LobbyGame & { status: MatchStatus }) | null>;
+  /** Open and listed challenges with exactly these terms from other people, the oldest first. */
   abstract findMatching(
     userId: string,
     terms: PostChallengeInput,
