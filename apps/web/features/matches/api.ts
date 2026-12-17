@@ -4,6 +4,7 @@ import {
   type MatchViewResponse,
   type OpenMatchInput,
   type RespondToMatchInput,
+  type RollInput,
 } from '@betaway/contracts';
 import { apiRequest } from '@/lib/api-client';
 
@@ -29,3 +30,6 @@ export const cancelMatch = (matchId: string): Promise<MatchViewResponse> =>
 
 export const choose = (matchId: string, body: ChooseInput): Promise<MatchViewResponse> =>
   apiRequest(`/matches/${matchId}/choices`, { method: 'POST', body, schema });
+
+export const rollDice = (matchId: string, body: RollInput): Promise<MatchViewResponse> =>
+  apiRequest(`/matches/${matchId}/rolls`, { method: 'POST', body, schema });

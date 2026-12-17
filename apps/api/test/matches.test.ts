@@ -93,7 +93,10 @@ describe('matches', () => {
 
     const events = await app.database.matchEvent.findMany({ orderBy: { sequence: 'asc' } });
     expect(events).toHaveLength(10);
-    const replayed = replay(events.map(({ payload }) => payload as unknown as MatchEvent));
+    const replayed = replay(
+      'ROCK_PAPER_SCISSORS',
+      events.map(({ payload }) => payload as unknown as MatchEvent),
+    );
     expect(replayed?.outcome).toEqual({ type: 'WON', winnerId: ada.id });
 
     // The room is free for another match.
@@ -111,17 +114,17 @@ describe('matches', () => {
     expect((await latest(host, room.id)).yourChoice).toBe('PAPER');
 
     const seen = await tunde.get(`/rooms/${room.id}/matches/latest`).expect(200);
-    expect(viewOf(seen).match?.play?.chosenIds).toEqual([host.id]);
+    expect(viewOf(seen).match?.play?.movedIds).toEqual([host.id]);
     expect(viewOf(seen).yourChoice).toBeNull();
     await vi.waitFor(() => expect(spy.events).toHaveLength(1));
-    expect(JSON.stringify([seen.body, spy.events])).not.toContain('PAPER');
+    expect(JSON.stringify([seen.body, spy.events])).not.toContain('"PAPER"');
 
     await choose(tunde, id, 1, 'ROCK');
     await choose(chidi, id, 1, 'ROCK');
     const { match } = await latest(tunde, room.id);
-    expect(match?.play?.lastRound?.choices).toContainEqual({
+    expect(match?.play?.lastRound?.moves).toContainEqual({
       playerId: host.id,
-      choice: 'PAPER',
+      move: 'PAPER',
       points: 2,
     });
   });
@@ -138,7 +141,7 @@ describe('matches', () => {
     expect(responses.filter(({ status }) => status === 409)).toHaveLength(4);
     const { match } = await latest(users[0]!, room.id);
     expect(match?.play).toMatchObject({ turn: 2, round: 2 });
-    expect(match?.play?.lastRound?.choices).toHaveLength(4);
+    expect(match?.play?.lastRound?.moves).toHaveLength(4);
   });
 
   it('refuses choices that are repeated, late, or from someone who is not playing', async () => {
@@ -149,7 +152,7 @@ describe('matches', () => {
     expectError(await choose(watcher, id, 1, 'ROCK'), 403, 'NOT_YOUR_TURN');
 
     await choose(host, id, 1, 'ROCK').expect(200);
-    expectError(await choose(host, id, 1, 'PAPER'), 409, 'ALREADY_CHOSEN');
+    expectError(await choose(host, id, 1, 'PAPER'), 409, 'ALREADY_PLAYED');
     await choose(friends[0]!, id, 1, 'SCISSORS').expect(200);
     expectError(await choose(host, id, 1, 'ROCK'), 409, 'MATCH_CHANGED');
   });

@@ -5,7 +5,8 @@ export type MatchErrorCode =
   | 'NOT_ENOUGH_PLAYERS'
   | 'OPPONENT_NOT_IN_ROOM'
   | 'NOT_YOUR_TURN'
-  | 'ALREADY_CHOSEN'
+  | 'ALREADY_PLAYED'
+  | 'WRONG_GAME'
   | 'OPENER_ONLY'
   | 'PLAYER_IN_MATCH'
   | 'MATCH_IN_PROGRESS';

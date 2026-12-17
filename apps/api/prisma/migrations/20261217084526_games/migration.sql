@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "Game" AS ENUM ('ROCK_PAPER_SCISSORS', 'DICE_DUEL');
+
+-- AlterTable
+ALTER TABLE "Match" ADD COLUMN     "game" "Game" NOT NULL DEFAULT 'ROCK_PAPER_SCISSORS';

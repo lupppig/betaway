@@ -48,6 +48,12 @@
   .reveal {
     animation: reveal 250ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+  .dice-tumble {
+    animation: dice-tumble 700ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .dice-tumble + .dice-tumble {
+    animation-duration: 900ms;
+  }
   .message-slam {
     animation: message-slam 420ms cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -199,6 +205,14 @@
 @keyframes reveal {
   from {
     transform: perspective(600px) rotateY(90deg);
+  }
+}
+@keyframes dice-tumble {
+  from {
+    transform: translateY(-60%) rotate(-400deg);
+  }
+  60% {
+    transform: translateY(0) rotate(14deg);
   }
 }
 @keyframes message-slam {

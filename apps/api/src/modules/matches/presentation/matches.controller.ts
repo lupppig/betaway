@@ -15,10 +15,12 @@ import {
   chooseSchema,
   openMatchSchema,
   respondToMatchSchema,
+  rollSchema,
   type ChooseInput,
   type MatchViewResponse,
   type OpenMatchInput,
   type RespondToMatchInput,
+  type RollInput,
 } from '@betaway/contracts';
 import { RateLimiter, type RateLimit } from '../../../http/rate-limiter.js';
 import { UuidPipe } from '../../../http/uuid.pipe.js';
@@ -97,6 +99,18 @@ export class MatchesController {
   ): Promise<MatchViewResponse> {
     await this.limiter.consume(ACT_PER_USER, userId);
     return toMatchViewResponse(await this.matches.choose(match, userId, input), userId);
+  }
+
+  /** Rolls the player's dice. The result is shown once everyone has rolled. */
+  @Post('matches/:matchId/rolls')
+  @HttpCode(HttpStatus.OK)
+  async roll(
+    @CurrentAccount() { id: userId }: Account,
+    @Param('matchId', matchId) match: string,
+    @Body(new ZodBodyPipe(rollSchema)) input: RollInput,
+  ): Promise<MatchViewResponse> {
+    await this.limiter.consume(ACT_PER_USER, userId);
+    return toMatchViewResponse(await this.matches.roll(match, userId, input), userId);
   }
 
   /** Possible only until the match starts. */

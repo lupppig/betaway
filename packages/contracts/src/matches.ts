@@ -2,9 +2,10 @@ import { z } from 'zod';
 import { ROOM_CAPACITY } from './rooms.js';
 import { amountSchema, MINOR_UNITS } from './wallet.js';
 
+export const GAMES = ['ROCK_PAPER_SCISSORS', 'DICE_DUEL'] as const;
 export const CHOICES = ['ROCK', 'PAPER', 'SCISSORS'] as const;
 export const ROUND_OPTIONS = [3, 5, 7] as const;
-/** How long players have to choose. */
+/** How long players have to make their move. */
 export const ROUND_SECONDS = 20;
 
 /** A match can also be played without a stake, which is a stake of 0. */
@@ -26,10 +27,15 @@ export const prizeSplitSchema = z
     error: 'A lower place cannot win more than a higher one',
   });
 
+export const gameSchema = z.enum(GAMES);
 export const choiceSchema = z.enum(CHOICES);
+const dieSchema = z.int().min(1).max(6);
+/** Two dice. */
+export const diceSchema = z.tuple([dieSchema, dieSchema]);
 
 export const openMatchSchema = z
   .object({
+    game: gameSchema.default('ROCK_PAPER_SCISSORS'),
     totalRounds: z.literal(ROUND_OPTIONS),
     /** The members to challenge, without the user who opens the match. */
     playerIds: z
@@ -53,11 +59,12 @@ export const openMatchSchema = z
     },
   );
 export const respondToMatchSchema = z.object({ accept: z.boolean() });
-export const chooseSchema = z.object({
-  /** The turn the player was looking at, so a late choice cannot count for the next one. */
+/** The server rolls, so this carries no dice. */
+export const rollSchema = z.object({
+  /** The turn the player was looking at, so a late move cannot count for the next one. */
   turn: z.number().int().min(1),
-  choice: choiceSchema,
 });
+export const chooseSchema = rollSchema.extend({ choice: choiceSchema });
 
 export const matchPlayerSchema = z.object({
   id: z.uuid(),
@@ -72,25 +79,26 @@ export const matchPlayerSchema = z.object({
 export const roundResultSchema = z.object({
   round: z.number().int(),
   tieBreak: z.boolean(),
-  /** Nobody chose, so the round is played again. */
+  /** Nobody made a move, so the round is played again. */
   void: z.boolean(),
-  /** A null choice was not made in time. */
-  choices: z.array(
+  moves: z.array(
     z.object({
       playerId: z.uuid(),
-      choice: choiceSchema.nullable(),
+      /** A choice or dice, depending on the game. Null if it was not made in time. */
+      move: z.union([choiceSchema, diceSchema]).nullable(),
       points: z.number().int(),
     }),
   ),
 });
 
-/** The public state of a match. It never contains a choice from an unfinished round. */
+/** The public state of a match. It never contains a move from an unfinished round. */
 export const matchSchema = z.object({
   id: z.uuid(),
   roomId: z.uuid(),
   /** Grows with every change, so that clients can ignore updates that arrive late. */
   version: z.number().int(),
   status: z.enum(['INVITING', 'PLAYING', 'FINISHED', 'CANCELLED']),
+  game: gameSchema,
   totalRounds: z.number().int(),
   /** Fixed when the match is opened, so everyone accepts the same terms. */
   stake: amountSchema,
@@ -111,7 +119,8 @@ export const matchSchema = z.object({
       tieBreak: z.boolean(),
       /** Who plays this round. Only the tied players play a tie-break. */
       contenderIds: z.array(z.uuid()),
-      chosenIds: z.array(z.uuid()),
+      /** Who has made their move in this round. */
+      movedIds: z.array(z.uuid()),
       lastRound: roundResultSchema.nullable(),
     })
     .nullable(),
@@ -120,10 +129,13 @@ export const matchSchema = z.object({
 /** A match as one user sees it. */
 export const matchViewSchema = z.object({
   match: matchSchema.nullable(),
-  /** This user's own choice in the current round. */
+  /** This user's own choice in the current round of rock-paper-scissors. */
   yourChoice: choiceSchema.nullable(),
 });
 
+export type Game = z.infer<typeof gameSchema>;
+export type Dice = z.infer<typeof diceSchema>;
+export type RollInput = z.infer<typeof rollSchema>;
 export type Choice = z.infer<typeof choiceSchema>;
 export type OpenMatchInput = z.infer<typeof openMatchSchema>;
 export type RespondToMatchInput = z.infer<typeof respondToMatchSchema>;

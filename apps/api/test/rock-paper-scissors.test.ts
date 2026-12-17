@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   rockPaperScissors as engine,
   type Choice,
-  type RockPaperScissorsState as State,
 } from '../src/modules/matches/domain/rock-paper-scissors.js';
+import type { RoundsState } from '../src/modules/matches/domain/rounds.js';
+
+type State = RoundsState<Choice>;
 
 const LETTERS: Record<string, Choice> = { R: 'ROCK', P: 'PAPER', S: 'SCISSORS' };
 
@@ -13,7 +15,7 @@ function playRound(state: State, letters: string): State {
   let next = state;
   contenders.forEach((id, index) => {
     const choice = LETTERS[letters[index]!];
-    if (choice) next = engine.move(next, id, { turn, choice }) as State;
+    if (choice) next = engine.move(next, id, { turn, move: choice }) as State;
   });
   return letters.includes('-') ? engine.timeOut(next) : next;
 }
@@ -50,7 +52,7 @@ describe('rock-paper-scissors', () => {
     let state = play('ABC', 3, 'RRS', 'RRS', 'RRS');
     expect(engine.outcome(state)).toBeNull();
     expect(state.contenders).toEqual(['A', 'B']);
-    expect(engine.move(state, 'C', { turn: state.turn, choice: 'ROCK' })).toEqual({
+    expect(engine.move(state, 'C', { turn: state.turn, move: 'ROCK' })).toEqual({
       refused: 'NOT_YOUR_TURN',
     });
 
@@ -70,16 +72,16 @@ describe('rock-paper-scissors', () => {
 
   it('refuses a second choice, a late choice and a choice after the end', () => {
     const start = engine.start(['A', 'B'], { totalRounds: 3 });
-    const chose = engine.move(start, 'A', { turn: 1, choice: 'ROCK' }) as State;
-    expect(engine.move(chose, 'A', { turn: 1, choice: 'PAPER' })).toEqual({
-      refused: 'ALREADY_CHOSEN',
+    const chose = engine.move(start, 'A', { turn: 1, move: 'ROCK' }) as State;
+    expect(engine.move(chose, 'A', { turn: 1, move: 'PAPER' })).toEqual({
+      refused: 'ALREADY_PLAYED',
     });
     const second = play('AB', 3, 'RS');
-    expect(engine.move(second, 'A', { turn: 1, choice: 'ROCK' })).toEqual({
+    expect(engine.move(second, 'A', { turn: 1, move: 'ROCK' })).toEqual({
       refused: 'MATCH_CHANGED',
     });
     const over = play('AB', 3, 'RS', 'RS', 'RS');
-    expect(engine.move(over, 'A', { turn: over.turn, choice: 'ROCK' })).toEqual({
+    expect(engine.move(over, 'A', { turn: over.turn, move: 'ROCK' })).toEqual({
       refused: 'MATCH_CHANGED',
     });
   });

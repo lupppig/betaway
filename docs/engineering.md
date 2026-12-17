@@ -24,7 +24,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Live events                                                                          | Sample data only |
 | Rooms: invite links, membership, host controls, audio/video calls                    | Working          |
 | Text chat in rooms                                                                   | Working          |
-| Rock-paper-scissors for 2 to 8 players, with live updates                            | Working          |
+| Rock-paper-scissors and dice duel for 2 to 8 players, with live updates              | Working          |
 | Player records: wins, losses, head-to-head, past matches                             | Working          |
 | Test-money wallet, stakes and prize splits                                           | Working          |
 | Deposits and withdrawals                                                             | Simulated        |
@@ -231,10 +231,11 @@ These rules apply to all money code:
 
 `modules/matches` runs games. The server validates every move and calculates every result.
 
-- **Engines are pure.** `domain/game-engine.ts` is the interface and `domain/rock-paper-scissors.ts` implements it. An engine has no clock, randomness or database.
-- **A match is rebuilt from its events.** `MatchEvent` rows record who started, who chose what, and when time ran out. Replaying them gives the state and the result. Rows are never changed, and old event shapes must keep working.
+- **Engines are pure.** `domain/game-engine.ts` is the interface. An engine has no clock, randomness or database. `domain/rounds.ts` is the engine for games in which everyone makes one secret move per round, so rock-paper-scissors and the dice duel add only their scoring.
+- **Dice are rolled by the server.** The `Dice` service uses Node's cryptographic generator, and the roll is saved in the event, so replaying a match gives the same dice. Nobody sees any dice before the round ends, not even their own.
+- **A match is rebuilt from its events.** `MatchEvent` rows record who started, who chose or rolled what, and when time ran out. Replaying them gives the state and the result. Rows are never changed, and old event shapes must keep working.
 - **One change at a time.** Every change locks the match's row, so simultaneous choices are handled in turn. A choice names its turn, so a late one cannot count for the next round.
-- **Secrets stay on the server.** `toMatchResponse` says who has chosen, and never what. A player receives only their own choice.
+- **Secrets stay on the server.** `toMatchResponse` says who has made a move, and never what it was. A player receives only their own choice.
 - **Deadlines live in the database.** `MatchClock` looks for overdue matches twice a second. They survive a restart, and several API instances can run it at once.
 - **A room has one open match,** enforced by the unique `openRoomId`.
 - **A host cannot break up a match.** Once at least two players have accepted, the host can neither remove one of them nor close the room until the match ends. Accepting places the stake, so this holds for staked matches. `isCommitted` in `domain/match.ts` is the rule.
@@ -242,7 +243,12 @@ These rules apply to all money code:
 - **Past matches are paged by ID,** newest first. Match IDs are UUIDv7, so they begin with their creation time.
 - **Do not build account deletion as a row delete.** Deleting a user also deletes the matches they opened, and so changes other players' records. Remove the personal data and keep the row.
 
-To add a game, write its engine and tests first. The match code currently names rock-paper-scissors directly: add a game type to `Match` with the second game.
+To add a game:
+
+1. Write its rules and tests in `domain/`. Use `roundsGame` if everyone moves once per round.
+2. Add it to the `Game` enum in `schema.prisma` and to `GAMES` in the contracts, and register its engine in `domain/games.ts`.
+3. If its moves are new, add an event type, an endpoint and a move type in the contracts.
+4. In the web app, add its text to `features/matches/games.ts`, its controls to `play-round.tsx` and its result to `round-result.tsx`.
 
 We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their results need another path, described in the [assessment](architecture/assessment.md).
 

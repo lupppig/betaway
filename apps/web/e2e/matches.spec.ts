@@ -3,7 +3,7 @@ import { openSession, password, test } from './support';
 
 test.describe.configure({ timeout: 90_000 });
 
-const panel = (page: Page) => page.getByRole('region', { name: 'Match' });
+const panel = (page: Page) => page.getByRole('region', { name: 'Match', exact: true });
 const pick = (page: Page, choice: string) =>
   panel(page).getByRole('button', { name: choice }).click();
 

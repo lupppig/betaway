@@ -1,6 +1,7 @@
-import type { MatchPlayerResponse, MatchResponse } from '@betaway/contracts';
+import type { Game, MatchPlayerResponse, MatchResponse } from '@betaway/contracts';
 import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
+import { GAME_TEXT } from '../games';
 
 /** Everyone who is playing, highest score first. */
 export function Scoreboard({ match, accountId }: { match: MatchResponse; accountId: string }) {
@@ -14,7 +15,7 @@ export function Scoreboard({ match, accountId }: { match: MatchResponse; account
             <span className="font-semibold">{nameOf(player)}</span>
             {player.id === accountId && <span className="text-muted"> (you)</span>}
             {match.status === 'PLAYING' && play && (
-              <span className="block text-sm text-muted">{progress(player, play)}</span>
+              <span className="block text-sm text-muted">{progress(match.game, player, play)}</span>
             )}
             {match.stake > 0 && player.prize !== null && (
               <span className={`block text-sm ${player.prize > 0 ? 'text-lime' : 'text-muted'}`}>
@@ -37,7 +38,12 @@ export function playersIn(match: MatchResponse): MatchPlayerResponse[] {
   return match.players.filter(({ status }) => status === 'ACCEPTED');
 }
 
-function progress(player: MatchPlayerResponse, play: NonNullable<MatchResponse['play']>): string {
+function progress(
+  game: Game,
+  player: MatchPlayerResponse,
+  play: NonNullable<MatchResponse['play']>,
+): string {
   if (!play.contenderIds.includes(player.id)) return 'Not in the tie-break';
-  return play.chosenIds.includes(player.id) ? 'Has chosen' : 'Choosing…';
+  const { done, waiting } = GAME_TEXT[game].move;
+  return play.movedIds.includes(player.id) ? done : waiting;
 }

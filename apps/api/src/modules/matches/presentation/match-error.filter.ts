@@ -23,10 +23,11 @@ const RESPONSES: Record<MatchErrorCode, { status: HttpStatus; message: string }>
     message: 'Someone you challenged is no longer in this room.',
   },
   NOT_YOUR_TURN: { status: HttpStatus.FORBIDDEN, message: 'You are not playing in this round.' },
-  ALREADY_CHOSEN: {
+  ALREADY_PLAYED: {
     status: HttpStatus.CONFLICT,
-    message: 'You have already chosen for this round.',
+    message: 'You have already played this round.',
   },
+  WRONG_GAME: { status: HttpStatus.CONFLICT, message: 'This match is a different game.' },
   PLAYER_IN_MATCH: {
     status: HttpStatus.CONFLICT,
     message: 'This player has accepted the current match. You can remove them once it ends.',

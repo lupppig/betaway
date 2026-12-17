@@ -1,8 +1,10 @@
+import type { Game } from '../domain/games.js';
 import type { Match, MatchChange } from '../domain/match.js';
 
 export interface NewMatch {
   roomId: string;
   openedBy: string;
+  game: Game;
   opponentIds: string[];
   totalRounds: number;
   stake: bigint;

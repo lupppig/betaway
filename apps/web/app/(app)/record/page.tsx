@@ -16,7 +16,7 @@ export default async function RecordPage({ searchParams }: PageProps<'/record'>)
       <div className="lg:col-span-2">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Your record</h1>
         <p className="mt-3 mb-8 text-muted">
-          Finished rock-paper-scissors matches. Cancelled matches do not count.
+          Finished matches in every game. Cancelled matches do not count.
         </p>
         <Totals record={record} />
       </div>

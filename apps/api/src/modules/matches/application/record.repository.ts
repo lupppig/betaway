@@ -1,3 +1,5 @@
+import type { Game } from '../domain/games.js';
+
 export interface Totals {
   played: number;
   won: number;
@@ -11,6 +13,7 @@ export interface HeadToHead extends Totals {
 
 export interface PastMatch {
   id: string;
+  game: Game;
   openedAt: Date;
   winnerId: string | null;
   /** Only those who played, highest score first. */
