@@ -25,14 +25,14 @@ export class PrismaLedgerRepository extends LedgerRepository {
 
   async post(transaction: LedgerTransaction): Promise<boolean> {
     assertBalanced(transaction);
-    const { kind, key, matchId, postings } = transaction;
+    const { kind, key, potId, postings } = transaction;
     // Cheap answer for the usual repeat. The unique key below decides when two arrive at once.
     if (await this.db.ledgerTransaction.findUnique({ where: { key }, select: { id: true } })) {
       return false;
     }
     return this.database.transaction(async (tx) => {
       const [created] = await tx.ledgerTransaction.createManyAndReturn({
-        data: [{ kind, key, matchId }],
+        data: [{ kind, key, potId }],
         skipDuplicates: true,
         select: { id: true },
       });

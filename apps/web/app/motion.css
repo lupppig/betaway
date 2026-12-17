@@ -54,6 +54,9 @@
   .dice-tumble + .dice-tumble {
     animation-duration: 900ms;
   }
+  .odds-change {
+    animation: odds-change 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .piece-land {
     animation: piece-land 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -312,5 +315,13 @@
   }
   to {
     transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* New odds flash once, so that a change is noticed without moving the layout. */
+@keyframes odds-change {
+  from {
+    opacity: 0.2;
+    translate: 0 4px;
   }
 }

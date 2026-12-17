@@ -7,6 +7,7 @@ const KIND_NAMES: Record<WalletEntryResponse['kind'], string> = {
   STAKE: 'Stake placed',
   RETURN: 'Stake returned',
   PRIZE: 'Prize won',
+  WINNINGS: 'Bet won',
   DEPOSIT: 'Deposit (simulated)',
   WITHDRAWAL: 'Withdrawal (simulated)',
   WITHDRAWAL_RETURN: 'Withdrawal returned',
@@ -22,7 +23,7 @@ export function EntryList({ entries }: { entries: WalletEntryResponse[] }) {
             <LocalTime value={createdAt} show="date-time" className="text-sm text-muted" />
           </div>
           <p
-            className={`font-display text-xl font-bold tabular-nums ${kind === 'PRIZE' ? 'text-lime' : ''}`}
+            className={`font-display text-xl font-bold tabular-nums ${kind === 'PRIZE' || kind === 'WINNINGS' ? 'text-lime' : ''}`}
           >
             {amount > 0 ? '+' : '−'}
             {formatMoney(Math.abs(amount))}

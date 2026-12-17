@@ -1,16 +1,18 @@
 import type { Metadata } from 'next';
 import { ButtonLink } from '@/components/button-link';
+import { RefreshEvery } from '@/components/refresh-every';
 import { TextLink } from '@/components/text-link';
 import { requireAccount } from '@/features/accounts/session';
 import { CoinToss } from '@/features/coin-toss/coin-toss';
-import { LiveEventList, SampleDataNotice } from '@/features/live-events/components/live-event-list';
-import { SAMPLE_EVENTS } from '@/features/live-events/sample-events';
+import { EventList } from '@/features/esports/components/event-list';
+import { SimulatedNotice } from '@/features/esports/components/simulated-notice';
+import { getEvents } from '@/features/esports/data';
 
 export const metadata: Metadata = { title: 'Home' };
 
 export default async function HomePage() {
   const account = await requireAccount();
-  const live = SAMPLE_EVENTS.filter((event) => event.status === 'live');
+  const { live } = await getEvents();
 
   return (
     <main className="grid lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1fr_26rem] lg:grid-rows-[auto_1fr]">
@@ -34,11 +36,12 @@ export default async function HomePage() {
       <section className="px-6 py-10 sm:px-12 lg:pt-4">
         <div className="mb-4 flex items-baseline justify-between gap-6">
           <h2 className="text-2xl font-semibold">In-play</h2>
-          <TextLink href="/live">All events</TextLink>
+          <TextLink href="/live">All matches</TextLink>
         </div>
-        <SampleDataNotice />
+        <RefreshEvery seconds={10} />
+        {live.some((event) => event.simulated) && <SimulatedNotice />}
         <div className="mt-4">
-          <LiveEventList events={live} />
+          <EventList events={live} empty="No match is live right now." />
         </div>
       </section>
     </main>

@@ -239,7 +239,7 @@ enum Currency {
 enum LedgerAccountKind {
   /// What a user can spend. The owner is the user.
   PLAYER
-  /// The stakes held for one match. The owner is the match.
+  /// The stakes held for one match or market, which is the owner.
   POT
   /// Where the test money that players start with comes from. There is one, and it goes negative.
   ISSUER
@@ -269,6 +269,8 @@ enum LedgerTransactionKind {
   STAKE
   RETURN
   PRIZE
+  /// What winning bets in a market pay.
+  WINNINGS
   DEPOSIT
   WITHDRAWAL
   /// A withdrawal that the payment company could not send.
@@ -282,13 +284,13 @@ model LedgerTransaction {
   kind      LedgerTransactionKind
   /// Names the event that caused it, so that the same event can never move money twice.
   key       String                @unique
-  /// The match it belongs to, if any.
-  matchId   String?               @db.Uuid
+  /// The match or market whose pot it uses, if any. The column is from when only matches had one.
+  potId     String?               @map("matchId") @db.Uuid
   createdAt DateTime              @default(now()) @db.Timestamptz(3)
 
   entries LedgerEntry[]
 
-  @@index([matchId])
+  @@index([potId], map: "LedgerTransaction_matchId_idx")
 }
 
 /// Reason: one side of a movement. A transaction's entries always add up to zero, which the
@@ -335,4 +337,124 @@ model Payment {
 
   /// A player's payments that wait for a result.
   @@index([userId, status, createdAt])
+}
+
+enum EsportsGame {
+  CS2
+  VALORANT
+  DOTA_2
+  LEAGUE_OF_LEGENDS
+}
+
+enum EsportsEventStatus {
+  UPCOMING
+  LIVE
+  FINISHED
+  CANCELLED
+}
+
+/// Reason: a contest played elsewhere, known only through the data feed. It has markets, and
+/// outlives its place in the feed because bets refer to it.
+model EsportsEvent {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  /// The feed's own ID for it.
+  externalId String             @unique
+  game       EsportsGame
+  tournament String
+  home       String
+  away       String
+  bestOf     Int
+  startsAt   DateTime           @db.Timestamptz(3)
+  status     EsportsEventStatus @default(UPCOMING)
+  /// The score of each map so far, as the feed reported it. Always read with the event.
+  maps       Json               @default("[]")
+  /// Grows with every change to the event or its markets, so clients can ignore late updates.
+  version    Int                @default(1)
+  /// When the feed last reported it. Without news, live bets are refused.
+  seenAt     DateTime           @db.Timestamptz(3)
+
+  markets Market[]
+
+  /// Lists of live, upcoming and past events.
+  @@index([status, startsAt])
+}
+
+enum MarketStatus {
+  OPEN
+  SUSPENDED
+  SETTLED
+  /// It had no result, so every stake was returned.
+  VOID
+}
+
+enum Outcome {
+  HOME
+  AWAY
+}
+
+/// Reason: one question with two answers that people bet on. An event has several, and each is
+/// suspended and settled on its own. Its stakes are in the ledger's pot with the same ID.
+model Market {
+  id      String       @id @default(uuid(7)) @db.Uuid
+  eventId String       @db.Uuid
+  /// The map whose winner it asks for. 0 asks for the winner of the whole event.
+  map     Int
+  status  MarketStatus @default(OPEN)
+  result  Outcome?
+
+  event  EsportsEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  orders BetOrder[]
+
+  @@unique([eventId, map])
+}
+
+/// Reason: what one player asked for. It can be matched in parts by several others, and its
+/// unmatched part can be cancelled. `userId` is not a foreign key, because financial records
+/// outlive users.
+model BetOrder {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  marketId    String   @db.Uuid
+  userId      String   @db.Uuid
+  /// Made by the client, so that a repeated request cannot place a second bet.
+  clientId    String   @db.Uuid
+  outcome     Outcome
+  /// The most the player pays for a share, in kobo from 1 to 99. A winning share pays 100.
+  price       Int
+  /// Shares that wait for someone to take the other side.
+  open        Int
+  /// Shares that are matched. These are bets.
+  filled      Int
+  /// What the matched shares cost, in kobo. A copy of the sum over its fills.
+  filledCost  BigInt
+  /// The place in the queue among orders at the same price.
+  priority    BigInt   @default(autoincrement())
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  market    Market    @relation(fields: [marketId], references: [id], onDelete: Restrict)
+  homeFills BetFill[] @relation("home")
+  awayFills BetFill[] @relation("away")
+
+  @@unique([userId, clientId])
+  /// The order book: the best price first, then the earliest.
+  @@index([marketId, outcome, price(sort: Desc), priority])
+  /// A player's bets in order.
+  @@index([userId, id])
+}
+
+/// Reason: two orders that were matched, and at what price. It is the record of each bet's
+/// terms and its two sides. Rows are only ever added.
+model BetFill {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  homeOrderId String   @db.Uuid
+  awayOrderId String   @db.Uuid
+  /// What the home side paid for a share. The away side paid the rest of 100.
+  homePrice   Int
+  shares      Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  homeOrder BetOrder @relation("home", fields: [homeOrderId], references: [id], onDelete: Restrict)
+  awayOrder BetOrder @relation("away", fields: [awayOrderId], references: [id], onDelete: Restrict)
+
+  @@index([homeOrderId])
+  @@index([awayOrderId])
 }

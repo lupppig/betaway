@@ -33,7 +33,7 @@ export default async function WalletPage({ searchParams }: PageProps<'/wallet'>)
           </dd>
         </div>
         <div className="flex flex-col-reverse rounded-md bg-surface p-5 sm:p-6">
-          <dt className="mt-2 font-medium">Staked in open matches</dt>
+          <dt className="mt-2 font-medium">Staked in open matches and bets</dt>
           <dd className="font-display text-3xl leading-none font-bold tabular-nums">
             {formatMoney(wallet.staked)}
           </dd>

@@ -8,3 +8,4 @@ export * from './records.js';
 export * from './realtime.js';
 export * from './wallet.js';
 export * from './payments.js';
+export * from './esports.js';

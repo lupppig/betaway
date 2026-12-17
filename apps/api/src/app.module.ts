@@ -6,6 +6,7 @@ import { OriginGuard } from './http/origin.guard.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
+import { EsportsModule } from './modules/esports/esports.module.js';
 import { HostControlsModule } from './modules/host-controls/host-controls.module.js';
 import { MatchesModule } from './modules/matches/matches.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
@@ -24,6 +25,7 @@ import { WalletModule } from './modules/wallet/wallet.module.js';
     ChatModule,
     MatchesModule,
     HostControlsModule,
+    EsportsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],
 })

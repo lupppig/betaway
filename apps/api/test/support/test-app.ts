@@ -3,6 +3,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
+import { EsportsFeed } from '../../src/modules/esports/application/esports-feed.js';
+import type { FeedEvent } from '../../src/modules/esports/domain/event.js';
 import { DatabaseService } from '../../src/infrastructure/database/database.service.js';
 import { Mailer, type Mail } from '../../src/infrastructure/mail/mailer.js';
 import { RedisService } from '../../src/infrastructure/redis/redis.service.js';
@@ -16,12 +18,25 @@ class FakeMailer extends Mailer {
   }
 }
 
-/** The whole application on real PostgreSQL, Redis and LiveKit. Only email delivery is faked. */
+/** Reports only the events that a test gives it, and only when the test polls. */
+export class FakeFeed extends EsportsFeed {
+  readonly simulated = true;
+  events: FeedEvent[] = [];
+
+  read(): Promise<FeedEvent[]> {
+    return Promise.resolve(this.events);
+  }
+}
+
+/** The whole application on real PostgreSQL, Redis and LiveKit. Only email and the feed are faked. */
 export async function startTestApp() {
   const mailer = new FakeMailer();
+  const feed = new FakeFeed();
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Mailer)
     .useValue(mailer)
+    .overrideProvider(EsportsFeed)
+    .useValue(feed)
     .compile();
   const app = module.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
@@ -35,6 +50,7 @@ export async function startTestApp() {
   return {
     database,
     mailer,
+    feed,
     redis,
     get: app.get.bind(app),
     http: () => request(app.getHttpServer()),
@@ -42,6 +58,11 @@ export async function startTestApp() {
     close: () => app.close(),
     async reset() {
       mailer.sent.length = 0;
+      feed.events = [];
+      await database.betFill.deleteMany();
+      await database.betOrder.deleteMany();
+      await database.market.deleteMany();
+      await database.esportsEvent.deleteMany();
       await database.room.deleteMany();
       await database.user.deleteMany();
       await database.payment.deleteMany();
