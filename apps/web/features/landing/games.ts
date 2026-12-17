@@ -1,5 +1,5 @@
 export const GAMES = [
-  { name: 'Rock-paper-scissors', played: 'Play now, no stake' },
+  { name: 'Rock-paper-scissors', played: 'Play now with test money' },
   { name: 'Chess', played: 'Hosted on Betaway' },
   { name: 'Ludo', played: 'Hosted on Betaway' },
   { name: 'Checkers', played: 'Hosted on Betaway' },

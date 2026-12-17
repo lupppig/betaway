@@ -27,6 +27,7 @@ import type { Account } from '../../accounts/domain/account.js';
 import { CurrentAccount, SessionGuard } from '../../accounts/presentation/session.guard.js';
 import { RoomError } from '../../rooms/domain/room-error.js';
 import { RoomErrorFilter } from '../../rooms/presentation/room-error.filter.js';
+import { WalletErrorFilter } from '../../wallet/presentation/wallet-error.filter.js';
 import { toMatchViewResponse } from '../application/match.response.js';
 import { MatchesService } from '../application/matches.service.js';
 import { MatchError } from '../domain/match-error.js';
@@ -40,7 +41,7 @@ const ACT_PER_USER: RateLimit = { name: 'match-action-user', attempts: 120, wind
 
 @Controller()
 @UseGuards(SessionGuard)
-@UseFilters(MatchErrorFilter, RoomErrorFilter)
+@UseFilters(MatchErrorFilter, RoomErrorFilter, WalletErrorFilter)
 export class MatchesController {
   constructor(
     @Inject(MatchesService) private readonly matches: MatchesService,

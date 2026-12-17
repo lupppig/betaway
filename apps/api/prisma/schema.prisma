@@ -136,6 +136,10 @@ model Match {
   openedById String      @db.Uuid
   status     MatchStatus @default(INVITING)
   rounds     Int
+  /// What each player pays into the pot, in kobo of test money. 0 for a match without a stake.
+  stake      BigInt      @default(0)
+  /// Each place's percentage of the pot, first place first.
+  prizeSplit Int[]       @default([100])
   winnerId   String?     @db.Uuid
   /// Grows with every change. Orders events, and lets clients ignore late updates.
   version    Int         @default(1)
@@ -210,4 +214,75 @@ model Message {
   @@unique([authorId, clientId])
   /// A room's messages in order. IDs begin with their creation time.
   @@index([roomId, id])
+}
+
+enum Currency {
+  /// Free test money. It has no value and cannot be withdrawn. Real currencies must be added
+  /// as their own values, so that the two can never mix.
+  TEST_NGN
+}
+
+enum LedgerAccountKind {
+  /// What a user can spend. The owner is the user.
+  PLAYER
+  /// The stakes held for one match. The owner is the match.
+  POT
+  /// Where test money comes from. There is one, and it is the only one that can be negative.
+  ISSUER
+}
+
+/// Reason: money always sits somewhere, and each place needs its own balance to lock and
+/// check. `ownerId` is not a foreign key, because financial records outlive users and matches.
+model LedgerAccount {
+  id       String            @id @default(uuid(7)) @db.Uuid
+  kind     LedgerAccountKind
+  ownerId  String            @db.Uuid
+  currency Currency
+  /// The sum of the account's entries, kept in the same transaction so that spending can be
+  /// checked under a lock. The entries are the record. This is never changed without one.
+  balance  BigInt            @default(0)
+
+  entries LedgerEntry[]
+
+  @@unique([kind, ownerId, currency])
+}
+
+enum LedgerTransactionKind {
+  GRANT
+  STAKE
+  RETURN
+  PRIZE
+}
+
+/// Reason: one event moves money between several accounts, and all of its entries must stand
+/// or fall together. Rows are only ever added.
+model LedgerTransaction {
+  id        String                @id @default(uuid(7)) @db.Uuid
+  kind      LedgerTransactionKind
+  /// Names the event that caused it, so that the same event can never move money twice.
+  key       String                @unique
+  /// The match it belongs to, if any.
+  matchId   String?               @db.Uuid
+  createdAt DateTime              @default(now()) @db.Timestamptz(3)
+
+  entries LedgerEntry[]
+
+  @@index([matchId])
+}
+
+/// Reason: one side of a movement. A transaction's entries always add up to zero, which the
+/// database checks. Rows are only ever added.
+model LedgerEntry {
+  id            String @id @default(uuid(7)) @db.Uuid
+  transactionId String @db.Uuid
+  accountId     String @db.Uuid
+  /// In kobo. Negative when money leaves the account.
+  amount        BigInt
+
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  account     LedgerAccount     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([transactionId, accountId])
+  /// An account's statement, in order.
+  @@index([accountId, id])
 }

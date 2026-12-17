@@ -27,6 +27,10 @@ export interface Match {
   openedBy: string;
   status: MatchStatus;
   totalRounds: number;
+  /** What each player pays into the pot, in minor units. 0 when nothing is staked. */
+  stake: bigint;
+  /** Each place's percentage of the pot, first place first. */
+  prizeSplit: number[];
   version: number;
   dueAt: Date | null;
   winnerId: string | null;
@@ -73,7 +77,9 @@ export function start(match: Match, userId: string, now: Date): MatchChange {
   const playerIds = match.players
     .filter(({ status }) => status === 'ACCEPTED')
     .map((player) => player.userId);
-  if (playerIds.length < MIN_PLAYERS) throw new MatchError('NOT_ENOUGH_PLAYERS');
+  // Every prize needs someone to win it.
+  const needed = match.stake > 0n ? Math.max(MIN_PLAYERS, match.prizeSplit.length) : MIN_PLAYERS;
+  if (playerIds.length < needed) throw new MatchError('NOT_ENOUGH_PLAYERS');
   return play(match, { type: 'STARTED', playerIds, totalRounds: match.totalRounds }, now);
 }
 

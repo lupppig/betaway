@@ -2,7 +2,7 @@
 
 A peer-to-peer (P2P) betting platform. People challenge each other, stake on the result, and compete in live rooms.
 
-The project is at an early stage. People can create an account, confirm their email, sign in and recover a password. The chip toss on the landing page works, and the live events are sample data. They can also open a room, invite up to seven people with a link, and talk on video. Rooms have a text chat. Rock-paper-scissors for 2 to 8 players works in a room, without stakes, and players can see their wins, losses and past matches. No other game has been built yet. Wallets, stakes and settlement have not been built yet either.
+The project is at an early stage. People can create an account, confirm their email, sign in and recover a password. The chip toss on the landing page works, and the live events are sample data. They can also open a room, invite up to seven people with a link, and talk on video. Rooms have a text chat. Rock-paper-scissors for 2 to 8 players works in a room, and players can see their wins, losses and past matches. Players can stake test money on a match and choose how the pot is split between the places. Test money has no value and cannot be deposited or withdrawn. Real-money payments have not been built yet, and neither has any other game.
 
 ## Run it locally
 

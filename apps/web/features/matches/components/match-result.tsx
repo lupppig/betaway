@@ -2,6 +2,7 @@ import type { MatchResponse } from '@betaway/contracts';
 import { nameOf } from '@/lib/names';
 import { RoundResult } from './round-result';
 import { Scoreboard } from './scoreboard';
+import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
 
 /** A match that is over. */
 export function MatchResult({ match, accountId }: { match: MatchResponse; accountId: string }) {
@@ -11,6 +12,7 @@ export function MatchResult({ match, accountId }: { match: MatchResponse; accoun
         {match.play
           ? 'The match was cancelled because nobody chose for two rounds in a row.'
           : 'The match was cancelled before it started.'}
+        {match.stake > 0 && ' Every stake was returned.'}
       </p>
     );
   }
@@ -26,6 +28,7 @@ export function MatchResult({ match, accountId }: { match: MatchResponse; accoun
         </h2>
       </div>
       <Scoreboard match={match} accountId={accountId} />
+      {match.stake > 0 && <TestMoneyNotice />}
       {match.play?.lastRound && <RoundResult result={match.play.lastRound} match={match} />}
     </div>
   );

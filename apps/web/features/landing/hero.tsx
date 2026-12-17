@@ -31,7 +31,9 @@ export function Hero() {
             <ButtonLink href="/register" className="mt-9">
               Create account
             </ButtonLink>
-            <p className="mt-4 text-muted">You can register now. Betting opens at launch.</p>
+            <p className="mt-4 text-muted">
+              You can register and play with test money now. Real-money betting opens at launch.
+            </p>
           </div>
         </div>
       </div>

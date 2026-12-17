@@ -27,6 +27,8 @@ export const errorCodeSchema = z.enum([
   'OPENER_ONLY',
   'PLAYER_IN_MATCH',
   'MATCH_IN_PROGRESS',
+  'INSUFFICIENT_FUNDS',
+  'TOP_UP_NOT_NEEDED',
   'NOT_YOUR_MESSAGE',
 ]);
 

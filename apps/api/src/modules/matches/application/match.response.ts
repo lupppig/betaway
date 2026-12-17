@@ -1,4 +1,5 @@
 import type { MatchResponse, MatchViewResponse } from '@betaway/contracts';
+import { potOf, prizesOf } from '../domain/prizes.js';
 import type { MatchView } from './matches.service.js';
 
 /**
@@ -7,12 +8,16 @@ import type { MatchView } from './matches.service.js';
  */
 export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
   const { play } = match;
+  const prizes = match.status === 'FINISHED' ? prizesOf(match) : null;
   return {
     id: match.id,
     roomId: match.roomId,
     version: match.version,
     status: match.status,
     totalRounds: match.totalRounds,
+    stake: Number(match.stake),
+    prizeSplit: match.prizeSplit,
+    pot: Number(potOf(match)),
     openedBy: match.openedBy,
     winnerId: match.winnerId,
     remainingMs: match.dueAt && Math.max(0, match.dueAt.getTime() - Date.now()),
@@ -20,7 +25,8 @@ export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
       const profile = profiles.get(userId);
       if (!profile) return [];
       const { id, username, displayName } = profile;
-      return [{ id, username, displayName, status, score }];
+      const prize = prizes && Number(prizes.get(userId) ?? 0n);
+      return [{ id, username, displayName, status, score, prize }];
     }),
     play: play && {
       turn: play.turn,
