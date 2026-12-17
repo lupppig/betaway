@@ -4,31 +4,45 @@
 /* Design tokens. Components use these names, never raw colours. */
 @theme {
   --color-*: initial;
-  --color-ground: #141512;
-  --color-surface: #1f211c;
-  --color-surface-raised: #2a2d26;
-  --color-line: #3a3d35;
-  --color-control: #7b7f71;
-  --color-ink: #f4f1e8;
-  --color-muted: #abada0;
-  --color-lime: #c8f13a;
-  --color-lime-bright: #d8fa62;
-  --color-amber: #ffb02e;
-  --color-danger: #ff9183;
-  --color-positive: #86d694;
-  /* Board squares, dark enough for light pieces and light enough for dark ones. */
-  --color-board-light: #8d917f;
-  --color-board-dark: #5d6252;
-  --color-seat-blue: #7cc7ff;
+  --color-ground: #0d1014;
+  --color-surface: #151a21;
+  --color-surface-raised: #202732;
+  --color-line: #29313d;
+  --color-control: #66758a;
+  --color-ink: #f2f5f9;
+  --color-muted: #9ba8b9;
+  /* Actions and selected options only. */
+  --color-brand: #ffd21f;
+  --color-brand-bright: #ffe066;
+  /* The two sides of every market. */
+  --color-home: #63adff;
+  --color-away: #ff85a5;
+  --color-live: #ff6257;
+  --color-amber: #ffad5c;
+  --color-danger: #ff8f85;
+  --color-positive: #43d98a;
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  /* Boards and pieces look like the real things. */
+  --color-board-light: #ecd3a8;
+  --color-board-dark: #ad7a4c;
+  --color-board-edge: #5b3a22;
+  --color-board-mark: #35703a;
+  --color-ivory: #fbf6ea;
+  --color-ebony: #24201e;
+  --color-pip-red: #c5281c;
+  --color-seat-red: #dc3a30;
+  --color-seat-green: #1f9a4c;
+  --color-seat-yellow: #f2b90c;
+  --color-seat-blue: #2672d9;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-archivo), system-ui, sans-serif;
 }
 
 @layer base {
   :root {
     color-scheme: dark;
-    accent-color: var(--color-lime);
+    accent-color: var(--color-brand);
   }
 
   body {
@@ -40,17 +54,16 @@
 
   h1,
   h2 {
-    font-family: var(--font-display);
     text-wrap: balance;
   }
 
   ::selection {
-    background: var(--color-lime);
+    background: var(--color-brand);
     color: var(--color-ground);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-lime);
+    outline: 2px solid var(--color-brand);
     outline-offset: 3px;
   }
 
@@ -61,10 +74,52 @@
 }
 
 @layer components {
-  /* A betting slip torn from a pad: scalloped along the bottom edge. */
-  .slip {
-    mask:
-      linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
-      radial-gradient(circle at 50% 0, #000 9px, transparent 9.5px) bottom / 20px 10px repeat-x;
+  /* Scores, odds and headings: narrower letters, as on a scoreboard. */
+  h1,
+  h2,
+  .font-display {
+    font-stretch: 86%;
   }
+
+  /* The whole board fits on the screen, with both players beside it. */
+  .board-frame {
+    width: 100%;
+    max-width: max(20rem, calc(100dvh - 25rem));
+    margin-inline: auto;
+  }
+
+  /* A contest: one side's colour against the other's, divided by a diagonal. */
+  .versus {
+    background: linear-gradient(
+      105deg,
+      color-mix(in oklab, var(--color-home) 20%, var(--color-surface)) 50%,
+      color-mix(in oklab, var(--color-away) 18%, var(--color-surface)) 50%
+    );
+  }
+}
+
+/* A die is a cube with six faces. `--die` is its size, and `--turn` brings a face to the front. */
+.die {
+  width: var(--die);
+  height: var(--die);
+  perspective: calc(var(--die) * 5);
+}
+.die-cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-14deg) rotateY(16deg) var(--turn);
+}
+.die-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 14%;
+  background: radial-gradient(
+    circle at 32% 26%,
+    white,
+    var(--color-ivory) 55%,
+    color-mix(in oklab, var(--color-ivory) 82%, var(--color-ebony))
+  );
+  backface-visibility: hidden;
 }

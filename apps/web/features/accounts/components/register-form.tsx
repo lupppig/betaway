@@ -27,7 +27,7 @@ export function RegisterForm({ verifyEmail }: { verifyEmail: boolean }) {
         return;
       }
       await signIn({ email: values.email, password: values.password });
-      router.replace('/home');
+      router.replace('/');
       router.refresh();
     },
   });

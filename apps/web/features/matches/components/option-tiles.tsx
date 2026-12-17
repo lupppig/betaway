@@ -23,12 +23,12 @@ export function OptionTiles<Value extends string | number>({
 }: OptionTilesProps<Value>) {
   return (
     <fieldset aria-describedby={describedBy}>
-      <legend className="font-medium">{legend}</legend>
+      <legend className="text-sm font-bold">{legend}</legend>
       <div className={`mt-2 grid gap-2 ${columns === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {options.map((option) => (
           <label
             key={option.value}
-            className={`grid min-h-12 cursor-pointer place-items-center rounded-md border border-control px-3 py-2 text-center has-checked:border-lime has-checked:bg-lime has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-lime ${columns === 2 ? 'font-semibold' : 'font-display text-xl font-bold'}`}
+            className={`grid min-h-11 cursor-pointer place-items-center rounded-md bg-surface-raised px-3 py-2 text-center hover:bg-line has-checked:bg-brand has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand ${columns === 2 ? 'text-sm font-bold' : 'font-display text-lg font-bold'}`}
           >
             <input
               type="radio"

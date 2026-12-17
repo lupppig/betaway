@@ -28,7 +28,7 @@ test('players stake test money, and a custom split pays first and second', async
   await expect(balance(ada)).toContainText('₦10,000');
 
   // Percentages that leave money without an owner cannot be offered.
-  await panel(ada).getByLabel('Stake each, in naira').fill('1000');
+  await panel(ada).getByLabel('Stake each').fill('1000');
   await panel(ada).getByText('Top two').click();
   await panel(ada).getByText('Custom').click();
   await panel(ada).getByLabel('1st place').fill('40');
@@ -37,8 +37,8 @@ test('players stake test money, and a custom split pays first and second', async
   await panel(ada).getByLabel('1st place').fill('80');
   await panel(ada).getByLabel('2nd place').fill('20');
   // Clearing the stake and typing it again keeps the split, and still shows it.
-  await panel(ada).getByLabel('Stake each, in naira').fill('');
-  await panel(ada).getByLabel('Stake each, in naira').fill('1000');
+  await panel(ada).getByLabel('Stake each').fill('');
+  await panel(ada).getByLabel('Stake each').fill('1000');
   await expect(panel(ada).getByLabel('1st place')).toHaveValue('80');
   await panel(ada).getByRole('button', { name: 'Challenge 2 players for ₦1,000' }).click();
   await expect(balance(ada)).toContainText('₦9,000');
@@ -52,7 +52,8 @@ test('players stake test money, and a custom split pays first and second', async
     await expect(balance(page)).toContainText('₦9,000');
   }
   await panel(ada).getByRole('button', { name: 'Start with 3 players' }).click();
-  await expect(panel(tunde)).toContainText('Pot ₦3,000, shared 80/20');
+  await expect(panel(tunde)).toContainText('₦3,000 in escrow');
+  await expect(panel(tunde)).toContainText('Shared 80/20');
 
   // Ada and Tunde both beat Chidi in the last round, so Tunde takes second.
   for (const [round, adas, tundes, chidis] of [
@@ -92,7 +93,7 @@ test('players stake test money, and a custom split pays first and second', async
     data: { totalRounds: 3, stake: 50_000, playerIds: await memberIds(tunde) },
   });
   const { match } = (await opened.json()) as { match: { id: string } };
-  await ada.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Record' }).click();
+  await ada.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Games' }).click();
   await expect(balance(ada)).toContainText('₦10,900');
   await ada.request.delete(`/api/matches/${match.id}`);
   await balance(ada).click();

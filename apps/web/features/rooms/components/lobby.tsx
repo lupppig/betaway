@@ -36,22 +36,23 @@ export function Lobby({
   onJoin,
 }: LobbyProps) {
   return (
-    <main className="mx-auto grid max-w-6xl *:min-w-0 gap-x-16 gap-y-12 px-6 py-10 sm:px-12 lg:grid-cols-[1.2fr_1fr] lg:py-14">
-      <div>
-        <h1 className="text-4xl font-bold tracking-tight break-words sm:text-6xl">{room.name}</h1>
-        <div className="mt-5">
+    <main className="grid max-w-6xl *:min-w-0 gap-6 px-4 py-5 sm:px-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <h1 className="text-2xl font-extrabold tracking-tight break-words">{room.name}</h1>
           <Seats taken={room.members.length} />
         </div>
-        <div className="mt-8">{match}</div>
-        <div className="mt-8">{members}</div>
+        {match}
         {pastMatches}
       </div>
-      <div className="space-y-12">
-        <section aria-labelledby="call-heading" className="rounded-md bg-surface p-6 sm:p-8">
-          <h2 id="call-heading" className="text-2xl font-semibold">
+      <div className="space-y-5">
+        {chat}
+        {members}
+        <section aria-labelledby="call-heading" className="rounded-lg bg-surface p-5">
+          <h2 id="call-heading" className="text-lg font-bold">
             Audio and video call
           </h2>
-          <fieldset className="mt-5 space-y-1">
+          <fieldset className="mt-3 space-y-1">
             <legend className="sr-only">Join with</legend>
             <DeviceCheckbox
               label="Microphone on"
@@ -64,14 +65,13 @@ export function Lobby({
               onChange={(camera) => onDevicesChange({ ...devices, camera })}
             />
           </fieldset>
-          <div className="mt-5 space-y-4">
+          <div className="mt-3 space-y-4">
             {problem && <Notice tone="error">{problem}</Notice>}
             <Button className="w-full" pendingLabel={joining && 'Joining…'} onClick={onJoin}>
               Join call
             </Button>
           </div>
         </section>
-        {chat}
         {invite && <InviteLinkField roomId={room.id} invite={invite} />}
         <EndMembership roomId={room.id} isHost={invite !== null} />
       </div>

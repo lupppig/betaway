@@ -1,5 +1,6 @@
 'use client';
 
+import { XIcon } from '@phosphor-icons/react';
 import {
   MAX_STAKE,
   MIN_STAKE,
@@ -8,33 +9,37 @@ import {
   SHARE_PAYOUT,
   sharesFor,
   type BetResponse,
-  type EsportsEventResponse,
-  type MarketResponse,
-  type Outcome,
 } from '@betaway/contracts';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/button';
+import { ButtonLink } from '@/components/button-link';
 import { Notice } from '@/components/notice';
-import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
+import { StakeField } from '@/components/stake-field';
+import { TextLink } from '@/components/text-link';
 import { createId } from '@/lib/create-id';
 import { formatMoney } from '@/lib/money';
 import { useAction } from '@/lib/use-action';
 import { placeBet } from '../api';
-import { marketName, teamOf } from '../text';
+import type { Selection } from '../slip';
+import { marketName, opposite, teamOf } from '../text';
+import { useEvent } from '../use-event';
+import { TeamBadge } from './team-badge';
 
 interface BetSlipProps {
-  event: EsportsEventResponse;
-  market: MarketResponse;
-  outcome: Outcome;
+  selection: Selection;
+  signedIn: boolean;
   onClose: () => void;
-  onPlaced: (bets: BetResponse[]) => void;
+  onPlaced: (bet: BetResponse) => void;
 }
 
 /**
  * Takes the best odds on offer, or offers others odds of the player's choice. The odds to
  * take are fixed when the slip opens, so they never change under the player's finger.
  */
-export function BetSlip({ event, market, outcome, onClose, onPlaced }: BetSlipProps) {
+export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps) {
+  const { outcome, marketId } = selection;
+  const { event } = useEvent(selection.event, { signedIn });
+  const market = event.markets.find(({ id }) => id === marketId)!;
   const best = market.available[outcome][0];
   const [mode, setMode] = useState<'TAKE' | 'OFFER'>(best ? 'TAKE' : 'OFFER');
   const [seen, setSeen] = useState(best?.price ?? null);
@@ -64,7 +69,8 @@ export function BetSlip({ event, market, outcome, onClose, onPlaced }: BetSlipPr
       stake,
       keepOffer: !isTaking,
     });
-    onPlaced(bets);
+    // The newest bet is first.
+    onPlaced(bets[0]!);
   });
   /** A changed slip is another bet. */
   const change = (update: () => void) => {
@@ -74,38 +80,53 @@ export function BetSlip({ event, market, outcome, onClose, onPlaced }: BetSlipPr
 
   return (
     <form
-      aria-label="Bet slip"
-      className="slip mt-3 space-y-4 rounded-t-md bg-ink px-4 pt-4 pb-7 text-ground"
+      aria-label="Place a bet"
+      className="space-y-4 p-5"
       onSubmit={(submitted) => {
         submitted.preventDefault();
-        if (!place.pending && isOpen && validStake && !oddsMoved) place.run();
+        if (signedIn && !place.pending && isOpen && validStake && !oddsMoved) place.run();
       }}
     >
-      <div className="flex items-start justify-between gap-4">
-        <p className="min-w-0">
-          <span className="block font-display text-2xl leading-tight font-bold break-words">
-            {team}
-          </span>
-          {marketName(market.map)}
-        </p>
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">Bet slip</h2>
         <button
           type="button"
+          aria-label="Remove from slip"
           onClick={onClose}
-          className="min-h-11 cursor-pointer px-2 font-semibold underline underline-offset-4"
+          className="-mr-2 grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:text-ink"
         >
-          Close
+          <XIcon aria-hidden weight="bold" className="size-5" />
         </button>
       </div>
+      <div className="flex items-center gap-3">
+        <TeamBadge team={team} side={outcome} className="size-11 text-lg" />
+        <div className="min-w-0 flex-1">
+          <p className="text-lg leading-tight font-extrabold break-words">{team}</p>
+          <p className="text-sm text-muted">
+            {marketName(market.map)}, against {teamOf(event, opposite(outcome))}
+          </p>
+        </div>
+        <p
+          className={`font-display text-3xl font-extrabold tabular-nums ${outcome === 'HOME' ? 'text-home' : 'text-away'}`}
+        >
+          <span className="sr-only">Odds </span>
+          {oddsOf(price)}
+        </p>
+      </div>
       {seen !== null && (
-        <div role="radiogroup" aria-label="How to bet" className="grid grid-cols-2 gap-2">
+        <div
+          role="radiogroup"
+          aria-label="How to bet"
+          className="grid grid-cols-2 gap-1 rounded-md bg-ground p-1"
+        >
           {(['TAKE', 'OFFER'] as const).map((option) => (
             <label
               key={option}
-              className="grid min-h-11 cursor-pointer place-items-center rounded-md border border-ground/40 px-2 text-center font-semibold has-checked:border-ground has-checked:bg-ground has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ground"
+              className="grid min-h-10 cursor-pointer place-items-center rounded px-2 text-center text-sm font-bold text-muted has-checked:bg-surface-raised has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-brand"
             >
               <input
                 type="radio"
-                name={`mode-${market.id}`}
+                name="mode"
                 className="sr-only"
                 checked={mode === option}
                 onChange={() => change(() => setMode(option))}
@@ -117,12 +138,11 @@ export function BetSlip({ event, market, outcome, onClose, onPlaced }: BetSlipPr
       )}
       {!isTaking && (
         <div>
-          <label htmlFor={`odds-${market.id}`} className="flex items-baseline justify-between">
-            <span className="font-medium">Your odds</span>
-            <span className="font-display text-2xl font-bold tabular-nums">{oddsOf(price)}</span>
+          <label htmlFor="slip-odds" className="text-sm font-bold">
+            Your odds
           </label>
           <input
-            id={`odds-${market.id}`}
+            id="slip-odds"
             type="range"
             min={1}
             max={SHARE_PAYOUT - 1}
@@ -132,78 +152,92 @@ export function BetSlip({ event, market, outcome, onClose, onPlaced }: BetSlipPr
             onChange={(changed) =>
               change(() => setOfferPrice(SHARE_PAYOUT - Number(changed.target.value)))
             }
-            className="h-11 w-full cursor-pointer accent-ground"
+            className="h-11 w-full cursor-pointer"
           />
-          <p className="text-sm">
-            You say {team} has a {price}% chance. Whoever takes the other side gets odds of{' '}
-            {oddsOf(SHARE_PAYOUT - price)}.
+          <p className="text-sm text-muted">
+            A {price}% chance. Whoever takes the other side gets {oddsOf(SHARE_PAYOUT - price)}.
           </p>
         </div>
       )}
-      <div>
-        <label htmlFor={`bet-stake-${market.id}`} className="block font-medium">
-          Stake, in naira
-        </label>
-        <input
-          id={`bet-stake-${market.id}`}
-          type="number"
-          inputMode="numeric"
-          min={MIN_STAKE / MINOR_UNITS}
-          max={MAX_STAKE / MINOR_UNITS}
-          step={1}
-          value={stakeText}
-          onChange={(changed) => change(() => setStakeText(changed.target.value))}
-          className="mt-1 h-12 w-full rounded-md border border-ground/40 bg-transparent px-3.5 text-base tabular-nums caret-ground outline-ground"
-        />
-      </div>
+      <StakeField
+        label="Stake"
+        value={stakeText}
+        onChange={(value) => change(() => setStakeText(value))}
+        min={MIN_STAKE / MINOR_UNITS}
+        max={MAX_STAKE / MINOR_UNITS}
+      />
       {validStake ? (
         <>
-          <dl className="divide-y divide-dashed divide-ground/25 tabular-nums">
-            <Row label="Stake" value={formatMoney(cost)} />
-            <Row label={`Pays if ${team} wins`} value={formatMoney(shares * SHARE_PAYOUT)} />
+          <dl aria-label="Summary" className="space-y-1.5 text-sm tabular-nums">
+            <Row label="Stake, held in escrow" value={formatMoney(cost)} />
+            <Row label="Profit" value={formatMoney(shares * SHARE_PAYOUT - cost)} />
+            <div className="flex items-baseline justify-between gap-4 pt-1">
+              <dt className="font-bold">Pays if it wins</dt>
+              <dd className="font-display text-2xl font-extrabold text-positive">
+                {formatMoney(shares * SHARE_PAYOUT)}
+              </dd>
+            </div>
           </dl>
-          <p className="text-sm">{explain({ isTaking, shares, availableShares, price })}</p>
+          <p className="text-sm text-muted">
+            {explain({ isTaking, shares, availableShares, price })}
+          </p>
         </>
       ) : (
-        <p role="status" className="font-semibold">
+        <p role="status" className="font-semibold text-amber">
           Stake between {formatMoney(MIN_STAKE)} and {formatMoney(MAX_STAKE)}.
         </p>
       )}
       {place.error && <Notice tone="error">{place.error.message}</Notice>}
-      {!isOpen ? (
-        <p role="status" className="font-semibold">
-          The market is suspended. You can bet once it opens again.
+      {!signedIn ? (
+        <div className="space-y-3">
+          <ButtonLink
+            href={`/sign-in?${new URLSearchParams({ next: `/live/${event.id}` })}`}
+            className="w-full"
+          >
+            Sign in to bet
+          </ButtonLink>
+          <p className="text-center text-sm text-muted">
+            New here? <TextLink href="/register">Create an account</TextLink>
+          </p>
+        </div>
+      ) : !isOpen ? (
+        <p role="status" className="font-semibold text-amber">
+          {market.status === 'SUSPENDED'
+            ? 'This market is suspended. You can bet once it reopens.'
+            : 'This market is closed.'}
         </p>
       ) : oddsMoved ? (
         <div role="status" className="space-y-2">
-          <p className="font-semibold">
+          <p className="font-semibold text-amber">
             {best
               ? `The best odds are now ${oddsOf(best.price)}.`
               : 'Nobody offers these odds now.'}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            className="w-full"
             onClick={() =>
               change(() => {
                 setSeen(best?.price ?? null);
                 if (!best) setMode('OFFER');
               })
             }
-            className="press min-h-12 w-full cursor-pointer rounded-md bg-ground px-5 font-semibold text-ink"
           >
             {best ? `Use ${oddsOf(best.price)}` : 'Set your own odds'}
-          </button>
+          </Button>
         </div>
       ) : (
         validStake && (
-          <Button type="submit" className="w-full" pendingLabel={place.pending && 'Placing…'}>
+          <Button
+            type="submit"
+            className="min-h-13 w-full text-lg"
+            pendingLabel={place.pending && 'Placing…'}
+          >
             {isTaking ? 'Bet' : 'Offer'} {formatMoney(cost)} at {oddsOf(price)}
           </Button>
         )
       )}
-      <div className="[&_p]:text-ground/80">
-        <TestMoneyNotice />
-      </div>
+      {signedIn && <p className="text-center text-xs text-muted">This bet uses test money.</p>}
     </form>
   );
 }
@@ -217,21 +251,21 @@ interface Explanation {
 }
 
 function explain({ isTaking, shares, availableShares, price }: Explanation): string {
-  if (availableShares >= shares) return 'Others have offered enough to match all of it now.';
+  if (availableShares >= shares) return 'Other players have offered enough to match all of it now.';
   const now = formatMoney(availableShares * price);
   if (isTaking) return `Only ${now} is on offer at these odds. The rest is not staked.`;
   const rest =
-    'until someone takes it. You get it back if you cancel, the match starts or betting is suspended first.';
+    'stays in escrow until someone takes it. It is returned if you cancel, the match starts or betting is suspended first.';
   return availableShares > 0
-    ? `About ${now} is matched now. The rest is held ${rest}`
-    : `Your stake is held ${rest}`;
+    ? `About ${now} is matched now. The rest ${rest}`
+    : `Your stake ${rest}`;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="min-w-0 break-words">{label}</dt>
-      <dd className="shrink-0 font-semibold">{value}</dd>
+    <div className="flex justify-between gap-4">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-bold">{value}</dd>
     </div>
   );
 }

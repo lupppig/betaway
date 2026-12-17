@@ -30,10 +30,9 @@ test('a visitor can register, sign in, edit their profile and recover their pass
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/home');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(username);
-
-  await page.getByRole('navigation').getByRole('link', { name: 'Account' }).click();
+  await expect(page).toHaveURL('/');
+  // In the header on wide screens, and in the bottom bar on phones.
+  await page.getByRole('link', { name: /^(Your account|Account)$/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(username);
 
   await page.getByLabel('Display name').fill('Ada Lovelace');
@@ -42,7 +41,7 @@ test('a visitor can register, sign in, edit their profile and recover their pass
 
   // A signed-in user has no use for the sign-in page.
   await page.goto('/sign-in');
-  await expect(page).toHaveURL('/home');
+  await expect(page).toHaveURL('/');
   await page.goto('/account');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/sign-in');

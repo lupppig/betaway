@@ -27,7 +27,6 @@ import { LobbyService } from '../application/lobby.service.js';
 import { MatchError } from '../domain/match-error.js';
 import { MatchErrorFilter } from './match-error.filter.js';
 
-const matchId = new UuidPipe(() => new MatchError('MATCH_NOT_FOUND'));
 const JOIN_PER_USER: RateLimit = { name: 'lobby-user', attempts: 30, windowSeconds: 60 };
 
 /** Games against anyone. Reading the lobby needs no account, and staking does. */
@@ -59,7 +58,7 @@ export class LobbyController {
   @UseGuards(SessionGuard)
   async take(
     @CurrentAccount() { id: userId }: Account,
-    @Param('id', matchId) id: string,
+    @Param('id', new UuidPipe(() => new MatchError('MATCH_NOT_FOUND'))) id: string,
   ): Promise<JoinedGameResponse> {
     await this.limiter.consume(JOIN_PER_USER, userId);
     return this.lobby.take(id, userId);

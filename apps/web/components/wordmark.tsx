@@ -5,9 +5,9 @@ export function Wordmark() {
   return (
     <Link
       href="/"
-      className="group flex items-center gap-2.5 rounded-sm font-display text-xl font-bold tracking-tight"
+      className="flex shrink-0 items-center gap-2 rounded-sm font-display text-xl font-extrabold tracking-tight"
     >
-      <LogoMark className="size-8 transition-transform duration-500 ease-out group-hover:rotate-180 motion-reduce:transition-none" />
+      <LogoMark className="size-7" />
       Betaway
     </Link>
   );

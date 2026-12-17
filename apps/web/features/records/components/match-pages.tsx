@@ -17,7 +17,7 @@ interface MatchPagesProps {
 export function MatchPages({ page, isFirst, accountId, path, empty }: MatchPagesProps) {
   if (page.matches.length === 0) {
     return (
-      <p className="border-y border-line py-8 text-muted">
+      <p className="rounded-lg bg-surface px-4 py-6 text-muted">
         {isFirst ? empty : 'There are no older matches.'}
       </p>
     );

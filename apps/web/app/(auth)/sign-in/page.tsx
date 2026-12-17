@@ -6,7 +6,7 @@ import { safePath } from '@/lib/safe-path';
 export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
-  const destination = safePath((await searchParams).next) ?? '/home';
+  const destination = safePath((await searchParams).next) ?? '/';
   await redirectIfSignedIn(destination);
   return <SignInForm destination={destination} />;
 }

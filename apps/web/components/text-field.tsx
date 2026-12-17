@@ -29,7 +29,7 @@ export function TextField({ label, hint, error, action, ...props }: TextFieldPro
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className={`h-12 w-full rounded-md border border-control bg-surface px-3.5 text-base text-ink caret-lime transition-colors duration-150 hover:border-ink aria-invalid:border-danger ${action ? 'pr-20' : ''}`}
+          className={`h-11 w-full rounded-md border border-control bg-ground px-3.5 text-base text-ink caret-brand transition-colors duration-150 hover:border-ink aria-invalid:border-danger ${action ? 'pr-20' : ''}`}
           {...props}
         />
         {action && <div className="absolute inset-y-0 right-1.5 flex items-center">{action}</div>}

@@ -43,7 +43,7 @@ export function MatchResult({ match, accountId }: { match: MatchResponse; accoun
     <div className="space-y-5">
       <div role="status" className="space-y-3">
         <h2
-          className={`reveal rounded-md px-5 py-8 text-5xl leading-none font-bold tracking-tight break-words text-ground ${youWon ? 'bg-lime' : match.drawn ? 'bg-ink' : 'bg-amber'}`}
+          className={`reveal rounded-md px-5 py-6 text-4xl leading-none font-extrabold tracking-tight break-words ${youWon ? 'bg-positive text-ground' : 'bg-surface-raised'}`}
         >
           {title}
         </h2>

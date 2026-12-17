@@ -15,7 +15,7 @@ import { SEATS } from '../ludo-layout';
 import { Countdown } from './countdown';
 import { Die } from './dice-pair';
 import { LudoBoard } from './ludo-board';
-import { Pot } from './pot';
+import { Escrow } from './escrow';
 import { ResignButton } from './resign-button';
 
 interface PlayLudoProps {
@@ -49,7 +49,7 @@ export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">
+        <h2 className="text-2xl font-extrabold tracking-tight">
           {yourTurn ? 'Your turn' : `${playerName(play.activeId)} to play`}
         </h2>
         <p role="status" className="mt-1 text-muted">
@@ -69,22 +69,18 @@ export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
         onMove={yourTurn && !move.pending ? move.run : undefined}
       />
       <div
-        className={`flex min-h-20 items-center gap-4 rounded-md px-4 py-3 [--symbol-detail:var(--color-ground)] ${yourTurn ? 'bg-surface-raised' : ''}`}
+        className={`flex min-h-20 items-center gap-6 rounded-md px-5 py-4 ${yourTurn ? 'bg-surface-raised' : ''}`}
       >
         {play.last?.die && (
           // The key makes the die tumble again for each roll, even with the same result.
-          <Die
-            key={`${play.turn} ${play.last.die}`}
-            value={play.last.die}
-            className={`size-14 shrink-0 ${seatClass(play, play.last.playerId)}`}
-          />
+          <Die key={`${play.turn} ${play.last.die}`} value={play.last.die} size="3.25rem" />
         )}
         {canRoll ? (
           <button
             type="button"
             aria-disabled={roll.pending}
             onClick={() => !roll.pending && roll.run()}
-            className="press min-h-14 flex-1 cursor-pointer rounded-md bg-lime px-5 text-lg font-semibold text-ground hover:bg-lime-bright aria-disabled:cursor-progress"
+            className="press min-h-14 flex-1 cursor-pointer rounded-md bg-brand px-5 text-lg font-semibold text-ground hover:bg-brand-bright aria-disabled:cursor-progress"
           >
             {roll.pending ? 'Rolling…' : 'Roll'}
           </button>
@@ -99,7 +95,7 @@ export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
       {error && <Notice tone="error">{error.message}</Notice>}
       <LudoPlayers play={play} playerName={playerName} />
       {you && !you.out && <ResignButton pending={giveUp.pending} onResign={() => giveUp.run()} />}
-      <Pot match={match} />
+      <Escrow match={match} />
     </div>
   );
 }
@@ -132,11 +128,6 @@ function LudoPlayers({ play, playerName }: LudoPlayersProps) {
     </ul>
   );
 }
-
-const seatClass = (play: LudoPlayResponse, playerId: string) => {
-  const player = play.players.find((other) => other.playerId === playerId);
-  return player ? SEATS[player.seat]!.className : '';
-};
 
 /** What happened last, in a sentence. */
 function lastTurn(

@@ -10,13 +10,17 @@ export default async function RoomsPage() {
   await requireAccount();
   const rooms = await getRooms();
   return (
-    <main className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-6 py-10 sm:px-12 lg:grid-cols-[1.4fr_1fr] lg:py-14">
+    <main className="grid max-w-6xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[1.4fr_1fr]">
       <div>
-        <h1 className="mb-8 text-4xl font-bold tracking-tight sm:text-5xl">Rooms</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Rooms</h1>
+        <p className="mt-1 mb-4 text-muted">
+          Every game has a room with chat and calls. Open your own to choose who plays and how the
+          prize is split.
+        </p>
         <RoomList rooms={rooms} />
       </div>
-      <section className="self-start rounded-md bg-surface p-6 sm:p-8">
-        <h2 className="mb-5 text-2xl font-semibold">Open a room</h2>
+      <section className="self-start rounded-lg bg-surface p-5">
+        <h2 className="mb-4 text-lg font-bold">Open a room</h2>
         <CreateRoomForm />
       </section>
     </main>

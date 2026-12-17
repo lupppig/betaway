@@ -75,12 +75,12 @@ export function Call({ roomName, access, devices, side, onEnd }: CallProps) {
         if (kind) setFailures((current) => ({ ...current, [kind]: failure }));
       }}
     >
-      <main className="flex min-h-[calc(100dvh-9.25rem)] flex-col sm:min-h-[calc(100dvh-4.25rem)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 py-4 sm:px-12">
-          <h1 className="text-2xl font-semibold break-words">{roomName}</h1>
+      <main className="flex min-h-[calc(100dvh-10.5rem)] flex-col sm:min-h-[calc(100dvh-5.5rem)]">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-4 sm:px-6">
+          <h1 className="text-2xl font-extrabold tracking-tight break-words">{roomName}</h1>
           <CallStatus />
         </div>
-        <div className="grid flex-1 *:min-w-0 gap-3 px-3 sm:px-12 lg:grid-cols-[1fr_26rem]">
+        <div className="grid flex-1 *:min-w-0 gap-3 px-3 sm:px-6 lg:grid-cols-[1fr_26rem]">
           <div className="lg:order-last lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto">
             {side}
           </div>
@@ -91,7 +91,7 @@ export function Call({ roomName, access, devices, side, onEnd }: CallProps) {
       <RoomAudioRenderer />
       <StartAudio
         label="Turn on sound"
-        className="fixed inset-x-6 top-24 z-20 mx-auto min-h-12 max-w-xs cursor-pointer rounded-md bg-lime px-5 font-semibold text-ground"
+        className="fixed inset-x-6 top-24 z-20 mx-auto min-h-12 max-w-xs cursor-pointer rounded-md bg-brand px-5 font-semibold text-ground"
       />
     </LiveKitRoom>
   );

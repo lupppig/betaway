@@ -7,13 +7,15 @@ import {
   type EsportsEventResponse,
   type EsportsEventsResponse,
 } from '@betaway/contracts';
+import { cache } from 'react';
 import { fetchApi } from '@/lib/api-server';
 
-export async function getEvents(): Promise<EsportsEventsResponse> {
+/** Asks the API once per page render, because the navigation counts them too. */
+export const getEvents = cache(async (): Promise<EsportsEventsResponse> => {
   const response = await fetchApi('/esports/events');
   if (!response.ok) throw new Error(`Loading events failed with ${response.status}`);
   return esportsEventsSchema.parse(await response.json());
-}
+});
 
 export async function getEvent(id: string): Promise<EsportsEventResponse | null> {
   const response = await fetchApi(`/esports/events/${encodeURIComponent(id)}`);

@@ -18,3 +18,5 @@ export const teamOf = (
 /** Maps won so far. */
 export const mapsWon = ({ maps }: EsportsEventResponse, side: Outcome): number =>
   maps.filter(({ winner }) => winner === side).length;
+
+export const opposite = (outcome: Outcome): Outcome => (outcome === 'HOME' ? 'AWAY' : 'HOME');

@@ -1,6 +1,7 @@
 'use client';
 
 import type { MatchResponse, MatchViewResponse } from '@betaway/contracts';
+import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { formatMoney } from '@/lib/money';
@@ -8,6 +9,8 @@ import { nameOf } from '@/lib/names';
 import { useAction } from '@/lib/use-action';
 import { cancelMatch, respondToMatch, startMatch } from '../api';
 import { GAME_TEXT, lengthText } from '../games';
+import { useTimeLeft } from '../use-time-left';
+import { Escrow } from './escrow';
 import { Terms } from './terms';
 
 const STATUS_NAMES = { INVITED: 'No answer yet', ACCEPTED: 'Accepted', DECLINED: 'Declined' };
@@ -19,7 +22,83 @@ interface InvitationProps {
 }
 
 /** A match that is waiting for its players. */
-export function Invitation({ match, accountId, onChange }: InvitationProps) {
+export function Invitation(props: InvitationProps) {
+  return props.match.seats === null ? (
+    <PrivateInvitation {...props} />
+  ) : (
+    <PublicChallenge {...props} seats={props.match.seats} />
+  );
+}
+
+/** A challenge that anyone can take. It starts by itself once every seat is taken. */
+function PublicChallenge({
+  match,
+  seats,
+  accountId,
+  onChange,
+}: InvitationProps & { seats: number }) {
+  const isOpener = match.openedBy === accountId;
+  const you = match.players.find(({ id }) => id === accountId);
+  const isIn = you?.status === 'ACCEPTED';
+  const leave = useAction(async () =>
+    onChange(
+      isOpener ? await cancelMatch(match.id) : await respondToMatch(match.id, { accept: false }),
+    ),
+  );
+  const left = Math.ceil(useTimeLeft(match.remainingMs ?? 0) / 1_000);
+  const taken = match.players.filter(({ status }) => status === 'ACCEPTED');
+  const missing = seats - taken.length;
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight">
+          Waiting for {missing === 1 ? 'an opponent' : `${missing} opponents`}
+        </h2>
+        <p role="status" className="mt-1 text-muted">
+          Your challenge is in the public lobby. The game starts as soon as{' '}
+          {seats === 2 ? 'someone takes it' : 'every seat is taken'}.
+        </p>
+      </div>
+      <p role="timer" className="font-display text-5xl leading-none font-extrabold tabular-nums">
+        {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+        <span className="mt-2 block text-sm font-normal text-muted">
+          until it closes and every stake is returned
+        </span>
+      </p>
+      <ul aria-label="Seats" className="grid grid-cols-2 gap-2">
+        {Array.from({ length: seats }, (_, seat) => {
+          const player = taken[seat];
+          return (
+            <li
+              key={seat}
+              className={`flex min-h-14 min-w-0 items-center gap-3 rounded-md px-3 ${player ? 'bg-surface-raised' : 'border border-dashed border-control text-muted'}`}
+            >
+              {player && <Avatar name={nameOf(player)} />}
+              <span className="truncate font-bold">
+                {player ? (player.id === accountId ? 'You' : nameOf(player)) : 'Open seat'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <Escrow match={match} />
+      <p className="text-sm text-muted">{GAME_TEXT[match.game].rules}</p>
+      {leave.error && <Notice tone="error">{leave.error.message}</Notice>}
+      {isIn && (
+        <Button
+          variant="secondary"
+          pendingLabel={leave.pending && 'Returning your stake…'}
+          onClick={leave.run}
+        >
+          {isOpener ? 'Cancel challenge' : 'Leave'} and get {formatMoney(match.stake)} back
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** A match between members of the room, which its opener starts. */
+function PrivateInvitation({ match, accountId, onChange }: InvitationProps) {
   const start = useAction(async () => onChange(await startMatch(match.id)));
   const cancel = useAction(async () => onChange(await cancelMatch(match.id)));
   const respond = useAction(async (accept: boolean) =>
@@ -37,7 +116,7 @@ export function Invitation({ match, accountId, onChange }: InvitationProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">{GAME_TEXT[match.game].name}</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight">{GAME_TEXT[match.game].name}</h2>
         <p className="mt-1 text-muted">
           {isOpener ? 'You' : opener ? nameOf(opener) : 'A member'} opened a match
           {lengthText(match)}. {GAME_TEXT[match.game].rules}
@@ -51,7 +130,7 @@ export function Invitation({ match, accountId, onChange }: InvitationProps) {
               {nameOf(player)}
               {player.id === accountId && <span className="font-normal text-muted"> (you)</span>}
             </span>
-            <span className={player.status === 'ACCEPTED' ? 'text-lime' : 'text-muted'}>
+            <span className={player.status === 'ACCEPTED' ? 'text-positive' : 'text-muted'}>
               {STATUS_NAMES[player.status]}
             </span>
           </li>

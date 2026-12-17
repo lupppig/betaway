@@ -45,7 +45,7 @@ export function MessageForm({ roomId, onSent }: MessageFormProps) {
           maxLength={MESSAGE_MAX_LENGTH}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="h-12 min-w-0 flex-1 rounded-md border border-control bg-ground px-3.5 text-base caret-lime transition-colors duration-150 placeholder:text-muted hover:border-ink"
+          className="h-11 min-w-0 flex-1 rounded-md border border-control bg-ground px-3.5 text-base caret-brand transition-colors duration-150 placeholder:text-muted hover:border-ink"
         />
         <Button type="submit" pendingLabel={send.pending && 'Sending…'}>
           Send

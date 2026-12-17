@@ -16,13 +16,11 @@ export function RollButton({ locked, pending, onRoll }: RollButtonProps) {
       type="button"
       aria-disabled={unavailable}
       onClick={() => !unavailable && onRoll()}
-      className={`press flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-md text-lg font-semibold aria-disabled:cursor-default ${
-        locked
-          ? 'bg-surface-raised text-muted [--symbol-detail:var(--color-surface-raised)]'
-          : 'bg-lime text-ground [--symbol-detail:var(--color-lime)] hover:bg-lime-bright'
+      className={`press flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-md text-lg font-bold aria-disabled:cursor-default ${
+        locked ? 'bg-surface-raised text-muted' : 'bg-brand text-ground hover:bg-brand-bright'
       }`}
     >
-      {!locked && <DicePair dice={[6, 5]} className="h-14" />}
+      {!locked && <DicePair dice={[6, 5]} size="3rem" />}
       {locked ? 'Dice rolled' : pending ? 'Rolling…' : 'Roll'}
     </button>
   );

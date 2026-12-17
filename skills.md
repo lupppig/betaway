@@ -1396,20 +1396,22 @@ Starting palette:
 
 | Role | Direction |
 |---|---|
-| Main background | Deep charcoal |
+| Main background | Near-black slate |
 | Secondary surfaces | Graphite |
-| Main text | Warm white |
-| Secondary text | Muted grey |
-| Primary accent | Electric lime |
-| Secondary accent | Restrained amber |
-| Positive | Green |
+| Main text | Cool white |
+| Secondary text | Slate grey |
+| Actions and selected options | Yellow |
+| The two sides of a market | Blue and pink |
+| Live | Red |
+| Money won | Green |
 | Warning | Amber |
-| Error | Red |
+| Error | Light red |
+
+Boards, pieces and dice look like the real objects, and do not use the interface's colours.
 
 Typography:
 
-- Space Grotesk for display and headings.
-- Inter for interface text and data.
+- Archivo for everything, narrower for headings, scores and odds.
 
 Use tabular numerals for scores, odds, balances and time.
 

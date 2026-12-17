@@ -24,13 +24,15 @@ export function ChoiceButtons({ yourChoice, locked, pending, onChoose }: ChoiceB
             aria-pressed={chosen}
             aria-disabled={unavailable}
             onClick={() => !unavailable && onChoose(choice)}
-            className={`press flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-md font-semibold aria-disabled:cursor-default ${
+            className={`press flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-md font-bold aria-disabled:cursor-default ${
               locked && !chosen
-                ? 'bg-surface-raised text-muted [--symbol-detail:var(--color-surface-raised)]'
-                : 'bg-lime text-ground [--symbol-detail:var(--color-lime)] hover:bg-lime-bright'
+                ? 'bg-surface-raised text-muted'
+                : chosen
+                  ? 'bg-brand text-ground'
+                  : 'bg-surface-raised hover:bg-brand hover:text-ground'
             }`}
           >
-            <ChoiceSymbol choice={choice} className="size-14" />
+            <ChoiceSymbol choice={choice} className="size-16" />
             {CHOICE_NAMES[choice]}
           </button>
         );

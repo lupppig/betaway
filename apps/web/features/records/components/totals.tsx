@@ -3,7 +3,7 @@ import type { PlayerRecordResponse } from '@betaway/contracts';
 /** Wins, losses and win rate. */
 export function Totals({ record: { played, won } }: { record: PlayerRecordResponse }) {
   const totals = [
-    { label: 'Won', value: won, tone: 'bg-lime text-ground' },
+    { label: 'Won', value: won, tone: 'bg-surface text-positive' },
     { label: 'Lost', value: played - won, tone: 'bg-surface text-ink' },
     {
       label: 'Win rate',
@@ -14,9 +14,9 @@ export function Totals({ record: { played, won } }: { record: PlayerRecordRespon
   return (
     <dl className="grid grid-cols-3 gap-2 sm:gap-3">
       {totals.map(({ label, value, tone }) => (
-        <div key={label} className={`flex flex-col-reverse rounded-md p-3 sm:p-6 ${tone}`}>
-          <dt className="mt-2 font-medium">{label}</dt>
-          <dd className="font-display text-2xl min-[380px]:text-3xl leading-none font-bold tabular-nums sm:text-6xl">
+        <div key={label} className={`flex flex-col-reverse rounded-lg p-4 ${tone}`}>
+          <dt className="mt-2 text-sm font-semibold text-muted">{label}</dt>
+          <dd className="font-display text-3xl leading-none font-extrabold tabular-nums sm:text-4xl">
             {value}
           </dd>
         </div>

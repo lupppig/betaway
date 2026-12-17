@@ -6,17 +6,17 @@ type Opponent = PlayerRecordResponse['opponents'][number];
 /** This user's wins against each opponent's, in the matches both played. */
 export function HeadToHeads({ opponents }: { opponents: Opponent[] }) {
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="divide-y divide-line rounded-lg bg-surface">
       {opponents.map((opponent) => (
-        <li key={opponent.id} className="flex items-center justify-between gap-6 py-4">
+        <li key={opponent.id} className="flex items-center justify-between gap-6 px-4 py-3">
           <div className="min-w-0">
-            <p className="text-lg font-semibold break-words">{nameOf(opponent)}</p>
+            <p className="font-bold break-words">{nameOf(opponent)}</p>
             <p className="text-sm text-muted">
               {opponent.played} {opponent.played === 1 ? 'match' : 'matches'}, {describe(opponent)}
             </p>
           </div>
           <p
-            className={`shrink-0 font-display text-3xl font-bold tabular-nums ${opponent.won > opponent.lost ? 'text-lime' : ''}`}
+            className={`shrink-0 font-display text-2xl font-extrabold tabular-nums ${opponent.won > opponent.lost ? 'text-positive' : ''}`}
           >
             <span aria-hidden>
               {opponent.won}–{opponent.lost}

@@ -1,22 +1,74 @@
 import { Suspense, type ReactNode } from 'react';
+import Link from 'next/link';
+import { Avatar } from '@/components/avatar';
+import { ButtonLink } from '@/components/button-link';
 import { Wordmark } from '@/components/wordmark';
+import { getAccount } from '@/features/accounts/session';
+import { SlipDock } from '@/features/esports/components/slip-dock';
+import { SlipProvider } from '@/features/esports/slip';
 import { AppNavigation } from '@/features/navigation/app-navigation';
+import { getCounts } from '@/features/navigation/counts';
+import { SideNavigation } from '@/features/navigation/side-navigation';
 import { BalanceLink } from '@/features/wallet/components/balance-link';
 
-/** The frame around every signed-in screen. Each page checks access itself. */
-export default function AppLayout({ children }: { children: ReactNode }) {
+/**
+ * The frame around every screen but the account forms. Visitors can look around, and each
+ * page that needs an account checks it itself.
+ */
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const account = await getAccount();
   return (
-    <div className="pb-20 sm:pb-0">
-      <header className="flex items-center justify-between border-b border-line px-6 py-4 sm:px-12 sm:py-3">
-        <Wordmark />
-        <div className="flex min-h-11 items-center gap-4">
-          <AppNavigation />
-          <Suspense>
-            <BalanceLink />
-          </Suspense>
+    <SlipProvider>
+      <div className="pb-20 sm:pb-0">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-6 sm:px-6">
+          <Wordmark />
+          <div className="sm:h-full">
+            <AppNavigation />
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            {account ? (
+              <>
+                <Suspense>
+                  <BalanceLink />
+                </Suspense>
+                <Link
+                  href="/account"
+                  aria-label="Your account"
+                  className="hidden rounded-full sm:block"
+                >
+                  <Avatar name={account.displayName ?? account.username} className="size-9" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <ButtonLink variant="secondary" href="/sign-in" className="text-sm">
+                  Sign in
+                </ButtonLink>
+                <ButtonLink href="/register" className="text-sm">
+                  Join
+                </ButtonLink>
+              </>
+            )}
+          </div>
+        </header>
+        <p className="border-b border-line bg-ground px-4 py-1.5 text-center text-xs text-muted sm:px-6">
+          <strong className="text-amber">Test money.</strong> Esports matches are simulated.
+          Real-money betting opens at launch.
+        </p>
+        <div className="mx-auto flex max-w-[100rem] items-start">
+          <div className="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r border-line px-3 py-5 lg:block lg:min-h-[calc(100dvh-3.5rem)]">
+            <Suspense>
+              <Sidebar signedIn={account !== null} />
+            </Suspense>
+          </div>
+          <div className="min-w-0 flex-1">{children}</div>
+          <SlipDock signedIn={account !== null} />
         </div>
-      </header>
-      {children}
-    </div>
+      </div>
+    </SlipProvider>
   );
+}
+
+async function Sidebar({ signedIn }: { signedIn: boolean }) {
+  return <SideNavigation counts={await getCounts()} signedIn={signedIn} />;
 }

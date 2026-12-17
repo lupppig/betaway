@@ -1,4 +1,5 @@
 import type { Dice } from '@betaway/contracts';
+import type { CSSProperties } from 'react';
 
 const [NEAR, MIDDLE, FAR] = [26, 50, 74];
 const CENTRE = [MIDDLE, MIDDLE];
@@ -17,23 +18,66 @@ const FACES = [
   [...CORNERS, [NEAR, MIDDLE], [FAR, MIDDLE]],
 ];
 
-/** One die that tumbles as it appears. Decorative: always shown with its value in text. */
-export function Die({ value, className = 'h-full' }: { value: number; className?: string }) {
+/** Where each face is on the cube, from 1 to 6. Opposite faces add up to 7. */
+const PLACES = [
+  'rotateY(0deg)',
+  'rotateX(90deg)',
+  'rotateY(90deg)',
+  'rotateY(-90deg)',
+  'rotateX(-90deg)',
+  'rotateY(180deg)',
+];
+/** The turn of the whole cube that brings each face to the front. */
+const TURNS = [
+  'rotateY(0deg)',
+  'rotateX(-90deg)',
+  'rotateY(-90deg)',
+  'rotateY(90deg)',
+  'rotateX(90deg)',
+  'rotateY(180deg)',
+];
+
+/**
+ * A die that rolls as it appears and stops on its value, which the server decided.
+ * Decorative: always shown with its value in text.
+ */
+export function Die({ value, size }: { value: number; size: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 100 100" className={`dice-tumble ${className}`}>
-      <rect x="4" y="4" width="92" height="92" rx="20" fill="currentColor" />
-      {FACES[value - 1]!.map(([x, y]) => (
-        <circle key={`${x} ${y}`} cx={x} cy={y} r="9.5" fill="var(--symbol-detail)" />
-      ))}
-    </svg>
+    <span
+      aria-hidden
+      className="die block shrink-0"
+      style={{ '--die': size, '--turn': TURNS[value - 1] } as CSSProperties}
+    >
+      <span className="die-cube block">
+        {FACES.map((dots, face) => (
+          <span
+            key={face}
+            className="die-face"
+            style={{ transform: `${PLACES[face]} translateZ(calc(var(--die) / 2))` }}
+          >
+            <svg viewBox="0 0 100 100" className="size-full">
+              {dots.map(([x, y]) => (
+                <circle
+                  key={`${x} ${y}`}
+                  cx={x}
+                  cy={y}
+                  r={face === 0 ? 14 : 9}
+                  className={face === 0 ? 'fill-pip-red' : 'fill-ebony'}
+                />
+              ))}
+            </svg>
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
 
-export function DicePair({ dice, className = '' }: { dice: Dice; className?: string }) {
+export function DicePair({ dice, size }: { dice: Dice; size: string }) {
   return (
-    <span aria-hidden className={`flex justify-center gap-1.5 ${className}`}>
+    <span aria-hidden className="flex justify-center gap-6 p-2">
       {dice.map((value, index) => (
-        <Die key={index} value={value} />
+        <Die key={index} value={value} size={size} />
       ))}
     </span>
   );

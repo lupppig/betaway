@@ -6,13 +6,13 @@ import { DIRECTION_NAMES } from '../names';
 
 export function PendingPayments({ payments }: { payments: PaymentResponse[] }) {
   return (
-    <section aria-labelledby="pending-heading" className="mt-12">
-      <h2 id="pending-heading" className="mb-4 text-2xl font-semibold">
+    <section aria-labelledby="pending-heading">
+      <h2 id="pending-heading" className="mb-2 text-lg font-bold">
         Waiting for a result
       </h2>
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="divide-y divide-line rounded-lg bg-surface">
         {payments.map(({ id, direction, amount, createdAt }) => (
-          <li key={id} className="flex items-center justify-between gap-6 py-4">
+          <li key={id} className="flex items-center justify-between gap-6 px-4 py-3">
             <div>
               <p className="font-semibold tabular-nums">
                 {DIRECTION_NAMES[direction]} of {formatMoney(amount)}

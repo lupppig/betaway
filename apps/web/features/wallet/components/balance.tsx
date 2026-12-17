@@ -36,11 +36,11 @@ export function Balance({ wallet }: { wallet: WalletResponse }) {
   return (
     <Link
       href="/wallet"
-      className="flex min-h-11 items-center gap-2 rounded-md border border-line px-3 font-display font-semibold tabular-nums transition-colors duration-150 hover:border-lime hover:text-lime"
+      className="flex min-h-10 items-center gap-2 rounded-md bg-surface-raised px-3 font-display text-lg font-extrabold tabular-nums transition-colors duration-150 hover:bg-line"
     >
       <span className="sr-only">Wallet: </span>
       {formatMoney(shown.wallet.available)}
-      <span className="font-sans text-sm font-normal text-muted">test</span>
+      <span className="font-sans text-xs font-bold text-amber">test</span>
     </Link>
   );
 }

@@ -78,65 +78,77 @@ export function Board({ play, viewerId, colourNames, onMove }: BoardProps) {
 
   return (
     <div>
-      <div
-        role="group"
-        aria-label="Board"
-        onKeyDown={moveCursor}
-        className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-md select-none"
-      >
-        {squares.map((square, index) => {
-          const piece = pieces.get(square);
-          const file = FILES.indexOf(square[0]!);
-          const isDark = (file + Number(square[1])) % 2 === 1;
-          const isTarget = targets.has(square);
-          const isLast = play.lastPath?.includes(square);
-          const label = [
-            square,
-            piece && `${colourNames[piece.colour]} ${PIECE_NAMES[piece.kind]}`,
-            square === checked && 'in check',
-            isTarget && 'you can move here',
-          ];
-          return (
-            <button
-              key={square}
-              type="button"
-              aria-label={label.filter(Boolean).join(', ')}
-              aria-pressed={chosen.includes(square)}
-              tabIndex={index === cursor ? 0 : -1}
-              onFocus={() => setCursor(index)}
-              onClick={() => choose(square)}
-              className={`relative grid aspect-square place-items-center outline-offset-[-3px] ${
-                isDark ? 'bg-board-dark' : 'bg-board-light'
-              } ${onMove && (isTarget || movesFrom(legalMoves, [square]).length > 0) ? 'cursor-pointer' : 'cursor-default'}`}
-            >
-              {(chosen.includes(square) || isLast || square === checked) && (
-                <span
-                  className={`absolute inset-0 ${
-                    chosen.includes(square)
-                      ? 'bg-lime'
-                      : square === checked
-                        ? 'bg-danger'
-                        : 'bg-amber/45'
-                  }`}
-                />
-              )}
-              {piece && (
-                <BoardPiece
-                  // A piece that takes another lands too, so it must not reuse its element.
-                  key={`${piece.colour} ${piece.kind}`}
-                  kind={piece.kind}
-                  colour={piece.colour}
-                  className={`relative size-[88%] ${play.lastPath?.at(-1) === square ? 'piece-land' : ''}`}
-                />
-              )}
-              {isTarget && (
-                <span
-                  className={`absolute rounded-full ${piece ? 'inset-[6%] border-4 border-lime' : 'size-[32%] bg-lime'}`}
-                />
-              )}
-            </button>
-          );
-        })}
+      <div className="board-frame rounded-lg bg-board-edge p-[2.2%] shadow-[0_0.5rem_1.5rem_rgb(0_0_0/0.4)]">
+        <div
+          role="group"
+          aria-label="Board"
+          onKeyDown={moveCursor}
+          className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-sm select-none"
+        >
+          {squares.map((square, index) => {
+            const piece = pieces.get(square);
+            const file = FILES.indexOf(square[0]!);
+            const isDark = (file + Number(square[1])) % 2 === 1;
+            const isTarget = targets.has(square);
+            const isLast = play.lastPath?.includes(square);
+            const label = [
+              square,
+              piece && `${colourNames[piece.colour]} ${PIECE_NAMES[piece.kind]}`,
+              square === checked && 'in check',
+              isTarget && 'you can move here',
+            ];
+            return (
+              <button
+                key={square}
+                type="button"
+                aria-label={label.filter(Boolean).join(', ')}
+                aria-pressed={chosen.includes(square)}
+                tabIndex={index === cursor ? 0 : -1}
+                onFocus={() => setCursor(index)}
+                onClick={() => choose(square)}
+                className={`relative grid aspect-square place-items-center outline-offset-[-3px] ${
+                  isDark ? 'bg-board-dark' : 'bg-board-light'
+                } ${onMove && (isTarget || movesFrom(legalMoves, [square]).length > 0) ? 'cursor-pointer' : 'cursor-default'}`}
+              >
+                {(chosen.includes(square) || isLast || square === checked) && (
+                  <span
+                    className={`absolute inset-0 ${
+                      chosen.includes(square)
+                        ? 'bg-board-mark/80'
+                        : square === checked
+                          ? 'bg-danger'
+                          : 'bg-board-mark/45'
+                    }`}
+                  />
+                )}
+                {index % 8 === 0 && (
+                  <span aria-hidden className={`top-0.5 left-1 ${coordinate(isDark)}`}>
+                    {square[1]}
+                  </span>
+                )}
+                {index >= 56 && (
+                  <span aria-hidden className={`right-1 bottom-0 ${coordinate(isDark)}`}>
+                    {square[0]}
+                  </span>
+                )}
+                {piece && (
+                  <BoardPiece
+                    // A piece that takes another lands too, so it must not reuse its element.
+                    key={`${piece.colour} ${piece.kind}`}
+                    kind={piece.kind}
+                    colour={piece.colour}
+                    className={`relative size-[92%] ${play.lastPath?.at(-1) === square ? 'piece-land' : ''}`}
+                  />
+                )}
+                {isTarget && (
+                  <span
+                    className={`absolute rounded-full ${piece ? 'inset-[4%] border-[0.3rem] border-board-mark' : 'size-[30%] bg-board-mark/85'}`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
       {finished.length > 1 && (
         <div role="group" aria-label="Promote the pawn to" className="mt-3 grid grid-cols-4 gap-2">
@@ -148,7 +160,7 @@ export function Board({ play, viewerId, colourNames, onMove }: BoardProps) {
                 setChosen([]);
                 onMove?.(move);
               }}
-              className="press flex min-h-12 cursor-pointer flex-col items-center rounded-md bg-surface-raised p-2 text-sm font-semibold capitalize hover:bg-control"
+              className="press flex min-h-12 cursor-pointer flex-col items-center rounded-md bg-board-light p-2 text-sm font-bold text-ebony capitalize hover:brightness-110"
             >
               <BoardPiece kind={move.promotion!} colour={active.colour} className="size-10" />
               {PIECE_NAMES[move.promotion!]}
@@ -159,3 +171,7 @@ export function Board({ play, viewerId, colourNames, onMove }: BoardProps) {
     </div>
   );
 }
+
+/** Ranks and files are printed on the edge squares, in the colour of the other squares. */
+const coordinate = (isDark: boolean) =>
+  `absolute text-[0.65rem] leading-tight font-bold ${isDark ? 'text-board-light' : 'text-board-edge'}`;

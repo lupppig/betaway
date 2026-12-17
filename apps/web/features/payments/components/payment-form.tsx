@@ -48,7 +48,7 @@ export function PaymentForm() {
     <form
       noValidate
       aria-label="Deposit or withdraw"
-      className="mt-8 max-w-md space-y-4"
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!start.pending) submit('DEPOSIT');
