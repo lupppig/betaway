@@ -25,7 +25,7 @@ export const GAME_TEXT: Record<Game, GameText> = {
   },
   CHESS: {
     name: 'Chess',
-    rules: `For 2 players. Checkmate wins. ${CLOCKS} A draw returns both stakes.`,
+    rules: `For 2 players. Checkmate wins. ${CLOCKS} It is a draw instead if your opponent has only a king, or a king and one bishop or knight. A draw returns both stakes.`,
   },
   CHECKERS: {
     name: 'Checkers',

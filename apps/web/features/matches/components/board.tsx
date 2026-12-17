@@ -32,7 +32,10 @@ interface BoardProps {
  * several pieces is chosen square by square.
  */
 export function Board({ play, viewerId, colourNames, onMove }: BoardProps) {
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [choice, setChoice] = useState<{ turn: number; path: string[] }>({ turn: 0, path: [] });
+  // A new turn clears what the player had chosen.
+  const chosen = choice.turn === play.turn ? choice.path : [];
+  const setChosen = (path: string[]) => setChoice({ turn: play.turn, path });
   /** The square that Tab reaches. Arrow keys move it, so the board is one stop. */
   const [cursor, setCursor] = useState(56);
   const flipped = play.sides[1]?.playerId === viewerId;
@@ -119,6 +122,8 @@ export function Board({ play, viewerId, colourNames, onMove }: BoardProps) {
               )}
               {piece && (
                 <BoardPiece
+                  // A piece that takes another lands too, so it must not reuse its element.
+                  key={`${piece.colour} ${piece.kind}`}
                   kind={piece.kind}
                   colour={piece.colour}
                   className={`relative size-[88%] ${play.lastPath?.at(-1) === square ? 'piece-land' : ''}`}

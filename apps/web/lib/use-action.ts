@@ -20,5 +20,10 @@ export function useAction<Args extends unknown[]>(action: (...args: Args) => Pro
     }
   }
 
-  return { pending, error, run: (...args: Args) => void run(...args) };
+  return {
+    pending,
+    error,
+    clearError: () => setError(null),
+    run: (...args: Args) => void run(...args),
+  };
 }

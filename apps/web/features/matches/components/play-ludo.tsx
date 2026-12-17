@@ -26,11 +26,16 @@ interface PlayLudoProps {
 }
 
 export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
-  const roll = useAction(async () => onChange(await rollDice(match.id, { turn: play.turn })));
+  const roll = useAction(async () => succeed(await rollDice(match.id, { turn: play.turn })));
   const move = useAction(async (token: number) =>
-    onChange(await moveToken(match.id, { turn: play.turn, token })),
+    succeed(await moveToken(match.id, { turn: play.turn, token })),
   );
-  const giveUp = useAction(async () => onChange(await resign(match.id)));
+  const giveUp = useAction(async () => succeed(await resign(match.id)));
+  /** An action that works makes the errors of the others out of date. */
+  function succeed(view: MatchViewResponse) {
+    for (const action of [roll, move, giveUp]) action.clearError();
+    onChange(view);
+  }
   const error = roll.error ?? move.error ?? giveUp.error;
 
   const yourTurn = play.activeId === accountId;
@@ -52,7 +57,11 @@ export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
         </p>
       </div>
       {match.remainingMs !== null && (
-        <Countdown remainingMs={match.remainingMs} totalMs={LUDO_TURN_SECONDS * 1_000} />
+        <Countdown
+          key={play.turn}
+          remainingMs={match.remainingMs}
+          totalMs={LUDO_TURN_SECONDS * 1_000}
+        />
       )}
       <LudoBoard
         play={play}

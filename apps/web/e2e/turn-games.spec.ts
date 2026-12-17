@@ -58,6 +58,9 @@ test('two players finish a staked game of chess', async ({
   await expect(square(white, 'e4')).toHaveAccessibleName('e4');
 
   await move(white, 'f2', 'f3');
+  // The board keeps the focus when the turn changes, so arrow keys go on working.
+  await expect(panel(white)).not.toContainText('Your move.');
+  await expect(square(white, 'f3')).toBeFocused();
   await move(black, 'e7', 'e5');
   await expect(square(white, 'e5')).toHaveAccessibleName('e5, black pawn');
   await move(white, 'g2', 'g4');
@@ -123,7 +126,9 @@ test('three players play Ludo until two resign', async ({
       }
     }
   }
-  await expect(panel(pages[0]!).getByRole('status').first()).toContainText(/rolled [1-6]/);
+  await expect(panel(pages[0]!).getByRole('status').first()).toContainText(
+    /rolled ([1-6]|a third six)/,
+  );
   await expectNoSideScroll(pages[0]!);
 
   for (const page of pages.slice(1)) {

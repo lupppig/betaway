@@ -47,7 +47,11 @@ export function PlayRound({ match, play, yourChoice, accountId, onChange }: Play
         </p>
       </div>
       {match.remainingMs !== null && (
-        <Countdown remainingMs={match.remainingMs} totalMs={ROUND_SECONDS * 1_000} />
+        <Countdown
+          key={play.turn}
+          remainingMs={match.remainingMs}
+          totalMs={ROUND_SECONDS * 1_000}
+        />
       )}
       {playing &&
         (match.game === 'DICE_DUEL' ? (

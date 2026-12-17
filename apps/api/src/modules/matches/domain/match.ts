@@ -102,6 +102,8 @@ export function start(
 /** Anything a player does during play. Dice must come from the server, never from the player. */
 export function act(match: Match, action: Action, now: Date): MatchChange {
   requireStatus(match, 'PLAYING');
+  // The turn is over, even if MatchClock has not ended it yet.
+  if (match.dueAt && match.dueAt <= now) throw new MatchError('MATCH_CHANGED');
   return play(match, action, now);
 }
 
