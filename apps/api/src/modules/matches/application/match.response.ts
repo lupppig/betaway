@@ -3,8 +3,8 @@ import { potOf, prizesOf } from '../domain/prizes.js';
 import type { MatchView } from './matches.service.js';
 
 /**
- * The state that everyone in the room may see. It lists who has chosen in the current
- * round, and must never include what they chose.
+ * The state that everyone in the room may see. It lists who has made a move in the current
+ * round, and must never include the move.
  */
 export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
   const { play } = match;
@@ -14,6 +14,7 @@ export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
     roomId: match.roomId,
     version: match.version,
     status: match.status,
+    game: match.game,
     totalRounds: match.totalRounds,
     stake: Number(match.stake),
     prizeSplit: match.prizeSplit,
@@ -33,16 +34,20 @@ export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
       round: play.round,
       tieBreak: play.round > play.totalRounds,
       contenderIds: play.contenders,
-      chosenIds: Object.keys(play.choices),
+      movedIds: Object.keys(play.moves),
       lastRound: play.lastRound,
     },
   };
 }
 
-/** Adds the viewer's own choice, which only they may see before the round ends. */
+/**
+ * Adds the viewer's own choice, which only they may see before the round ends. Dice stay
+ * hidden from the player who rolled them too, so that everyone sees the result together.
+ */
 export function toMatchViewResponse(view: MatchView | null, viewerId: string): MatchViewResponse {
+  const move = view?.match.play?.moves[viewerId];
   return {
     match: view && toMatchResponse(view),
-    yourChoice: view?.match.play?.choices[viewerId] ?? null,
+    yourChoice: typeof move === 'string' ? move : null,
   };
 }

@@ -10,7 +10,7 @@ export function MatchResult({ match, accountId }: { match: MatchResponse; accoun
     return (
       <p role="status" className="rounded-md bg-surface-raised px-4 py-3">
         {match.play
-          ? 'The match was cancelled because nobody chose for two rounds in a row.'
+          ? 'The match was cancelled because nobody played for two rounds in a row.'
           : 'The match was cancelled before it started.'}
         {match.stake > 0 && ' Every stake was returned.'}
       </p>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { gameSchema } from './matches.js';
 
 export const MATCH_PAGE_SIZE = 20;
 
@@ -26,6 +27,7 @@ export const playerRecordSchema = z.object({
 /** A finished match. */
 export const pastMatchSchema = z.object({
   id: z.uuid(),
+  game: gameSchema,
   openedAt: z.iso.datetime(),
   /** Null if the winner has deleted their account. */
   winnerId: z.uuid().nullable(),

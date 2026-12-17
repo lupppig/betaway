@@ -58,8 +58,9 @@ export class RecordsService {
     const playerIds = new Set(matches.flatMap(({ players }) => players.map((p) => p.userId)));
     const profiles = await this.profiles.findPublic([...playerIds]);
     return {
-      matches: matches.map(({ id, openedAt, winnerId, players }) => ({
+      matches: matches.map(({ id, game, openedAt, winnerId, players }) => ({
         id,
+        game,
         openedAt: openedAt.toISOString(),
         winnerId,
         players: players.flatMap(({ userId, score }) => {

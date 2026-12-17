@@ -1,11 +1,13 @@
 'use client';
 
 import {
+  GAMES,
   MAX_STAKE,
   MIN_STAKE,
   MINOR_UNITS,
   prizeSplitSchema,
   ROUND_OPTIONS,
+  type Game,
   type MatchViewResponse,
   type OpenMatchInput,
   type RoomMemberResponse,
@@ -18,6 +20,7 @@ import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
 import { useAction } from '@/lib/use-action';
 import { openMatch } from '../api';
+import { GAME_TEXT } from '../games';
 import { PrizeSplitField } from './prize-split-field';
 
 interface OpenMatchFormProps {
@@ -28,6 +31,7 @@ interface OpenMatchFormProps {
 }
 
 export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProps) {
+  const [game, setGame] = useState<Game>('ROCK_PAPER_SCISSORS');
   const [totalRounds, setTotalRounds] = useState<OpenMatchInput['totalRounds']>(3);
   /** Stored as exclusions, so that someone who joins the room now is challenged too. */
   const [excluded, setExcluded] = useState<string[]>([]);
@@ -42,6 +46,7 @@ export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProp
   const open = useAction(async () =>
     onChange(
       await openMatch(roomId, {
+        game,
         totalRounds,
         playerIds,
         stake,
@@ -53,7 +58,7 @@ export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProp
   if (opponents.length === 0) {
     return (
       <div>
-        <h2 className="text-2xl font-semibold">Rock-paper-scissors</h2>
+        <h2 className="text-2xl font-semibold">Open a match</h2>
         <p className="mt-2 text-muted">You need an opponent. Send someone your invite link.</p>
       </div>
     );
@@ -66,13 +71,30 @@ export function OpenMatchForm({ roomId, opponents, onChange }: OpenMatchFormProp
         if (!open.pending && playerIds.length > 0 && !problem) open.run();
       }}
     >
-      <div>
-        <h2 className="text-2xl font-semibold">Rock-paper-scissors</h2>
-        <p className="mt-2 text-muted">
-          Score 1 point for every player you beat in a round. The most points after the last round
-          wins.
+      <h2 className="text-2xl font-semibold">Open a match</h2>
+      <fieldset aria-describedby="game-rules">
+        <legend className="font-medium">Game</legend>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {GAMES.map((option) => (
+            <label
+              key={option}
+              className="grid min-h-12 cursor-pointer place-items-center rounded-md border border-control px-3 py-2 text-center font-semibold has-checked:border-lime has-checked:bg-lime has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-lime"
+            >
+              <input
+                type="radio"
+                name="game"
+                className="sr-only"
+                checked={option === game}
+                onChange={() => setGame(option)}
+              />
+              {GAME_TEXT[option].name}
+            </label>
+          ))}
+        </div>
+        <p id="game-rules" className="mt-2 text-sm text-muted">
+          {GAME_TEXT[game].rules} The most points after the last round wins.
         </p>
-      </div>
+      </fieldset>
       <fieldset>
         <legend className="font-medium">Rounds</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">

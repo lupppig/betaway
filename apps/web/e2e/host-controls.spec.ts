@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { openSession, password, test } from './support';
 
-const panel = (page: Page) => page.getByRole('region', { name: 'Match' });
+const panel = (page: Page) => page.getByRole('region', { name: 'Match', exact: true });
 
 test('a host removes a member, but never one who has accepted the match', async ({
   browser,

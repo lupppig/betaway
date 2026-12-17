@@ -3,7 +3,7 @@ import { openSession, password, test } from './support';
 
 test.describe.configure({ timeout: 90_000 });
 
-const panel = (page: Page) => page.getByRole('region', { name: 'Match' });
+const panel = (page: Page) => page.getByRole('region', { name: 'Match', exact: true });
 const balance = (page: Page) => page.getByRole('banner').getByRole('link', { name: /^Wallet:/ });
 
 test('players stake test money, and a custom split pays first and second', async ({

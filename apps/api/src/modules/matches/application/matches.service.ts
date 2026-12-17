@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ChooseInput, OpenMatchInput } from '@betaway/contracts';
+import type { ChooseInput, OpenMatchInput, RollInput } from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { ProfileService } from '../../accounts/application/profile.service.js';
 import type { PublicProfile } from '../../accounts/domain/account.js';
@@ -14,12 +14,14 @@ import {
   inviteDeadline,
   removePlayer,
   respond,
+  roll,
   start,
   timeOut,
   type Match,
   type MatchChange,
 } from '../domain/match.js';
 import { movementOf } from '../domain/prizes.js';
+import { Dice } from './dice.js';
 import { toMatchResponse } from './match.response.js';
 import { MatchRepository } from './match.repository.js';
 
@@ -37,6 +39,7 @@ export class MatchesService {
     @Inject(RoomChannel) private readonly channel: RoomChannel,
     @Inject(ProfileService) private readonly profiles: ProfileService,
     @Inject(WalletService) private readonly wallet: WalletService,
+    @Inject(Dice) private readonly dice: Dice,
     @Inject(UnitOfWork) private readonly work: UnitOfWork,
   ) {}
 
@@ -59,6 +62,7 @@ export class MatchesService {
         roomId,
         openedBy: userId,
         opponentIds: input.playerIds,
+        game: input.game,
         totalRounds: input.totalRounds,
         stake: BigInt(input.stake),
         prizeSplit: input.prizeSplit,
@@ -81,6 +85,12 @@ export class MatchesService {
 
   choose(matchId: string, userId: string, input: ChooseInput): Promise<MatchView> {
     return this.change(matchId, userId, (match) => choose(match, userId, input, new Date()));
+  }
+
+  roll(matchId: string, userId: string, { turn }: RollInput): Promise<MatchView> {
+    return this.change(matchId, userId, (match) =>
+      roll(match, userId, { turn, dice: this.dice.roll() }, new Date()),
+    );
   }
 
   cancel(matchId: string, userId: string): Promise<MatchView> {

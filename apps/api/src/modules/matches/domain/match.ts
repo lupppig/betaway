@@ -1,10 +1,8 @@
 import { ROUND_SECONDS } from '@betaway/contracts';
+import type { Roll } from './dice-duel.js';
+import { ENGINES, type Game, type PlayState } from './games.js';
 import { MatchError } from './match-error.js';
-import {
-  rockPaperScissors as engine,
-  type Choice,
-  type RockPaperScissorsState,
-} from './rock-paper-scissors.js';
+import type { Choice } from './rock-paper-scissors.js';
 
 export type MatchStatus = 'INVITING' | 'PLAYING' | 'FINISHED' | 'CANCELLED';
 export type MatchPlayerStatus = 'INVITED' | 'ACCEPTED' | 'DECLINED';
@@ -13,6 +11,7 @@ export type MatchPlayerStatus = 'INVITED' | 'ACCEPTED' | 'DECLINED';
 export type MatchEvent =
   | { type: 'STARTED'; playerIds: string[]; totalRounds: number }
   | { type: 'CHOSE'; playerId: string; turn: number; choice: Choice }
+  | { type: 'ROLLED'; playerId: string; turn: number; dice: Roll }
   | { type: 'TIMED_OUT'; turn: number };
 
 export interface MatchPlayer {
@@ -25,6 +24,7 @@ export interface Match {
   id: string;
   roomId: string;
   openedBy: string;
+  game: Game;
   status: MatchStatus;
   totalRounds: number;
   /** What each player pays into the pot, in minor units. 0 when nothing is staked. */
@@ -36,7 +36,7 @@ export interface Match {
   winnerId: string | null;
   players: MatchPlayer[];
   /** Null until the match starts. */
-  play: RockPaperScissorsState | null;
+  play: PlayState | null;
 }
 
 /** A changed match, and the event that changed its state of play, if any. */
@@ -90,7 +90,20 @@ export function choose(
   now: Date,
 ): MatchChange {
   requireStatus(match, 'PLAYING');
+  if (match.game !== 'ROCK_PAPER_SCISSORS') throw new MatchError('WRONG_GAME');
   return play(match, { type: 'CHOSE', playerId, ...move }, now);
+}
+
+/** `dice` must come from the server, never from the player. */
+export function roll(
+  match: Match,
+  playerId: string,
+  move: { turn: number; dice: Roll },
+  now: Date,
+): MatchChange {
+  requireStatus(match, 'PLAYING');
+  if (match.game !== 'DICE_DUEL') throw new MatchError('WRONG_GAME');
+  return play(match, { type: 'ROLLED', playerId, ...move }, now);
 }
 
 export function cancel(match: Match, userId: string): MatchChange {
@@ -137,21 +150,23 @@ export function timeOut(match: Match, now: Date): MatchChange | null {
 }
 
 /** Rebuilds the state of play from the match's events. */
-export function replay(events: MatchEvent[]): RockPaperScissorsState | null {
-  return events.reduce<RockPaperScissorsState | null>(apply, null);
+export function replay(game: Game, events: MatchEvent[]): PlayState | null {
+  return events.reduce<PlayState | null>((state, event) => apply(game, state, event), null);
 }
 
-function apply(state: RockPaperScissorsState | null, event: MatchEvent): RockPaperScissorsState {
+function apply(game: Game, state: PlayState | null, event: MatchEvent): PlayState {
+  const engine = ENGINES[game];
   if (event.type === 'STARTED') return engine.start(event.playerIds, event);
   if (!state) throw new Error(`${event.type} came before STARTED`);
   if (event.type === 'TIMED_OUT') return engine.timeOut(state);
-  const next = engine.move(state, event.playerId, event);
+  const move = event.type === 'CHOSE' ? event.choice : event.dice;
+  const next = engine.move(state, event.playerId, { turn: event.turn, move });
   if ('refused' in next) throw new MatchError(next.refused);
   return next;
 }
 
 function play(match: Match, event: MatchEvent, now: Date): MatchChange {
-  const state = apply(match.play, event);
+  const state = apply(match.game, match.play, event);
   const newTurn = state.turn !== match.play?.turn;
   const changed: Match = {
     ...bump(match),
@@ -163,7 +178,7 @@ function play(match: Match, event: MatchEvent, now: Date): MatchChange {
       score: state.scores[player.userId] ?? 0,
     })),
   };
-  const outcome = engine.outcome(state);
+  const outcome = ENGINES[match.game].outcome(state);
   if (!outcome) return { match: changed, event };
   return outcome.type === 'WON'
     ? { match: { ...end(changed, 'FINISHED'), winnerId: outcome.winnerId }, event }

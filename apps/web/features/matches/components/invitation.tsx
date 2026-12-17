@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
 import { useAction } from '@/lib/use-action';
 import { cancelMatch, respondToMatch, startMatch } from '../api';
+import { GAME_TEXT } from '../games';
 import { Terms } from './terms';
 
 const STATUS_NAMES = { INVITED: 'No answer yet', ACCEPTED: 'Accepted', DECLINED: 'Declined' };
@@ -36,10 +37,10 @@ export function Invitation({ match, accountId, onChange }: InvitationProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">Rock-paper-scissors</h2>
+        <h2 className="text-3xl font-bold tracking-tight">{GAME_TEXT[match.game].name}</h2>
         <p className="mt-1 text-muted">
           {isOpener ? 'You' : opener ? nameOf(opener) : 'A member'} opened a match of{' '}
-          {match.totalRounds} rounds.
+          {match.totalRounds} rounds. {GAME_TEXT[match.game].rules}
         </p>
       </div>
       <Terms match={match} />

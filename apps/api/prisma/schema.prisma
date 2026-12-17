@@ -118,6 +118,11 @@ model RoomBan {
   @@id([roomId, userId])
 }
 
+enum Game {
+  ROCK_PAPER_SCISSORS
+  DICE_DUEL
+}
+
 enum MatchStatus {
   INVITING
   PLAYING
@@ -135,6 +140,8 @@ model Match {
   openRoomId String?     @unique @db.Uuid
   openedById String      @db.Uuid
   status     MatchStatus @default(INVITING)
+  /// The default is the game of every match from before there was a second one.
+  game       Game        @default(ROCK_PAPER_SCISSORS)
   rounds     Int
   /// What each player pays into the pot, in kobo of test money. 0 for a match without a stake.
   stake      BigInt      @default(0)

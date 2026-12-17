@@ -13,7 +13,7 @@ export interface GameEngine<State, Move, Config> {
 }
 
 export interface MoveRefusal {
-  refused: 'NOT_YOUR_TURN' | 'ALREADY_CHOSEN' | 'MATCH_CHANGED';
+  refused: 'NOT_YOUR_TURN' | 'ALREADY_PLAYED' | 'MATCH_CHANGED';
 }
 
 export type GameOutcome = { type: 'WON'; winnerId: string } | { type: 'ABANDONED' };

@@ -9,6 +9,7 @@ function finished(scores: number[], prizeSplit: number[], stake = 1_000n): Match
     id: 'match',
     roomId: 'room',
     openedBy: '0',
+    game: 'ROCK_PAPER_SCISSORS',
     status: 'FINISHED',
     totalRounds: 3,
     stake,

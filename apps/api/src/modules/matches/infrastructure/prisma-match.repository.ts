@@ -30,6 +30,7 @@ export class PrismaMatchRepository extends MatchRepository {
             roomId,
             openRoomId: roomId,
             openedById: openedBy,
+            game: match.game,
             rounds: match.totalRounds,
             stake: match.stake,
             prizeSplit: match.prizeSplit,
@@ -135,6 +136,7 @@ function toMatch(row: MatchRow): Match {
     id: row.id,
     roomId: row.roomId,
     openedBy: row.openedById,
+    game: row.game,
     status: row.status,
     totalRounds: row.rounds,
     stake: row.stake,
@@ -143,6 +145,9 @@ function toMatch(row: MatchRow): Match {
     dueAt: row.dueAt,
     winnerId: row.winnerId,
     players: row.players,
-    play: replay(row.events.map(({ payload }) => payload as unknown as MatchEvent)),
+    play: replay(
+      row.game,
+      row.events.map(({ payload }) => payload as unknown as MatchEvent),
+    ),
   };
 }

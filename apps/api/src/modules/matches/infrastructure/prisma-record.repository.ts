@@ -63,6 +63,7 @@ export class PrismaRecordRepository extends RecordRepository {
       take: limit,
       select: {
         id: true,
+        game: true,
         createdAt: true,
         winnerId: true,
         players: {
