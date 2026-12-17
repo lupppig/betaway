@@ -30,7 +30,8 @@ export function Balance({ wallet }: { wallet: WalletResponse }) {
     return () => {
       current = false;
     };
-  }, [pathname]);
+    // `wallet` is here so that a refresh cancels a slower request for an older balance.
+  }, [pathname, wallet]);
 
   return (
     <Link

@@ -29,7 +29,7 @@ export class PrismaPaymentRepository extends PaymentRepository {
   findPending(userId: string, limit: number): Promise<Payment[]> {
     return this.payments.findMany({
       where: { userId, status: 'PENDING' },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: limit,
     });
   }

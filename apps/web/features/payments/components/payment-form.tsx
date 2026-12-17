@@ -32,8 +32,8 @@ export function PaymentForm() {
   });
 
   function submit(next: Direction) {
-    const amount = Number(text) * MINOR_UNITS;
-    if (!Number.isInteger(amount) || amount < MIN_PAYMENT || amount > MAX_PAYMENT) {
+    const amount = readNaira(text);
+    if (amount === null || amount < MIN_PAYMENT || amount > MAX_PAYMENT) {
       setProblem(
         `Enter a whole amount from ${formatMoney(MIN_PAYMENT)} to ${formatMoney(MAX_PAYMENT)}.`,
       );
@@ -82,4 +82,11 @@ export function PaymentForm() {
       {start.error && <Notice tone="error">{start.error.message}</Notice>}
     </form>
   );
+}
+
+/** Whole naira as kobo, such as 5000 or 5,000. Null for anything else. */
+function readNaira(text: string): number | null {
+  const digits = text.trim();
+  if (!/^(\d{1,9}|\d{1,3}(,\d{3}){1,2})$/.test(digits)) return null;
+  return Number(digits.replaceAll(',', '')) * MINOR_UNITS;
 }

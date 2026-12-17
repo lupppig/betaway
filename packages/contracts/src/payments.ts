@@ -25,7 +25,6 @@ export const startedPaymentSchema = z.object({
   checkoutUrl: z.string(),
 });
 
-/** Newest first. */
 export const paymentsSchema = z.array(paymentSchema);
 
 /** Stands in for the payment company's answer. Real providers will not have this. */

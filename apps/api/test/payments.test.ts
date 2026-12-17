@@ -135,6 +135,13 @@ describe('payments with the simulated provider', () => {
     expect(await available(ada)).toBe(TEST_MONEY_GRANT + AMOUNT);
   });
 
+  it('lists waiting payments from the oldest, so that none stays out of reach', async () => {
+    const [first, second] = [input('DEPOSIT'), input('WITHDRAWAL')];
+    for (const body of [first, second]) await start(ada, body).expect(201);
+    const pending = paymentsSchema.parse((await ada.get('/payments/pending')).body);
+    expect(pending.map(({ id }) => id)).toEqual([first.id, second.id]);
+  });
+
   it('keeps payments private, and checks amounts', async () => {
     const body = input('DEPOSIT');
     await start(ada, body).expect(201);

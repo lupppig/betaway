@@ -12,11 +12,14 @@ test('a player makes simulated deposits and withdrawals', async ({
   const amount = page.getByLabel('Amount, in naira');
 
   await page.goto('/wallet');
-  await amount.fill('50');
-  await page.getByRole('button', { name: 'Deposit' }).click();
-  await expect(page.getByText('Enter a whole amount from ₦100 to ₦100,000.')).toBeVisible();
+  for (const refused of ['50', '128.02', '1e3', '5,00']) {
+    await amount.fill(refused);
+    await page.getByRole('button', { name: 'Deposit' }).click();
+    await expect(page.getByText('Enter a whole amount from ₦100 to ₦100,000.')).toBeVisible();
+    await amount.fill('');
+  }
 
-  await amount.fill('5000');
+  await amount.fill('5,000');
   await page.getByRole('button', { name: 'Deposit' }).click();
   await expect(page.getByRole('heading', { name: 'Simulated payment' })).toBeVisible();
   await expect(page.getByText('No real money moves.')).toBeVisible();
@@ -24,10 +27,26 @@ test('a player makes simulated deposits and withdrawals', async ({
   await page.getByRole('link', { name: 'Back to wallet' }).click();
   await expect(page.getByText('Deposit of ₦5,000')).toBeVisible();
   await expect(balance).toContainText('₦10,000');
+  // The balance from before the approval arrives after it, and must not replace the new one.
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/wallet', async (route) => {
+    const response = await route.fetch();
+    await released;
+    await route.fulfill({ response }).catch(() => undefined);
+  });
+  const held = page.waitForRequest('**/api/wallet');
   await page.getByRole('link', { name: 'Continue' }).click();
+  await held;
   await page.getByRole('button', { name: 'Approve' }).click();
   await expect(page.getByText('Deposit approved.')).toBeVisible();
   await expect(balance).toContainText('₦15,000');
+  const late = page.waitForResponse('**/api/wallet');
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(300);
+  await expect(balance).toContainText('₦15,000');
+  await page.unroute('**/api/wallet');
 
   await page.getByRole('link', { name: 'Back to wallet' }).click();
   await amount.fill('90000');

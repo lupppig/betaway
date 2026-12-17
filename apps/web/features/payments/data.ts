@@ -10,7 +10,7 @@ export async function getPayment(id: string): Promise<PaymentResponse | null> {
   return paymentSchema.parse(await response.json());
 }
 
-/** Payments that wait for a result, newest first. */
+/** Payments that wait for a result, oldest first. */
 export async function getPendingPayments(): Promise<PaymentResponse[]> {
   const response = await fetchApi('/payments/pending');
   if (!response.ok) throw new Error(`Loading payments failed with ${response.status}`);
