@@ -21,6 +21,6 @@ export async function requireAccount(): Promise<AccountResponse> {
 }
 
 /** For pages that make no sense once signed in. */
-export async function redirectIfSignedIn(destination = '/home'): Promise<void> {
+export async function redirectIfSignedIn(destination = '/'): Promise<void> {
   if (await getAccount()) redirect(destination);
 }

@@ -14,7 +14,7 @@ import { movePiece, offerDraw, resign } from '../api';
 import { GAME_TEXT } from '../games';
 import { Board } from './board';
 import { BoardSide, colourNames } from './board-side';
-import { Pot } from './pot';
+import { Escrow } from './escrow';
 import { ResignButton } from './resign-button';
 
 interface PlayBoardProps {
@@ -47,8 +47,8 @@ export function PlayBoard({ match, play, accountId, onChange }: PlayBoardProps) 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">{GAME_TEXT[match.game].name}</h2>
-        <p role="status" className="mt-1 text-muted">
+        <h2 className="sr-only">{GAME_TEXT[match.game].name}</h2>
+        <p role="status" className="text-xl font-extrabold tracking-tight">
           {describe(match, play, accountId)}
         </p>
       </div>
@@ -86,7 +86,7 @@ export function PlayBoard({ match, play, accountId, onChange }: PlayBoardProps) 
           </div>
         </div>
       )}
-      <Pot match={match} />
+      <Escrow match={match} />
     </div>
   );
 }

@@ -70,7 +70,7 @@ export function PrizeSplitField({ players, value, onChange }: PrizeSplitFieldPro
           ))}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p
-              className={`font-semibold tabular-nums ${total === 100 ? 'text-lime' : 'text-amber'}`}
+              className={`font-semibold tabular-nums ${total === 100 ? 'text-brand' : 'text-amber'}`}
             >
               Total {total}%
             </p>
@@ -100,7 +100,7 @@ interface OptionProps {
 
 function Option({ checked, onSelect, name, detail }: OptionProps) {
   return (
-    <label className="cursor-pointer rounded-md border border-control px-3 py-2.5 has-checked:border-lime has-checked:bg-lime has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-lime">
+    <label className="cursor-pointer rounded-md border border-control px-3 py-2.5 has-checked:border-brand has-checked:bg-brand has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand">
       <input type="radio" name="prizes" className="sr-only" checked={checked} onChange={onSelect} />
       <span className="block font-semibold">{name}</span>
       <span className="block text-sm tabular-nums opacity-80">{detail}</span>

@@ -10,6 +10,7 @@ import { EventsService } from './application/events.service.js';
 import { FeedClock } from './application/feed-clock.js';
 import { PrismaEsportsRepository } from './infrastructure/prisma-esports.repository.js';
 import { SimulatedEsportsFeed } from './infrastructure/simulated-esports-feed.js';
+import { SimulatedTraders } from './infrastructure/simulated-traders.js';
 import { SocketEsportsChannel } from './infrastructure/socket-esports-channel.js';
 import { EsportsController } from './presentation/esports.controller.js';
 import { EsportsGateway } from './presentation/esports.gateway.js';
@@ -27,6 +28,7 @@ import { EsportsGateway } from './presentation/esports.gateway.js';
     EsportsGateway,
     EventsService,
     FeedClock,
+    SimulatedTraders,
     SocketEsportsChannel,
   ],
 })

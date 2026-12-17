@@ -11,19 +11,46 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { io } from 'socket.io-client';
 import { loadEvent } from './api';
 
-/** Keeps an event up to date. `onBetsChanged` runs when the player's own bets may be old. */
-export function useEvent(initial: EsportsEventResponse, onBetsChanged: () => void) {
+/** Live connections need an account, so a visitor's page asks at this interval instead. */
+const VISITOR_INTERVAL_MS = 5_000;
+
+interface Options {
+  signedIn: boolean;
+  /** Runs when the player's own bets may be old. */
+  onBetsChanged?: () => void;
+}
+
+/** Keeps an event up to date. */
+export function useEvent(initial: EsportsEventResponse, { signedIn, onBetsChanged }: Options) {
   const { id } = initial;
   const [event, setEvent] = useState(initial);
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState(!signedIn);
 
   /** Updates can arrive late, so an older version never replaces a newer one. */
   const receive = useCallback((next: EsportsEventResponse) => {
     setEvent((current) => (next.version >= current.version ? next : current));
   }, []);
-  const betsChanged = useEffectEvent(onBetsChanged);
+  const betsChanged = useEffectEvent(() => onBetsChanged?.());
 
   useEffect(() => {
+    if (signedIn) return;
+    const load = () => {
+      if (document.visibilityState !== 'visible') return;
+      loadEvent(id).then(
+        (next) => {
+          receive(next);
+          setConnected(true);
+        },
+        () => setConnected(false),
+      );
+    };
+    load();
+    const timer = setInterval(load, VISITOR_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [id, receive, signedIn]);
+
+  useEffect(() => {
+    if (!signedIn) return;
     const socket = io({
       path: '/api/socket.io',
       addTrailingSlash: false,
@@ -46,7 +73,7 @@ export function useEvent(initial: EsportsEventResponse, onBetsChanged: () => voi
     return () => {
       socket.close();
     };
-  }, [id, receive]);
+  }, [id, receive, signedIn]);
 
   return { event, connected };
 }

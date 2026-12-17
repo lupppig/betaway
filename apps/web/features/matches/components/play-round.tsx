@@ -14,7 +14,7 @@ import { choose, rollDice } from '../api';
 import { ChoiceButtons } from './choice-buttons';
 import { CHOICE_NAMES } from './choice-symbol';
 import { Countdown } from './countdown';
-import { Pot } from './pot';
+import { Escrow } from './escrow';
 import { RollButton } from './roll-button';
 import { RoundResult } from './round-result';
 import { Scoreboard } from './scoreboard';
@@ -41,7 +41,7 @@ export function PlayRound({ match, play, yourChoice, accountId, onChange }: Play
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
+        <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
         <p role="status" className="mt-1 text-muted">
           {describe({ game: match.game, playing, locked, yourChoice, tieBreak: play.tieBreak })}
         </p>
@@ -70,7 +70,7 @@ export function PlayRound({ match, play, yourChoice, accountId, onChange }: Play
         <RoundResult key={play.turn} result={play.lastRound} match={match} />
       )}
       <Scoreboard match={match} accountId={accountId} />
-      <Pot match={match} />
+      <Escrow match={match} />
     </div>
   );
 }

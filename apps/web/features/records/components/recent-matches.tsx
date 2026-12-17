@@ -14,9 +14,9 @@ interface RecentMatchesProps {
 export function RecentMatches({ page, accountId, allHref }: RecentMatchesProps) {
   if (page.matches.length === 0) return null;
   return (
-    <section aria-labelledby="past-matches-heading" className="mt-12">
-      <div className="mb-4 flex items-baseline justify-between gap-6">
-        <h2 id="past-matches-heading" className="text-2xl font-semibold">
+    <section aria-labelledby="past-matches-heading" className="mt-6">
+      <div className="mb-2 flex items-baseline justify-between gap-6">
+        <h2 id="past-matches-heading" className="text-lg font-bold">
           Past matches
         </h2>
         {page.matches.length > SHOWN && <TextLink href={allHref}>All matches</TextLink>}

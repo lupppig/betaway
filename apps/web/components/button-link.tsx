@@ -1,20 +1,20 @@
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
 
-const TONES = {
-  lime: 'bg-lime text-ground hover:bg-lime-bright',
-  dark: 'bg-ground text-ink hover:bg-surface-raised focus-visible:outline-ground',
+const VARIANTS = {
+  primary: 'bg-brand text-ground hover:bg-brand-bright',
+  secondary: 'bg-surface-raised text-ink hover:bg-line',
 };
 
 interface ButtonLinkProps extends ComponentProps<typeof Link> {
-  tone?: keyof typeof TONES;
+  variant?: keyof typeof VARIANTS;
 }
 
-/** A link that is the main action of its section. */
-export function ButtonLink({ tone = 'lime', className = '', ...props }: ButtonLinkProps) {
+/** A link that looks like a button, because it is an action of its section. */
+export function ButtonLink({ variant = 'primary', className = '', ...props }: ButtonLinkProps) {
   return (
     <Link
-      className={`inline-flex min-h-14 items-center rounded-md px-7 text-lg font-semibold press ${TONES[tone]} ${className}`}
+      className={`press inline-flex min-h-11 items-center justify-center rounded-md px-4 font-bold whitespace-nowrap ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );

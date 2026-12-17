@@ -153,6 +153,9 @@ model Match {
   stake      BigInt      @default(0)
   /// Each place's percentage of the pot, first place first.
   prizeSplit Int[]       @default([100])
+  /// How many players a public challenge needs. It starts by itself once they have joined.
+  /// Null for a match between the members of a private room.
+  seats      Int?
   /// Null until the match finishes, and after a draw.
   winnerId   String?     @db.Uuid
   /// Grows with every change. Orders events, and lets clients ignore late updates.
@@ -167,6 +170,8 @@ model Match {
   players  MatchPlayer[]
   events   MatchEvent[]
 
+  /// The public lobby: open challenges, games in play and the latest results.
+  @@index([status, seats, id])
   /// A room's matches in order. IDs begin with their creation time.
   @@index([roomId, id])
   /// Finding rounds and invitations whose time is up.

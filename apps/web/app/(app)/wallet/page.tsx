@@ -1,3 +1,4 @@
+import { LockKeyIcon, WalletIcon } from '@phosphor-icons/react/dist/ssr';
 import type { Metadata } from 'next';
 import { TextLink } from '@/components/text-link';
 import { requireAccount } from '@/features/accounts/session';
@@ -22,37 +23,62 @@ export default async function WalletPage({ searchParams }: PageProps<'/wallet'>)
   if (!wallet) throw new Error('The session ended while the wallet was loading');
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10 sm:px-12 lg:py-14">
-      <h1 className="mb-3 text-4xl font-bold tracking-tight sm:text-5xl">Wallet</h1>
-      <TestMoneyNotice />
-      <dl className="mt-8 grid gap-2 sm:grid-cols-[1.6fr_1fr] sm:gap-3">
-        <div className="flex flex-col-reverse rounded-md bg-lime p-5 text-ground sm:p-6">
-          <dt className="mt-2 font-medium">Available</dt>
-          <dd className="font-display text-4xl leading-none font-bold tabular-nums sm:text-6xl">
-            {formatMoney(wallet.available)}
-          </dd>
+    <main className="max-w-6xl px-4 py-5 sm:px-6">
+      <h1 className="text-2xl font-extrabold tracking-tight">Wallet</h1>
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <section aria-label="Balance" className="rounded-lg bg-surface p-5">
+            <dl className="space-y-5">
+              <div>
+                <dt className="flex items-center gap-2 text-sm font-semibold text-muted">
+                  <WalletIcon aria-hidden weight="fill" className="size-5" />
+                  Available
+                </dt>
+                <dd className="mt-1 font-display text-4xl leading-none font-extrabold tabular-nums">
+                  {formatMoney(wallet.available)}
+                </dd>
+              </div>
+              <div className="border-t border-line pt-5">
+                <dt className="flex items-center gap-2 text-sm font-semibold text-muted">
+                  <LockKeyIcon aria-hidden weight="fill" className="size-5 text-brand" />
+                  In escrow
+                </dt>
+                <dd className="mt-1 font-display text-2xl leading-none font-extrabold tabular-nums">
+                  {formatMoney(wallet.staked)}
+                </dd>
+                <p className="mt-2 text-sm text-muted">
+                  Stakes in open bets and games. Nobody can spend them until the result decides who
+                  gets them.
+                </p>
+              </div>
+            </dl>
+          </section>
+          <section className="rounded-lg bg-surface p-5">
+            <h2 className="mb-4 text-lg font-bold">Deposit or withdraw</h2>
+            <PaymentForm />
+            <div className="mt-4">
+              <TestMoneyNotice />
+            </div>
+          </section>
         </div>
-        <div className="flex flex-col-reverse rounded-md bg-surface p-5 sm:p-6">
-          <dt className="mt-2 font-medium">Staked in open matches and bets</dt>
-          <dd className="font-display text-3xl leading-none font-bold tabular-nums">
-            {formatMoney(wallet.staked)}
-          </dd>
+        <div className="min-w-0 space-y-6">
+          {pending.length > 0 && <PendingPayments payments={pending} />}
+          <section>
+            <h2 className="mb-2 text-lg font-bold">Transactions</h2>
+            {page.entries.length > 0 ? (
+              <EntryList entries={page.entries} />
+            ) : (
+              <p className="text-muted">There are no older transactions.</p>
+            )}
+            {(before || page.next) && (
+              <nav aria-label="Transaction pages" className="mt-4 flex justify-between gap-6">
+                {before ? <TextLink href="/wallet">Newest</TextLink> : <span />}
+                {page.next && <TextLink href={`/wallet?before=${page.next}`}>Older</TextLink>}
+              </nav>
+            )}
+          </section>
         </div>
-      </dl>
-      <PaymentForm />
-      {pending.length > 0 && <PendingPayments payments={pending} />}
-      <h2 className="mt-12 mb-4 text-2xl font-semibold">Transactions</h2>
-      {page.entries.length > 0 ? (
-        <EntryList entries={page.entries} />
-      ) : (
-        <p className="text-muted">There are no older transactions.</p>
-      )}
-      {(before || page.next) && (
-        <nav aria-label="Transaction pages" className="mt-6 flex justify-between gap-6">
-          {before ? <TextLink href="/wallet">Newest</TextLink> : <span />}
-          {page.next && <TextLink href={`/wallet?before=${page.next}`}>Older</TextLink>}
-        </nav>
-      )}
+      </div>
     </main>
   );
 }

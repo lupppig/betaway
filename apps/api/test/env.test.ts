@@ -18,6 +18,7 @@ describe('parseEnv', () => {
     expect(parseEnv(valid)).toEqual({
       ...valid,
       API_PORT: 4100,
+      SIMULATED_TRADERS: 'off',
       TRUSTED_PROXIES: 'loopback',
       EMAIL_VERIFICATION: 'required',
     });

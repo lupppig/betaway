@@ -35,32 +35,32 @@ interface Seat {
 
 export const SEATS: Seat[] = [
   {
-    name: 'lime',
+    name: 'red',
     yard: [0, 0],
     column: line([1, 7], [1, 0], 5),
     home: [6, 7],
-    className: 'text-lime',
+    className: 'text-seat-red',
   },
   {
-    name: 'amber',
+    name: 'green',
     yard: [9, 0],
     column: line([7, 1], [0, 1], 5),
     home: [7, 6],
-    className: 'text-amber',
+    className: 'text-seat-green',
   },
   {
-    name: 'blue',
+    name: 'yellow',
     yard: [9, 9],
     column: line([13, 7], [-1, 0], 5),
     home: [8, 7],
-    className: 'text-seat-blue',
+    className: 'text-seat-yellow',
   },
   {
-    name: 'coral',
+    name: 'blue',
     yard: [0, 9],
     column: line([7, 13], [0, -1], 5),
     home: [7, 8],
-    className: 'text-danger',
+    className: 'text-seat-blue',
   },
 ];
 

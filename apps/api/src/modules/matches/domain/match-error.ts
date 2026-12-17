@@ -2,6 +2,7 @@ export type MatchErrorCode =
   | 'MATCH_NOT_FOUND'
   | 'MATCH_ALREADY_OPEN'
   | 'MATCH_CHANGED'
+  | 'CHALLENGE_TAKEN'
   | 'NOT_ENOUGH_PLAYERS'
   | 'OPPONENT_NOT_IN_ROOM'
   | 'NOT_YOUR_TURN'

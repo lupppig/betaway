@@ -11,16 +11,14 @@ interface MatchListProps {
 /** Finished matches: who won, everyone's score, and when. */
 export function MatchList({ matches, accountId }: MatchListProps) {
   return (
-    <ol aria-label="Past matches" className="divide-y divide-line border-y border-line">
+    <ol aria-label="Past matches" className="divide-y divide-line rounded-lg bg-surface">
       {matches.map(({ id, game, winnerId, drawn, players, openedAt }) => {
         const winner = players.find((player) => player.id === winnerId);
         const youWon = winnerId === accountId;
         return (
-          <li key={id} className="py-4">
+          <li key={id} className="px-4 py-3">
             <div className="flex items-baseline justify-between gap-6">
-              <p
-                className={`min-w-0 font-display text-xl font-semibold break-words ${youWon ? 'text-lime' : ''}`}
-              >
+              <p className={`min-w-0 font-bold break-words ${youWon ? 'text-positive' : ''}`}>
                 {drawn
                   ? 'Draw'
                   : youWon

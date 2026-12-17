@@ -37,7 +37,7 @@ test('two players meet in a call through an invite link', async ({
 
   await host.goto('/sign-in');
   await signIn(host, hostUser.email);
-  await expect(host).toHaveURL('/home');
+  await expect(host).toHaveURL('/');
   await openRoom(host, 'Friday chess');
   const invite = await host.getByLabel('Invite link').inputValue();
 
@@ -114,7 +114,7 @@ test('a call works without camera or microphone permission', async ({ page }) =>
   const user = await createAccount(page.request);
   await page.goto('/sign-in');
   await signIn(page, user.email);
-  await expect(page).toHaveURL('/home');
+  await expect(page).toHaveURL('/');
   await openRoom(page, 'No camera');
 
   await page.getByRole('button', { name: 'Join call' }).click();
@@ -129,5 +129,5 @@ test('signing in never sends a user to another site', async ({ page }) => {
   const user = await createAccount(page.request);
   await page.goto('/sign-in?next=//example.com/rooms');
   await signIn(page, user.email);
-  await expect(page).toHaveURL('/home');
+  await expect(page).toHaveURL('/');
 });

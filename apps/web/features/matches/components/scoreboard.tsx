@@ -24,7 +24,9 @@ export function Scoreboard({ match, accountId }: { match: MatchResponse; account
               </span>
             )}
             {match.stake > 0 && player.prize !== null && (
-              <span className={`block text-sm ${player.prize > 0 ? 'text-lime' : 'text-muted'}`}>
+              <span
+                className={`block text-sm ${player.prize > 0 ? 'text-positive' : 'text-muted'}`}
+              >
                 {prizeText(player.prize, match.drawn)}
               </span>
             )}

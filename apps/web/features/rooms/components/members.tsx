@@ -3,6 +3,7 @@
 import type { RoomMemberResponse, RoomResponse } from '@betaway/contracts';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { nameOf } from '@/lib/names';
@@ -21,7 +22,7 @@ interface MembersProps {
 export function Members({ room, accountId, isHost, committedIds }: MembersProps) {
   return (
     <div>
-      <ul aria-label="Members" className="divide-y divide-line border-y border-line">
+      <ul aria-label="Members" className="divide-y divide-line rounded-lg bg-surface">
         {room.members.map((member) => (
           <Member
             key={member.id}
@@ -44,7 +45,7 @@ export function Members({ room, accountId, isHost, committedIds }: MembersProps)
             Removed
           </h2>
           <p className="mt-1 text-sm text-muted">They cannot rejoin, even with an invite link.</p>
-          <ul className="mt-3 divide-y divide-line border-y border-line">
+          <ul className="mt-3 divide-y divide-line rounded-lg bg-surface">
             {room.removed.map((person) => (
               <RemovedPerson key={person.id} roomId={room.id} person={person} />
             ))}
@@ -72,16 +73,17 @@ function Member({ roomId, member, isYou, removal }: MemberProps) {
   const name = nameOf(member);
 
   return (
-    <li className="py-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-lg font-semibold wrap-anywhere">
+    <li className="px-4 py-3">
+      <div className="flex items-center gap-3">
+        <Avatar name={name} className="size-9" />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold wrap-anywhere">
             {name}
             {isYou && <span className="font-normal text-muted"> (you)</span>}
           </p>
           <p className="text-sm text-muted first-letter:uppercase">
             {member.role === 'HOST' && 'Host, '}
-            <span className={member.connected ? 'font-semibold text-lime' : ''}>
+            <span className={member.connected ? 'font-semibold text-positive' : ''}>
               {member.connected ? 'in the call' : 'not in the call'}
             </span>
           </p>
@@ -138,7 +140,7 @@ function RemovedPerson({ roomId, person }: RemovedPersonProps) {
     router.refresh();
   });
   return (
-    <li className="space-y-3 py-3">
+    <li className="space-y-3 px-4 py-3">
       <div className="flex items-center justify-between gap-4">
         <p className="min-w-0 font-semibold wrap-anywhere">{nameOf(person)}</p>
         <Button

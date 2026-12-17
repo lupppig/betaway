@@ -35,9 +35,9 @@ export function SimulatedCheckout({ payment: initial }: { payment: PaymentRespon
 
   return (
     <div className="space-y-6">
-      <div className="rounded-md bg-ink p-5 text-ground sm:p-6">
+      <div className="rounded-lg bg-surface p-5">
         <p className="font-medium">{DIRECTION_NAMES[direction]}</p>
-        <p className="mt-2 font-display text-5xl leading-none font-bold tabular-nums">
+        <p className="mt-2 font-display text-4xl leading-none font-extrabold tabular-nums">
           {formatMoney(amount)}
         </p>
       </div>

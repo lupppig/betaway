@@ -19,6 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EventsService } from '../src/modules/esports/application/events.service.js';
 import type { FeedEvent, MapScore } from '../src/modules/esports/domain/event.js';
 import { matchOffers } from '../src/modules/esports/domain/order-book.js';
+import { SimulatedTraders } from '../src/modules/esports/infrastructure/simulated-traders.js';
 import { simulate } from '../src/modules/esports/infrastructure/simulated-esports-feed.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
@@ -402,6 +403,35 @@ describe('esports betting', () => {
     expect(balances.every(({ staked }) => staked === 0)).toBe(true);
   });
 
+  it('has simulated traders that keep fair offers up to date, and can be bet against', async () => {
+    const traders = app.get(SimulatedTraders);
+    await report();
+    await traders.trade();
+    const [winner, first, second] = (await event()).markets;
+    for (const market of [winner!, first!]) {
+      const [home, away] = [market.available.HOME, market.available.AWAY];
+      expect([home.length, away.length]).toEqual([2, 2]);
+      // Both sides together cost a little more than they pay, so nobody has a sure win.
+      expect(home[0]!.price + away[0]!.price).toBe(104);
+    }
+    expect(second!.available).toEqual({ HOME: [], AWAY: [] });
+
+    // Nothing has changed, so nothing is placed again.
+    const { version } = await event();
+    await traders.trade();
+    expect((await event()).version).toBe(version);
+
+    const { price } = winner!.available.HOME[0]!;
+    await bet(ada, winner!.id, 'HOME', price, 50_000, { keepOffer: false }).expect(201);
+    await report({ status: 'LIVE', maps: [map(9, 1)] });
+    await traders.trade();
+    // The leader costs more now.
+    expect((await event()).markets[0]!.available.HOME[0]!.price).toBeGreaterThan(price + 5);
+    await report({ status: 'FINISHED', maps: [map(13, 1, 'HOME'), map(13, 1, 'HOME')] });
+    expect((await betsOf(ada))[0]?.status).toBe('WON');
+    await expectSoundLedger([winner!.id, first!.id]);
+  });
+
   it('checks every input, and needs an account', async () => {
     const winner = (await report()).markets[0]!.id;
     for (const [price, stake] of [
@@ -415,7 +445,10 @@ describe('esports betting', () => {
     }
     expectError(await bet(ada, randomUUID(), 'HOME', 50, 10_000), 404, 'MARKET_NOT_FOUND');
     expectError(await ada.get(`/esports/events/${randomUUID()}`), 404, 'EVENT_NOT_FOUND');
-    await app.http().get('/esports/events').expect(401);
+    await app.http().get('/esports/bets').expect(401);
+    await app.http().post(`/esports/markets/${winner}/bets`).expect(401);
+    // Visitors can see the odds.
+    await app.http().get('/esports/events').expect(200);
   });
 
   it('sends changes to followers, and tells only the players whose bets changed', async () => {

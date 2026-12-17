@@ -14,7 +14,7 @@ export function MessageItem({ message, isYours, canDelete, onDelete }: MessageIt
   return (
     <li>
       <div className="flex items-baseline gap-2 text-sm">
-        <span className={`min-w-0 truncate font-semibold ${isYours ? 'text-lime' : ''}`}>
+        <span className={`min-w-0 truncate font-semibold ${isYours ? 'text-brand' : ''}`}>
           {isYours ? 'You' : name}
         </span>
         <LocalTime value={message.postedAt} show="date-time" className="shrink-0 text-muted" />

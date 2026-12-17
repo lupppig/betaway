@@ -12,17 +12,17 @@ export default async function RecordPage({ searchParams }: PageProps<'/record'>)
   const before = readBefore(await searchParams);
   const [record, page] = await Promise.all([getRecord(), getPlayerMatches(before)]);
   return (
-    <main className="mx-auto grid max-w-6xl gap-x-16 gap-y-12 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_1.2fr] lg:py-14">
+    <main className="grid max-w-6xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
       <div className="lg:col-span-2">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Your record</h1>
-        <p className="mt-3 mb-8 text-muted">
+        <h1 className="text-2xl font-extrabold tracking-tight">Your record</h1>
+        <p className="mt-1 mb-4 text-muted">
           Finished matches in every game. Cancelled matches do not count.
         </p>
         <Totals record={record} />
       </div>
       {record.opponents.length > 0 && (
         <section aria-labelledby="head-to-head-heading">
-          <h2 id="head-to-head-heading" className="mb-4 text-2xl font-semibold">
+          <h2 id="head-to-head-heading" className="mb-2 text-lg font-bold">
             Head-to-head
           </h2>
           <HeadToHeads opponents={record.opponents} />
@@ -32,7 +32,7 @@ export default async function RecordPage({ searchParams }: PageProps<'/record'>)
         </section>
       )}
       <section aria-labelledby="matches-heading">
-        <h2 id="matches-heading" className="mb-4 text-2xl font-semibold">
+        <h2 id="matches-heading" className="mb-2 text-lg font-bold">
           Past matches
         </h2>
         <MatchPages
@@ -40,7 +40,7 @@ export default async function RecordPage({ searchParams }: PageProps<'/record'>)
           isFirst={before === undefined}
           accountId={account.id}
           path="/record"
-          empty="You have not finished a match. Open a room and challenge a friend."
+          empty="You have not finished a match. Find an opponent in the games lobby."
         />
       </section>
     </main>

@@ -13,6 +13,8 @@ const fields = z.object({
     .refine((value) => URL.canParse(value) && new URL(value).origin === value),
   /** `off` lets people sign in without confirming their email. For local development only. */
   EMAIL_VERIFICATION: z.enum(['required', 'off']).default('required'),
+  /** `on` offers odds with test money on simulated events. For local development only. */
+  SIMULATED_TRADERS: z.enum(['on', 'off']).default('off'),
   /** Where browsers and this API reach LiveKit. */
   LIVEKIT_URL: z.url({ protocol: /^wss?$/ }),
   LIVEKIT_API_KEY: z.string().min(1),
@@ -21,11 +23,14 @@ const fields = z.object({
   TRUSTED_PROXIES: z.string().min(1).default('loopback'),
 });
 
-const envSchema = fields.refine(
-  (env) =>
-    env.EMAIL_VERIFICATION === 'required' || new URL(env.WEB_ORIGIN).hostname === 'localhost',
-  { path: ['EMAIL_VERIFICATION'] },
-);
+const isLocal = (env: z.infer<typeof fields>) => new URL(env.WEB_ORIGIN).hostname === 'localhost';
+const envSchema = fields
+  .refine((env) => env.EMAIL_VERIFICATION === 'required' || isLocal(env), {
+    path: ['EMAIL_VERIFICATION'],
+  })
+  .refine((env) => env.SIMULATED_TRADERS === 'off' || isLocal(env), {
+    path: ['SIMULATED_TRADERS'],
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

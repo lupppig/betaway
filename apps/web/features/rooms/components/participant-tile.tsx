@@ -18,7 +18,7 @@ export function ParticipantTile({ camera }: { camera: TrackReferenceOrPlaceholde
 
   return (
     <li
-      className={`relative isolate min-h-44 overflow-hidden rounded-md bg-surface-raised outline-3 -outline-offset-3 transition-[outline-color] duration-150 ${speaking ? 'outline-lime' : 'outline-transparent'}`}
+      className={`relative isolate min-h-44 overflow-hidden rounded-md bg-surface-raised outline-3 -outline-offset-3 transition-[outline-color] duration-150 ${speaking ? 'outline-brand' : 'outline-transparent'}`}
     >
       {isTrackReference(camera) && !cameraOff ? (
         <VideoTrack

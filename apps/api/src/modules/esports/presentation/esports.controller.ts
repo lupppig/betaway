@@ -37,7 +37,6 @@ const BET_PER_USER: RateLimit = { name: 'bet-user', attempts: 60, windowSeconds:
 
 /** Betting on esports with test money. Real money needs section 21 of skills.md first. */
 @Controller('esports')
-@UseGuards(SessionGuard)
 @UseFilters(EsportsErrorFilter, WalletErrorFilter)
 export class EsportsController {
   constructor(
@@ -46,6 +45,7 @@ export class EsportsController {
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
   ) {}
 
+  /** Open to visitors, like `events/:id`, so that they can see the odds before joining. */
   @Get('events')
   list(): Promise<EsportsEventsResponse> {
     return this.events.list();
@@ -53,11 +53,12 @@ export class EsportsController {
 
   @Get('events/:id')
   get(@Param('id', eventId) id: string): Promise<EsportsEventResponse> {
-    return this.events.get(id);
+    return this.events.show(id);
   }
 
   /** The player's own latest bets, on one event or on all of them. */
   @Get('bets')
+  @UseGuards(SessionGuard)
   bets(
     @CurrentAccount() { id: userId }: Account,
     @Query(new ZodBodyPipe(betsQuerySchema)) query: BetsQuery,
@@ -67,6 +68,7 @@ export class EsportsController {
 
   /** Answers with the player's bets on the event. */
   @Post('markets/:id/bets')
+  @UseGuards(SessionGuard)
   async place(
     @CurrentAccount() { id: userId }: Account,
     @Param('id', marketId) id: string,
@@ -78,6 +80,7 @@ export class EsportsController {
 
   /** Takes back the part that nobody has matched. */
   @Delete('bets/:id/offer')
+  @UseGuards(SessionGuard)
   async cancel(
     @CurrentAccount() { id: userId }: Account,
     @Param('id', new UuidPipe(() => new EsportsError('BET_NOT_FOUND'))) id: string,

@@ -52,6 +52,15 @@ export class RoomsService {
     return this.view(result.room);
   }
 
+  /**
+   * Lets someone into the room of a public challenge. Run it in the transaction that gives
+   * them a seat, so that nobody gets in without one.
+   */
+  async admit(roomId: string, userId: string): Promise<void> {
+    const result = await this.rooms.admit(roomId, userId, ROOM_CAPACITY);
+    if ('refused' in result) throw new RoomError(result.refused);
+  }
+
   /** The previous invite stops working at once. */
   async replaceInvite(roomId: string, userId: string): Promise<RoomView> {
     const room = await this.getRoomAsHost(roomId, userId);

@@ -18,9 +18,9 @@ export default async function RoomMatchesPage({
   const [room, page] = await Promise.all([getRoom(id), getRoomMatches(id, before)]);
   if (!room || !page) notFound();
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10 sm:px-12 lg:py-14">
+    <main className="max-w-3xl px-4 py-5 sm:px-6">
       <TextLink href={`/rooms/${room.id}`}>Back to {room.name}</TextLink>
-      <h1 className="mt-6 mb-8 text-4xl font-bold tracking-tight sm:text-5xl">Past matches</h1>
+      <h1 className="mt-6 mb-8 text-2xl font-extrabold tracking-tight">Past matches</h1>
       <MatchPages
         page={page}
         isFirst={before === undefined}

@@ -66,7 +66,7 @@ test('three players finish a match of rock-paper-scissors and see it in their re
 
   // The result joins the room's past matches without a reload, and each player's record.
   await expect(chidi.getByRole('list', { name: 'Past matches' })).toContainText('Ada won');
-  await tunde.getByRole('navigation').getByRole('link', { name: 'Record' }).click();
+  await tunde.goto('/record');
   await expect(tunde.getByRole('heading', { name: 'Your record' })).toBeVisible();
   await expect(tunde.getByRole('definition').nth(1)).toHaveText('1');
   await expect(

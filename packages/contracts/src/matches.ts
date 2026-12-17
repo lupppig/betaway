@@ -267,6 +267,8 @@ export const matchSchema = z.object({
   /** Fixed when the match is opened, so everyone accepts the same terms. */
   stake: amountSchema,
   prizeSplit: z.array(z.int()),
+  /** The players a public challenge needs. Null for a match in a private room. */
+  seats: z.int().nullable(),
   /** The stakes of everyone who has accepted. */
   pot: amountSchema,
   openedBy: z.uuid(),

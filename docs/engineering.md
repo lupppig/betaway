@@ -20,7 +20,8 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working        |
 | API with validated configuration and health checks                                   | Working        |
 | Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
-| Landing page, signed-in navigation and chip toss                                     | Working        |
+| Public betting front page, navigation and bet slip                                   | Working        |
+| Public lobby: challenges that any player can take                                    | Working        |
 | Rooms: invite links, membership, host controls, audio/video calls                    | Working        |
 | Text chat in rooms                                                                   | Working        |
 | Rock-paper-scissors and dice duel for 2 to 8 players, with live updates              | Working        |
@@ -115,8 +116,11 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Build forms with `useApiForm`.** It validates with the shared contract, puts server errors beside their fields, and reports anything else in one place.
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
-- **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. Scroll-linked effects use CSS `view()` timelines, so there is no animation library. Put anything that moves continuously inside a `.moving` element, which pauses it on hover.
-- **Label simulated data.** Every screen with simulated esports events must show `SimulatedNotice`.
+- **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. There is no animation library.
+- **Label simulated data.** The bar under the header says that esports matches are simulated and money is test money. Keep it on every screen until that changes.
+- **Visitors can look around.** `/`, `/live/[id]` and `/games` need no account. Every other page in `app/(app)` calls `requireAccount`.
+- **The bet slip outlives the page.** `SlipProvider` is in the layout, and `SlipDock` shows the slip beside the odds, or as a sheet on small screens.
+- **The design is described in** [DESIGN.md](../apps/web/DESIGN.md).
 - **Check the claims.** [PRODUCT.md](../apps/web/PRODUCT.md) sets the voice and what public copy may say. Describe Betaway as a betting platform, and do not offer a bet that the user cannot place.
 
 The browser calls the API at `/api` on the web app's own address, and `proxy.ts` forwards the request. The session cookie is therefore first-party, and no CORS setup is needed. The proxy does not check access. The API does.
@@ -132,6 +136,8 @@ Anything sent between the API and web app is defined once, as a Zod schema in `p
 The API validates its environment at startup and refuses to start if a value is missing or malformed. The error names the variables but never prints values, which may be secrets. To add a variable, update `apps/api/src/config/env.ts` and `.env.example`.
 
 To register without opening the confirmation email, set `EMAIL_VERIFICATION=off` in your `.env` and restart `pnpm dev`. It only works on localhost. CI keeps verification on, so run the browser tests with `required` before you change registration or sign-in.
+
+`SIMULATED_TRADERS=on` also works only on localhost. An account called `simulated_traders` then offers odds with test money on the simulated matches, so that you can place bets without a second player. It never sees results. Never use it with real money: Betaway would be taking bets itself.
 
 ### Health checks
 
@@ -192,7 +198,8 @@ These apply from the first line of code in each area.
 - **A key names the event behind each transaction**, such as `match:<id>:<version>`. Using a key again changes nothing, so a retry cannot pay twice.
 - **A match and its money change together.** `MatchesService.save` runs both in one `UnitOfWork` transaction. `domain/prizes.ts` works out what moves by comparing the match before and after: accepting pays the stake into the match's pot, withdrawing or cancelling returns it, and finishing pays the prizes. Every change to a match must go through `save`.
 - **Prize splits add up to 100%**, and a match cannot start with fewer players than paid places. Players who tie share the prizes of the places they cover. Amounts round down, and the winner gets the remainder.
-- **Locks are taken in one order**: membership, then match, then ledger accounts by ID.
+- **The pot is the escrow.** Each match and each market has its own `POT` account. A stake moves there before play starts and leaves only as a prize, winnings or a returned stake. The web app calls this escrow.
+- **Locks are taken in one order**: room, membership, then match, then ledger accounts by ID.
 
 #### Payments (simulated)
 
@@ -252,6 +259,16 @@ These rules apply to all money code:
 - **Past matches are paged by ID,** newest first. Match IDs are UUIDv7, so they begin with their creation time.
 - **Do not build account deletion as a row delete.** Deleting a user also deletes the matches they opened, and so changes other players' records. Remove the personal data and keep the row.
 
+#### The public lobby
+
+A public challenge is a `Match` with `seats`, in a room made for it. `LobbyService` lists, posts and takes them.
+
+- **It starts by itself** when the last seat is taken. The opener cannot start it early.
+- **Taking a seat is one transaction:** joining the room, staking and starting. Someone who comes too late joins nothing and pays nothing.
+- **Equal terms are matched.** Posting first takes the oldest challenge with the same game, stake, seats and length from someone else. `matchNow: false` always posts.
+- **It closes after 10 minutes** like any invitation, and returns the stakes.
+- **The list is public** and shows usernames, wins and losses. Anyone can take any challenge: there are no ratings, and nothing yet stops two accounts from working together. Both are needed before real money.
+
 To add a game:
 
 1. Write its rules and tests in `domain/`. Use `roundsGame` if everyone moves once per round, or `boardGame` for two players on a board.
@@ -271,6 +288,7 @@ We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their res
 - **Settlement** happens in the transaction that saves the result, and only once. A result that was paid never changes. A map that was not played, or a cancelled match, makes its markets void and returns every stake.
 - **Locks.** Everything that changes an event, its markets or its bets locks the event's row first. Ledger accounts come after it. Bets on one market also queue in memory (`TurnQueue`), so that a rush on one market cannot use up the database connections.
 - **Repeats are safe.** `clientId` names a bet, so sending it again places nothing more.
+- **Visitors can read events** but have no live connection, so their page asks again every 5 seconds.
 - **Live updates** go through `EsportsChannel`. An event is public and never says who bets. Only the players concerned are told that their bets changed.
 
 The matches are **simulated**. `SimulatedEsportsFeed` invents teams, scores and results from the time and a random seed in Redis. To connect a real data company:

@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { StakeField } from '@/components/stake-field';
 import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
 import { formatMoney } from '@/lib/money';
 import { nameOf } from '@/lib/names';
@@ -73,7 +74,7 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
   if (opponents.length === 0) {
     return (
       <div>
-        <h2 className="text-2xl font-semibold">Open a match</h2>
+        <h2 className="text-lg font-bold">Open a match</h2>
         <p className="mt-2 text-muted">You need an opponent. Send someone your invite link.</p>
       </div>
     );
@@ -86,7 +87,7 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
         if (!open.pending && playerIds.length > 0 && !problem) open.run();
       }}
     >
-      <h2 className="text-2xl font-semibold">Open a match</h2>
+      <h2 className="text-lg font-bold">Open a match</h2>
       <div>
         <OptionTiles
           legend="Game"
@@ -143,26 +144,14 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
           ))}
         </div>
       </fieldset>
-      <div>
-        <label htmlFor="stake" className="block font-medium">
-          Stake each, in naira
-        </label>
-        <p id="stake-hint" className="mt-0.5 text-sm text-muted">
-          Leave it empty to play without a stake.
-        </p>
-        <input
-          id="stake"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={MAX_STAKE / MINOR_UNITS}
-          step={1}
-          aria-describedby="stake-hint"
-          value={stakeText}
-          onChange={(event) => setStakeText(event.target.value)}
-          className="mt-2 h-12 w-full rounded-md border border-control bg-ground px-3.5 text-base tabular-nums caret-lime"
-        />
-      </div>
+      <StakeField
+        label="Stake each"
+        hint="Leave it empty to play without a stake."
+        value={stakeText}
+        onChange={setStakeText}
+        min={0}
+        max={MAX_STAKE / MINOR_UNITS}
+      />
       {stake > 0 && (
         <>
           <PrizeSplitField players={Math.max(2, players)} value={split} onChange={setSplit} />

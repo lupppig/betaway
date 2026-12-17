@@ -29,16 +29,18 @@ export function BoardSide({ match, play, side, accountId }: BoardSideProps) {
   const tone = !running
     ? 'bg-surface-raised text-muted'
     : left < URGENT_MS
-      ? 'bg-amber text-ground'
-      : 'bg-lime text-ground';
+      ? 'bg-live text-ground'
+      : 'bg-ink text-ground';
   return (
     <div className="flex items-center justify-between gap-4">
       <p className="flex min-w-0 items-center gap-2">
-        <BoardPiece
-          kind={match.game === 'CHESS' ? 'KING' : 'MAN'}
-          colour={side.colour}
-          className="size-7 shrink-0"
-        />
+        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-board-light">
+          <BoardPiece
+            kind={match.game === 'CHESS' ? 'KING' : 'MAN'}
+            colour={side.colour}
+            className="size-8"
+          />
+        </span>
         <span className="sr-only">{colourNames(match.game)[side.colour]}: </span>
         <span className="min-w-0 truncate font-semibold">{name}</span>
         {side.playerId === accountId && <span className="text-muted">(you)</span>}
@@ -46,7 +48,7 @@ export function BoardSide({ match, play, side, accountId }: BoardSideProps) {
       <p
         role="timer"
         aria-label={`${name} has ${clock} left`}
-        className={`rounded-md px-3 py-1 font-display text-2xl font-bold tabular-nums ${tone}`}
+        className={`rounded-md px-3 py-1 font-display text-2xl font-extrabold tabular-nums ${tone}`}
       >
         {clock}
       </p>

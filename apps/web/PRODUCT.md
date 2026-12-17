@@ -8,37 +8,38 @@ web
 
 ## Users
 
-**Primary: friends who compete.** People who already play each other and want one place to challenge, talk and settle who won. They arrive in small groups, usually because one of them sent an invitation. The person who receives that invitation may know nothing about the product.
+**Primary: people who already bet.** Experienced bettors who know odds, markets and stakes, and want better prices than a bookmaker gives. They bet against strangers anywhere in the world, on esports and on games of skill and chance that they play themselves. They compare Betaway with the betting sites they use now, and judge it by odds, liquidity, speed and how safe their money looks.
 
-Later audiences, in no confirmed order: competitive gamers looking for opponents at their level, casual game players, and sports fans.
+**Secondary: people who play someone they know.** They arrive from an invite link and settle it in a private room. The person who receives the link may know nothing about the product.
 
 ## Product Purpose
 
-Betaway is a peer-to-peer betting platform. People stake on contests against people they know, and later against people they don't. Each competition has a room where participants can play or follow the contest, talk to each other and see the result.
-
-It should become where a group goes to settle who is better. No success metrics have been set.
+Betaway is a peer-to-peer betting platform. Players bet against each other on events, and play each other for stakes. Escrow holds every stake until the result is settled. No success metrics have been set.
 
 ## Positioning
 
-People compete against each other, never against the platform. The contest and the conversation happen in the same room.
+A betting exchange and a games lobby in one wallet. People bet against people, never against the house.
 
 ## Operating Context
 
-- A challenge usually starts in a group chat or in person, outside the product.
+- Most visits start at the odds or the lobby. Visitors look before they register.
+- Bettors act within seconds during live events. Odds, stake and payout must be readable at a glance.
 - Participants may be on a phone or a computer, with changing network quality. Audio and video must tolerate that.
 - Betaway will run some games itself, such as chess or rock-paper-scissors. Others happen elsewhere, such as EA Sports FC, and need a way to confirm the result.
 
 ## Capabilities and Constraints
 
-**Working now:** registration, email confirmation, sign-in, password recovery, a display name, and a heads-or-tails chip toss that stakes and stores nothing.
+**Working now:** registration, email confirmation, sign-in, password recovery, and a display name. Visitors can see the odds and the open challenges without an account.
+
+**The public lobby works with test money.** A player posts a challenge with a game, a stake and its terms, or takes one from a stranger. The winner takes the pot. There are no ratings.
 
 **Rooms work:** a signed-in user can open a room, invite people with a link, and hold an audio and video call of up to 8 people. Members can write to each other in the room's text chat. The host can remove a member, but not one who has accepted a match, until it ends. Members can play rock-paper-scissors or a dice duel there with 2 to 8 players, chess or checkers with 2, and Ludo with 2 to 4. The server rolls all dice. In the dice duel they are shown once everyone has rolled. Chess and checkers have a clock for each player, resignation and draws. Everyone else in the room can watch. Finished matches give each player a private record: wins, losses, head-to-head scores and past matches. Members also see their room's past matches.
 
-**Stakes work with test money only.** Every player starts with ₦10,000 of test money, which has no value. Deposits and withdrawals are simulated: no payment company is connected, and the player chooses the result on a page titled "Simulated payment". Whoever opens a match sets the stake and the prize split: winner takes all, top two, top three, or custom percentages that add up to 100. A draw returns both stakes. Betaway takes no fee. Every screen that shows a stake, pot or prize must say that it is test money.
+**Stakes work with test money only.** Every player starts with ₦10,000 of test money, which has no value. Deposits and withdrawals are simulated: no payment company is connected, and the player chooses the result on a page titled "Simulated payment". Whoever opens a match sets the stake and the prize split: winner takes all, top two, top three, or custom percentages that add up to 100. A draw returns both stakes. Betaway takes no fee. The bar under the header says on every screen that money is test money. Stakes are held in a separate ledger account for each match and market, which the interface calls escrow. It is not a licensed escrow service, so do not say that it is.
 
 **Esports betting works on simulated matches, with test money only.** It is an exchange: players bet against each other, never against Betaway. A player takes the best odds on offer or offers odds of their own, pre-match and in-play, on the match winner and each map winner. An offer that nobody takes is not a bet, and its stake is returned. Betaway takes no fee. The teams, scores and results are invented, because no data company is connected. Every screen that lists these matches must say that they are simulated.
 
-**Not built:** real-money stakes, real deposits and withdrawals, betting on real matches, every other game, ratings, matchmaking, tournaments, rankings and communities. Never present these as available. Sample data must be labelled as sample data.
+**Not built:** real-money stakes, real deposits and withdrawals, betting on real matches, sports, every other game, ratings, tournaments, rankings and communities. Never present these as available. Sample data must be labelled as sample data.
 
 **Betting**
 
@@ -67,7 +68,7 @@ People compete against each other, never against the platform. The contest and t
 
 ## Brand Commitments
 
-- The voice is competitive and a little ruthless between friends. It never mocks someone for losing money.
+- The voice is direct and professional, like a good trading or betting desk. It never mocks someone for losing money.
 - Copy is precise. Use the standard industry term and state exactly what happens. Slogans belong only in display headlines, never in instructions, labels or status text.
 - "Betaway" is a working name and may change. Do not build the visual identity, illustrations or wordplay around it.
 - Section 24 of the [handbook](../../skills.md) is binding for visual direction.
@@ -80,10 +81,10 @@ People compete against each other, never against the platform. The contest and t
 
 ## Product Principles
 
-1. **Built for the group.** Judge each decision by whether it helps a few friends start, play and settle a competition.
-2. **The invited friend matters most.** Someone who arrives from a link should understand what they were invited to and by whom.
+1. **Odds first.** The quickest path on every betting screen goes from the odds to the slip to the bet.
+2. **Show where the money is.** Say what is staked, what is in escrow, what it pays and who can release it.
 3. **The result must be believed.** Show how it was decided, and give people a way to dispute it.
-4. **Talking is part of competing.** Keep the contest and the conversation together.
+4. **Strangers need proof.** Show an opponent's record before someone stakes against them.
 5. **Only promise what works.**
 
 ## Accessibility & Inclusion

@@ -1,19 +1,24 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { Archivo } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
+// latin-ext has the naira sign.
+const archivo = Archivo({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['wdth'],
+  variable: '--font-archivo',
+});
 
 export const metadata: Metadata = {
-  title: { default: 'Betaway', template: '%s | Betaway' },
-  description: 'Peer-to-peer betting platform',
+  title: { default: 'Betaway: bet against people, not the house', template: '%s | Betaway' },
+  description:
+    'A peer-to-peer betting exchange. Bet on esports and play board and dice games for stakes against other players.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+    <html lang="en" className={archivo.variable}>
       <body>{children}</body>
     </html>
   );

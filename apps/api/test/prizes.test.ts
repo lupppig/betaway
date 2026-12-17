@@ -15,6 +15,7 @@ function finished(scores: number[], prizeSplit: number[], stake = 1_000n): Match
     clockMinutes: null,
     stake,
     prizeSplit,
+    seats: null,
     version: 1,
     dueAt: null,
     winnerId: '0',

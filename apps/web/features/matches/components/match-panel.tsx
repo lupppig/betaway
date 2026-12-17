@@ -22,7 +22,7 @@ export function MatchPanel({ room, accountId, view, connected, onChange }: Match
   const { match, yourChoice } = view;
   const isOpen = match?.status === 'INVITING' || match?.status === 'PLAYING';
   return (
-    <section aria-label="Match" className="space-y-8 rounded-md bg-surface p-5 sm:p-6">
+    <section aria-label="Match" className="space-y-8 rounded-lg bg-surface p-4 sm:p-5">
       {isOpen && !connected && (
         <p role="status" className="font-semibold text-amber">
           Connecting to live updates…

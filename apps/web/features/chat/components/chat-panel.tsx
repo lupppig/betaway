@@ -32,8 +32,8 @@ export function ChatPanel({ roomId, accountId, isHost, chat }: ChatPanelProps) {
   }, [ownNewestId]);
 
   return (
-    <section aria-label="Chat" className="rounded-md bg-surface p-5 sm:p-6">
-      <h2 className="text-2xl font-semibold">Chat</h2>
+    <section aria-label="Chat" className="rounded-lg bg-surface p-5">
+      <h2 className="text-lg font-bold">Chat</h2>
       {/* Reversed, so the browser keeps the newest messages in view without any code. */}
       <div
         ref={scroller}

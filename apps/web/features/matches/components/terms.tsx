@@ -15,7 +15,7 @@ export function Terms({ match }: { match: MatchResponse }) {
     <div className="space-y-2">
       <dl
         aria-label="Terms"
-        className="divide-y divide-dashed divide-ground/25 rounded-md bg-ink px-4 py-1 text-ground tabular-nums"
+        className="divide-y divide-line rounded-md bg-surface-raised px-4 py-1 tabular-nums"
       >
         <Row label="Stake each" value={formatMoney(match.stake)} />
         <Row label={inviting ? `Pot if all ${possible} play` : 'Pot'} value={formatMoney(pot)} />
