@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ButtonLink } from '@/components/button-link';
 import { RefreshEvery } from '@/components/refresh-every';
+import { TextLink } from '@/components/text-link';
 import { requireAccount } from '@/features/accounts/session';
 import { RecentBets } from '@/features/esports/components/recent-bets';
 import { getBets } from '@/features/esports/data';
@@ -18,7 +19,10 @@ export default async function BetsPage() {
   return (
     <main className="max-w-4xl space-y-7 px-4 py-5 sm:px-6">
       <RefreshEvery seconds={5} />
-      <h1 className="text-2xl font-extrabold tracking-tight">My bets</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h1 className="text-2xl font-extrabold tracking-tight">My bets</h1>
+        <TextLink href="/analysis">Profit and loss</TextLink>
+      </div>
       {bets.length === 0 ? (
         <div className="rounded-lg bg-surface px-4 py-8">
           <p className="mb-4 text-muted">

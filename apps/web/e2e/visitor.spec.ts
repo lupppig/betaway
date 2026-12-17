@@ -25,7 +25,7 @@ test('a visitor can see open challenges, and pages of an account need one', asyn
   await expect(page.getByRole('heading', { name: 'Open challenges' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in to play' })).toBeVisible();
 
-  for (const path of ['/bets', '/rooms', '/wallet', '/record', '/account']) {
+  for (const path of ['/bets', '/rooms', '/wallet', '/analysis', '/record', '/account']) {
     await page.goto(path);
     await expect(page).toHaveURL('/sign-in');
   }

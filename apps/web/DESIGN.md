@@ -15,6 +15,7 @@ Established betting sites and exchanges: sports and games on the left, dense row
 | `home`, `away`                                   | The two sides of a market: odds, badges and offers     |
 | `live`                                           | Something is happening now, or time is running out     |
 | `positive`                                       | Money won, and what a bet pays                         |
+| `profit`, `loss`                                 | Lines of a graph, above and below break-even           |
 | `amber`                                          | Warnings and the test-money label                      |
 | `danger`                                         | Errors                                                 |
 | `board-*`, `ivory`, `ebony`, `pip-red`, `seat-*` | Boards, pieces and dice only                           |

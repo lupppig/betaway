@@ -21,6 +21,9 @@
   --color-amber: #ffad5c;
   --color-danger: #ff8f85;
   --color-positive: #43d98a;
+  /* Lines of a graph. Unlike positive and danger, they differ for colour-blind readers too. */
+  --color-profit: #17b890;
+  --color-loss: #d9382e;
 
   /* Boards and pieces look like the real things. */
   --color-board-light: #ecd3a8;

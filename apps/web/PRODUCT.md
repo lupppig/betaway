@@ -39,6 +39,8 @@ A betting exchange and a games lobby in one wallet. People bet against people, n
 
 **Esports betting works on simulated matches, with test money only.** It is an exchange: players bet against each other, never against Betaway. A player takes the best odds on offer or offers odds of their own, pre-match and in-play, on the match winner and each map winner. An offer that nobody takes is not a bet, and its stake is returned. Betaway takes no fee. The teams, scores and results are invented, because no data company is connected. Every screen that lists these matches must say that they are simulated.
 
+**Profit and loss works:** a player sees their running profit over the last day, week, month or year, with what they staked, their return on stakes, win rate, biggest win and loss, and a breakdown by game. Losses are shown as plainly as wins.
+
 **Not built:** real-money stakes, real deposits and withdrawals, betting on real matches, sports, every other game, ratings, tournaments, rankings and communities. Never present these as available. Sample data must be labelled as sample data.
 
 **Betting**
