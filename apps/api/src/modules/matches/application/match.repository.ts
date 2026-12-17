@@ -10,6 +10,7 @@ export interface NewMatch {
   clockMinutes: number | null;
   stake: bigint;
   prizeSplit: number[];
+  seats: number | null;
   dueAt: Date;
 }
 

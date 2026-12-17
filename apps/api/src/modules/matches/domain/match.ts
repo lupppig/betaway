@@ -31,6 +31,8 @@ export interface Match {
   stake: bigint;
   /** Each place's percentage of the pot, first place first. */
   prizeSplit: number[];
+  /** The players a public challenge needs. Null for a match in a private room. */
+  seats: number | null;
   version: number;
   dueAt: Date | null;
   /** Null until the match finishes, and after a draw. */
@@ -64,11 +66,33 @@ export function respond(match: Match, userId: string, accept: boolean): MatchCha
   const players = match.players.map((player) =>
     player.userId === userId ? { ...player, status: status } : player,
   );
-  const everyoneDeclined = players.every(
-    (player) => player.userId === match.openedBy || player.status === 'DECLINED',
-  );
+  // A public challenge stays open to everyone else.
+  const everyoneDeclined =
+    match.seats === null &&
+    players.every((player) => player.userId === match.openedBy || player.status === 'DECLINED');
   const changed = bump({ ...match, players });
   return { match: everyoneDeclined ? end(changed, 'CANCELLED') : changed, event: null };
+}
+
+/** Joins a public challenge, which starts once every seat is taken. */
+export function take(
+  match: Match,
+  userId: string,
+  now: Date,
+  shuffle: (playerIds: string[]) => string[],
+): MatchChange {
+  if (match.seats === null) throw new MatchError('MATCH_NOT_FOUND');
+  if (match.status !== 'INVITING' || !match.dueAt || match.dueAt <= now) {
+    throw new MatchError('CHALLENGE_TAKEN');
+  }
+  const others = match.players.filter((player) => player.userId !== userId);
+  const you = match.players.find((player) => player.userId === userId);
+  if (you?.status === 'ACCEPTED') throw new MatchError('ALREADY_PLAYED');
+  const players: MatchPlayer[] = [...others, { userId, status: 'ACCEPTED', score: 0 }];
+  const joined = { ...match, players };
+  const playerIds = acceptedIds(joined);
+  if (playerIds.length < match.seats) return { match: bump(joined), event: null };
+  return begin(joined, playerIds, now, shuffle);
 }
 
 /** `shuffle` decides who plays first. It must be random, because going first can be better. */
@@ -80,12 +104,21 @@ export function start(
 ): MatchChange {
   requireStatus(match, 'INVITING');
   if (userId !== match.openedBy) throw new MatchError('OPENER_ONLY');
-  const playerIds = match.players
-    .filter(({ status }) => status === 'ACCEPTED')
-    .map((player) => player.userId);
+  // A public challenge starts by itself, with the number of players it promised.
+  if (match.seats !== null) throw new MatchError('NOT_ENOUGH_PLAYERS');
+  const playerIds = acceptedIds(match);
   // Every prize needs someone to win it.
   const needed = match.stake > 0n ? Math.max(MIN_PLAYERS, match.prizeSplit.length) : MIN_PLAYERS;
   if (playerIds.length < needed) throw new MatchError('NOT_ENOUGH_PLAYERS');
+  return begin(match, playerIds, now, shuffle);
+}
+
+function begin(
+  match: Match,
+  playerIds: string[],
+  now: Date,
+  shuffle: (playerIds: string[]) => string[],
+): MatchChange {
   const { totalRounds, clockMinutes } = match;
   return play(
     match,
@@ -203,6 +236,8 @@ function play(match: Match, event: MatchEvent, now: Date): MatchChange {
 export const isDrawn = ({ status, play }: Match): boolean =>
   status === 'FINISHED' && play?.outcome?.type === 'DRAWN';
 
+const acceptedIds = ({ players }: Match) =>
+  players.filter(({ status }) => status === 'ACCEPTED').map(({ userId }) => userId);
 const isOpen = ({ status }: Match) => status === 'INVITING' || status === 'PLAYING';
 const after = (now: Date, milliseconds: number) => new Date(now.getTime() + milliseconds);
 const bump = (match: Match): Match => ({ ...match, version: match.version + 1 });

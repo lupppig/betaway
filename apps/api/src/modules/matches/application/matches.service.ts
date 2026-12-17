@@ -4,6 +4,7 @@ import type {
   MoveInput,
   MoveTokenInput,
   OpenMatchInput,
+  PostChallengeInput,
   RollInput,
 } from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
@@ -23,6 +24,7 @@ import {
   removePlayer,
   respond,
   start,
+  take,
   timeOut,
   type Match,
   type MatchChange,
@@ -74,12 +76,51 @@ export class MatchesService {
         clockMinutes: input.clockMinutes ?? null,
         stake: BigInt(input.stake),
         prizeSplit: input.prizeSplit,
+        seats: null,
         dueAt: inviteDeadline(new Date()),
       });
       if (opened) await this.moveMoney(null, opened);
       return opened;
     });
     if (!match) throw new MatchError('MATCH_ALREADY_OPEN');
+    return this.publish(match);
+  }
+
+  /** Opens a room for a challenge that anyone can take, and stakes the opener's money. */
+  async post(userId: string, name: string, input: PostChallengeInput): Promise<MatchView> {
+    const match = await this.work.transaction(async () => {
+      const { room } = await this.rooms.create(name, userId);
+      const opened = await this.matches.open({
+        roomId: room.id,
+        openedBy: userId,
+        opponentIds: [],
+        game: input.game,
+        totalRounds: input.totalRounds ?? null,
+        clockMinutes: input.clockMinutes ?? null,
+        stake: BigInt(input.stake),
+        prizeSplit: [100],
+        seats: input.seats,
+        dueAt: inviteDeadline(new Date()),
+      });
+      // The room is new, so nothing else can be open in it.
+      await this.moveMoney(null, opened!);
+      return opened!;
+    });
+    return this.view(match);
+  }
+
+  /** Takes a seat in a public challenge. The last one starts the match. */
+  async take(matchId: string, userId: string): Promise<MatchView> {
+    const current = await this.matches.find(matchId);
+    if (!current || current.seats === null) throw new MatchError('MATCH_NOT_FOUND');
+    const match = await this.work.transaction(async () => {
+      await this.rooms.admit(current.roomId, userId);
+      return this.save(matchId, (latest) =>
+        take(latest, userId, new Date(), (playerIds) => this.dice.shuffle(playerIds)),
+      );
+    });
+    if (!match) throw new MatchError('MATCH_NOT_FOUND');
+    this.channel.publish(match.roomId, { type: 'room.updated' });
     return this.publish(match);
   }
 

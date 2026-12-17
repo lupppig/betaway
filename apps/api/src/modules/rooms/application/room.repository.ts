@@ -7,12 +7,17 @@ export abstract class RoomRepository {
   abstract create(name: string, hostId: string, invite: Invite): Promise<Room>;
   /** A room this user belongs to, whether open or closed. */
   abstract findForMember(roomId: string, userId: string): Promise<Room | null>;
-  /** The open rooms this user belongs to, newest first. */
+  /**
+   * The open rooms this user belongs to, newest first. A room made for a public challenge
+   * counts only while a match is open in it.
+   */
   abstract listOpenForMember(userId: string): Promise<Room[]>;
   /** The open room that this unexpired invite leads to. */
   abstract findByInvite(inviteToken: string): Promise<Room | null>;
   /** Adds the user unless the room is full. Joining twice changes nothing. */
   abstract join(inviteToken: string, userId: string, capacity: number): Promise<JoinResult>;
+  /** The same without an invite, for a game that is open to everyone. */
+  abstract admit(roomId: string, userId: string, capacity: number): Promise<JoinResult>;
   abstract replaceInvite(roomId: string, invite: Invite): Promise<void>;
   /**
    * Whether the user is a member of this open room. Until the transaction ends, nobody can

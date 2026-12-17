@@ -44,7 +44,14 @@ export class PrismaRoomRepository extends RoomRepository {
 
   async listOpenForMember(userId: string): Promise<Room[]> {
     const rows = await this.db.room.findMany({
-      where: { closedAt: null, members: { some: { userId } } },
+      where: {
+        closedAt: null,
+        members: { some: { userId } },
+        OR: [
+          { matches: { none: { seats: { not: null } } } },
+          { matches: { some: { status: { in: ['INVITING', 'PLAYING'] } } } },
+        ],
+      },
       include: WITH_PEOPLE,
       orderBy: { createdAt: 'desc' },
       take: LIST_LIMIT,
@@ -67,21 +74,15 @@ export class PrismaRoomRepository extends RoomRepository {
         SELECT "id" FROM "Room"
         WHERE "inviteToken" = ${inviteToken} AND "inviteExpiresAt" > now() AND "closedAt" IS NULL
         FOR UPDATE`;
-      if (!locked) return { refused: 'INVITE_INVALID' };
+      return locked ? addMember(tx, locked.id, userId, capacity) : { refused: 'INVITE_INVALID' };
+    });
+  }
 
-      const roomId = locked.id;
-      const banned = await tx.roomBan.findUnique({ where: { roomId_userId: { roomId, userId } } });
-      if (banned) return { refused: 'REMOVED_FROM_ROOM' };
-      const members = await tx.roomMember.findMany({ where: { roomId }, select: { userId: true } });
-      if (!members.some((member) => member.userId === userId)) {
-        if (members.length >= capacity) return { refused: 'ROOM_FULL' };
-        await tx.roomMember.create({ data: { roomId, userId, role: 'PLAYER' } });
-      }
-      const row = await tx.room.findUniqueOrThrow({
-        where: { id: roomId },
-        include: WITH_PEOPLE,
-      });
-      return { room: toRoom(row) };
+  async admit(roomId: string, userId: string, capacity: number): Promise<JoinResult> {
+    return this.database.transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw<unknown[]>`
+        SELECT 1 FROM "Room" WHERE "id" = ${roomId}::uuid AND "closedAt" IS NULL FOR UPDATE`;
+      return locked ? addMember(tx, roomId, userId, capacity) : { refused: 'INVITE_INVALID' };
     });
   }
 
@@ -118,6 +119,24 @@ export class PrismaRoomRepository extends RoomRepository {
       data: { closedAt: new Date() },
     });
   }
+}
+
+/** The caller has locked the room. */
+async function addMember(
+  tx: Prisma.TransactionClient,
+  roomId: string,
+  userId: string,
+  capacity: number,
+): Promise<JoinResult> {
+  const banned = await tx.roomBan.findUnique({ where: { roomId_userId: { roomId, userId } } });
+  if (banned) return { refused: 'REMOVED_FROM_ROOM' };
+  const members = await tx.roomMember.findMany({ where: { roomId }, select: { userId: true } });
+  if (!members.some((member) => member.userId === userId)) {
+    if (members.length >= capacity) return { refused: 'ROOM_FULL' };
+    await tx.roomMember.create({ data: { roomId, userId, role: 'PLAYER' } });
+  }
+  const row = await tx.room.findUniqueOrThrow({ where: { id: roomId }, include: WITH_PEOPLE });
+  return { room: toRoom(row) };
 }
 
 function toRoom({ bans, ...room }: RoomRow): Room {

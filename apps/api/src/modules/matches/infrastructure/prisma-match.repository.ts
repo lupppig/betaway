@@ -35,6 +35,7 @@ export class PrismaMatchRepository extends MatchRepository {
             clockMinutes: match.clockMinutes,
             stake: match.stake,
             prizeSplit: match.prizeSplit,
+            seats: match.seats,
             dueAt: match.dueAt,
           },
         ],
@@ -112,9 +113,11 @@ export class PrismaMatchRepository extends MatchRepository {
       for (const player of match.players) {
         const old = before.players.find(({ userId }) => userId === player.userId);
         if (old?.status === player.status && old.score === player.score) continue;
-        await tx.matchPlayer.update({
-          where: { matchId_userId: { matchId, userId: player.userId } },
-          data: { status: player.status, score: player.score },
+        const { userId, status, score } = player;
+        await tx.matchPlayer.upsert({
+          where: { matchId_userId: { matchId, userId } },
+          update: { status, score },
+          create: { matchId, userId, status, score },
         });
       }
       return { before, after: match };
@@ -143,6 +146,7 @@ function toMatch(row: MatchRow): Match {
     clockMinutes: row.clockMinutes,
     stake: row.stake,
     prizeSplit: row.prizeSplit,
+    seats: row.seats,
     version: row.version,
     dueAt: row.dueAt,
     winnerId: row.winnerId,

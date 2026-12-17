@@ -13,6 +13,10 @@ const RESPONSES: Record<MatchErrorCode, { status: HttpStatus; message: string }>
     status: HttpStatus.CONFLICT,
     message: 'The match has moved on, so this no longer applies.',
   },
+  CHALLENGE_TAKEN: {
+    status: HttpStatus.CONFLICT,
+    message: 'This challenge is no longer open. Your stake was not taken.',
+  },
   NOT_ENOUGH_PLAYERS: {
     status: HttpStatus.CONFLICT,
     message:
