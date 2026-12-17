@@ -54,6 +54,17 @@
   .dice-tumble + .dice-tumble {
     animation-duration: 900ms;
   }
+  .piece-land {
+    animation: piece-land 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ludo-token {
+    transition:
+      left 450ms cubic-bezier(0.16, 1, 0.3, 1),
+      top 450ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ludo-token-ready > svg {
+    animation: token-ready 900ms ease-in-out infinite alternate;
+  }
   .message-slam {
     animation: message-slam 420ms cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -213,6 +224,17 @@
   }
   60% {
     transform: translateY(0) rotate(14deg);
+  }
+}
+@keyframes piece-land {
+  from {
+    scale: 1.35;
+    translate: 0 -18%;
+  }
+}
+@keyframes token-ready {
+  to {
+    scale: 1.22;
   }
 }
 @keyframes message-slam {

@@ -121,6 +121,9 @@ model RoomBan {
 enum Game {
   ROCK_PAPER_SCISSORS
   DICE_DUEL
+  CHESS
+  CHECKERS
+  LUDO
 }
 
 enum MatchStatus {
@@ -142,11 +145,15 @@ model Match {
   status     MatchStatus @default(INVITING)
   /// The default is the game of every match from before there was a second one.
   game       Game        @default(ROCK_PAPER_SCISSORS)
-  rounds     Int
+  /// Null for games that are not played in rounds.
+  rounds     Int?
+  /// Each player's thinking time. Null for games without clocks.
+  clockMinutes Int?
   /// What each player pays into the pot, in kobo of test money. 0 for a match without a stake.
   stake      BigInt      @default(0)
   /// Each place's percentage of the pot, first place first.
   prizeSplit Int[]       @default([100])
+  /// Null until the match finishes, and after a draw.
   winnerId   String?     @db.Uuid
   /// Grows with every change. Orders events, and lets clients ignore late updates.
   version    Int         @default(1)

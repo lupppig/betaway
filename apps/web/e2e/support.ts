@@ -64,3 +64,29 @@ export async function openSession(browser: Browser, options: BrowserContextOptio
   const page = await context.newPage();
   return { page, user: await createAccount(page.request) };
 }
+
+/** The match in a room page. "Past matches" is a separate region. */
+export const matchPanel = (page: Page) => page.getByRole('region', { name: 'Match', exact: true });
+
+/** Opens a room with a named user in each page. The first one is the host. */
+export async function openRoom(
+  browser: Browser,
+  options: BrowserContextOptions,
+  displayNames: string[],
+): Promise<Page[]> {
+  const pages: Page[] = [];
+  for (const displayName of displayNames) {
+    const { page, user } = await openSession(browser, options);
+    await page.request.post('/api/sessions', { data: { email: user.email, password } });
+    await page.request.patch('/api/accounts/me', { data: { displayName } });
+    pages.push(page);
+  }
+  const [host, ...guests] = pages as [Page, ...Page[]];
+  const created = await host.request.post('/api/rooms', { data: { name: 'Game night' } });
+  const room = (await created.json()) as { id: string; invite: { token: string } };
+  for (const guest of guests) {
+    await guest.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
+  }
+  for (const page of pages) await page.goto(`/rooms/${room.id}`);
+  return pages;
+}

@@ -12,6 +12,7 @@ function finished(scores: number[], prizeSplit: number[], stake = 1_000n): Match
     game: 'ROCK_PAPER_SCISSORS',
     status: 'FINISHED',
     totalRounds: 3,
+    clockMinutes: null,
     stake,
     prizeSplit,
     version: 1,

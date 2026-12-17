@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { GAME_FORMATS } from '@betaway/contracts';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { DatabaseService } from '../../../infrastructure/database/database.service.js';
 import {
@@ -73,6 +74,14 @@ export class PrismaRecordRepository extends RecordRepository {
         },
       },
     });
-    return rows.map(({ createdAt, ...match }) => ({ ...match, openedAt: createdAt }));
+    return rows.map(({ createdAt, ...match }) => ({
+      ...match,
+      openedAt: createdAt,
+      // Only games for two can be drawn. A winner who deleted their account has no player row.
+      drawn:
+        match.winnerId === null &&
+        GAME_FORMATS[match.game].maxPlayers === 2 &&
+        match.players.length === 2,
+    }));
   }
 }

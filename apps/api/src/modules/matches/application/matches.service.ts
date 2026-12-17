@@ -1,20 +1,27 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ChooseInput, OpenMatchInput, RollInput } from '@betaway/contracts';
+import type {
+  ChooseInput,
+  MoveInput,
+  MoveTokenInput,
+  OpenMatchInput,
+  RollInput,
+} from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { ProfileService } from '../../accounts/application/profile.service.js';
 import type { PublicProfile } from '../../accounts/domain/account.js';
 import { RoomChannel } from '../../rooms/application/room-channel.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
 import { WalletService } from '../../wallet/application/wallet.service.js';
+import type { Action } from '../domain/game-engine.js';
 import { MatchError } from '../domain/match-error.js';
 import {
+  act,
   cancel,
-  choose,
   closeRoom,
   inviteDeadline,
+  movePiece,
   removePlayer,
   respond,
-  roll,
   start,
   timeOut,
   type Match,
@@ -63,7 +70,8 @@ export class MatchesService {
         openedBy: userId,
         opponentIds: input.playerIds,
         game: input.game,
-        totalRounds: input.totalRounds,
+        totalRounds: input.totalRounds ?? null,
+        clockMinutes: input.clockMinutes ?? null,
         stake: BigInt(input.stake),
         prizeSplit: input.prizeSplit,
         dueAt: inviteDeadline(new Date()),
@@ -80,17 +88,41 @@ export class MatchesService {
   }
 
   start(matchId: string, userId: string): Promise<MatchView> {
-    return this.change(matchId, userId, (match) => start(match, userId, new Date()));
-  }
-
-  choose(matchId: string, userId: string, input: ChooseInput): Promise<MatchView> {
-    return this.change(matchId, userId, (match) => choose(match, userId, input, new Date()));
-  }
-
-  roll(matchId: string, userId: string, { turn }: RollInput): Promise<MatchView> {
     return this.change(matchId, userId, (match) =>
-      roll(match, userId, { turn, dice: this.dice.roll() }, new Date()),
+      start(match, userId, new Date(), (playerIds) => this.dice.shuffle(playerIds)),
     );
+  }
+
+  choose(matchId: string, playerId: string, input: ChooseInput): Promise<MatchView> {
+    return this.act(matchId, playerId, () => ({ type: 'CHOSE', playerId, ...input }));
+  }
+
+  /** Rolls the dice that the match's game uses. */
+  roll(matchId: string, playerId: string, { turn }: RollInput): Promise<MatchView> {
+    return this.act(matchId, playerId, ({ game }) =>
+      game === 'LUDO'
+        ? { type: 'DIE_ROLLED', playerId, turn, die: this.dice.die() }
+        : { type: 'ROLLED', playerId, turn, dice: this.dice.roll() },
+    );
+  }
+
+  moveToken(matchId: string, playerId: string, input: MoveTokenInput): Promise<MatchView> {
+    return this.act(matchId, playerId, () => ({ type: 'TOKEN_MOVED', playerId, ...input }));
+  }
+
+  movePiece(matchId: string, playerId: string, { turn, move }: MoveInput): Promise<MatchView> {
+    return this.change(matchId, playerId, (match) =>
+      movePiece(match, playerId, { turn, ...move }, new Date()),
+    );
+  }
+
+  /** Offers a draw, or accepts the opponent's offer. */
+  offerDraw(matchId: string, playerId: string): Promise<MatchView> {
+    return this.act(matchId, playerId, () => ({ type: 'DRAW_OFFERED', playerId }));
+  }
+
+  resign(matchId: string, playerId: string): Promise<MatchView> {
+    return this.act(matchId, playerId, () => ({ type: 'RESIGNED', playerId }));
   }
 
   cancel(matchId: string, userId: string): Promise<MatchView> {
@@ -126,6 +158,14 @@ export class MatchesService {
   ): Promise<Match | null> {
     const id = await this.matches.findOpenId(roomId);
     return id ? this.save(id, decide) : null;
+  }
+
+  private act(
+    matchId: string,
+    userId: string,
+    decide: (match: Match) => Action,
+  ): Promise<MatchView> {
+    return this.change(matchId, userId, (match) => act(match, decide(match), new Date()));
   }
 
   private async change(

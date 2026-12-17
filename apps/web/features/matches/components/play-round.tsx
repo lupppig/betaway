@@ -6,34 +6,33 @@ import {
   type Game,
   type MatchResponse,
   type MatchViewResponse,
+  type RoundsPlayResponse,
 } from '@betaway/contracts';
-import { TestMoneyNotice } from '@/features/wallet/components/test-money-notice';
-import { formatMoney } from '@/lib/money';
 import { Notice } from '@/components/notice';
 import { useAction } from '@/lib/use-action';
 import { choose, rollDice } from '../api';
 import { ChoiceButtons } from './choice-buttons';
 import { CHOICE_NAMES } from './choice-symbol';
 import { Countdown } from './countdown';
+import { Pot } from './pot';
 import { RollButton } from './roll-button';
 import { RoundResult } from './round-result';
 import { Scoreboard } from './scoreboard';
 
 interface PlayRoundProps {
   match: MatchResponse;
+  play: RoundsPlayResponse;
   yourChoice: Choice | null;
   accountId: string;
   onChange: (view: MatchViewResponse) => void;
 }
 
-export function PlayRound({ match, yourChoice, accountId, onChange }: PlayRoundProps) {
+export function PlayRound({ match, play, yourChoice, accountId, onChange }: PlayRoundProps) {
   const pick = useAction(async (turn: number, choice: Choice) => {
     onChange(await choose(match.id, { turn, choice }));
   });
   const roll = useAction(async (turn: number) => onChange(await rollDice(match.id, { turn })));
   const error = pick.error ?? roll.error;
-  const { play } = match;
-  if (!play) return null;
 
   const playing = play.contenderIds.includes(accountId);
   const locked = play.movedIds.includes(accountId);
@@ -48,7 +47,11 @@ export function PlayRound({ match, yourChoice, accountId, onChange }: PlayRoundP
         </p>
       </div>
       {match.remainingMs !== null && (
-        <Countdown remainingMs={match.remainingMs} totalMs={ROUND_SECONDS * 1_000} />
+        <Countdown
+          key={play.turn}
+          remainingMs={match.remainingMs}
+          totalMs={ROUND_SECONDS * 1_000}
+        />
       )}
       {playing &&
         (match.game === 'DICE_DUEL' ? (
@@ -67,17 +70,7 @@ export function PlayRound({ match, yourChoice, accountId, onChange }: PlayRoundP
         <RoundResult key={play.turn} result={play.lastRound} match={match} />
       )}
       <Scoreboard match={match} accountId={accountId} />
-      {match.stake > 0 && (
-        <div>
-          <p className="font-semibold tabular-nums">
-            Pot {formatMoney(match.pot)},{' '}
-            {match.prizeSplit.length === 1
-              ? 'winner takes all'
-              : `shared ${match.prizeSplit.join('/')}`}
-          </p>
-          <TestMoneyNotice />
-        </div>
-      )}
+      <Pot match={match} />
     </div>
   );
 }

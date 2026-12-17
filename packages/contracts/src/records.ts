@@ -9,14 +9,14 @@ const playerSchema = z.object({
   displayName: z.string().nullable(),
 });
 
-/** Only finished matches count. Everyone who played and did not win, lost. */
+/** Only finished matches count. */
 export const playerRecordSchema = z.object({
   played: z.number().int(),
   won: z.number().int(),
   /** The opponents this user has played most, most matches first. */
   opponents: z.array(
     playerSchema.extend({
-      /** Matches both played. In a match of three or more, a third player may have won. */
+      /** Matches both played. The rest were drawn or won by a third player. */
       played: z.number().int(),
       won: z.number().int(),
       lost: z.number().int(),
@@ -29,8 +29,9 @@ export const pastMatchSchema = z.object({
   id: z.uuid(),
   game: gameSchema,
   openedAt: z.iso.datetime(),
-  /** Null if the winner has deleted their account. */
+  /** Null after a draw, or if the winner has deleted their account. */
   winnerId: z.uuid().nullable(),
+  drawn: z.boolean(),
   /** Highest score first. */
   players: z.array(playerSchema.extend({ score: z.number().int() })),
 });
