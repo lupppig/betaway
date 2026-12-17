@@ -1,4 +1,4 @@
-import type { EsportsGame, Outcome } from '@betaway/contracts';
+import type { EventGame, MarketKind, MatchClock, Outcome } from '@betaway/contracts';
 
 export type EventStatus = 'UPCOMING' | 'LIVE' | 'FINISHED' | 'CANCELLED';
 export type MarketStatus = 'OPEN' | 'SUSPENDED' | 'SETTLED' | 'VOID';
@@ -13,21 +13,25 @@ export type MapScore = {
 export interface FeedEvent {
   /** The feed's own ID. */
   externalId: string;
-  game: EsportsGame;
+  game: EventGame;
   tournament: string;
   home: string;
   away: string;
   bestOf: number;
   startsAt: Date;
   status: EventStatus;
+  /** In football, one entry with the goals and no winner. */
   maps: MapScore[];
+  /** Null before the match, and for games without a match clock. */
+  clock: MatchClock;
   /** The result may be about to change, or just has, so nobody may bet. */
   suspended: boolean;
 }
 
 export interface Market {
   id: string;
-  /** 0 is the winner of the event. */
+  kind: MarketKind;
+  /** 0 is the whole event. */
   map: number;
   status: MarketStatus;
   result: Outcome | null;
@@ -53,16 +57,50 @@ export function winnerOf({ maps, bestOf }: Pick<FeedEvent, 'maps' | 'bestOf'>): 
   return won('HOME') > bestOf / 2 ? 'HOME' : won('AWAY') > bestOf / 2 ? 'AWAY' : null;
 }
 
+/** The markets that an event of this game has. */
+export function marketsOf({
+  game,
+  bestOf,
+}: Pick<FeedEvent, 'game' | 'bestOf'>): Pick<Market, 'kind' | 'map'>[] {
+  if (game === 'FOOTBALL') {
+    const kinds = ['HOME_WIN', 'DRAW', 'AWAY_WIN', 'OVER_2_5', 'BOTH_SCORE'] as const;
+    return kinds.map((kind) => ({ kind, map: 0 }));
+  }
+  return Array.from({ length: bestOf + 1 }, (_, map) => ({ kind: 'WINNER', map }));
+}
+
+/** The answer to a question about goals, if the score stays as it is. */
+export function answerAt(
+  kind: Exclude<MarketKind, 'WINNER'>,
+  { home, away }: Pick<MapScore, 'home' | 'away'>,
+): Outcome {
+  const answers = {
+    HOME_WIN: home > away,
+    DRAW: home === away,
+    AWAY_WIN: away > home,
+    OVER_2_5: home + away > 2,
+    BOTH_SCORE: home > 0 && away > 0,
+  };
+  return answers[kind] ? 'HOME' : 'AWAY';
+}
+
+/** The result that a report gives a market, or null while there is none. */
+function resultOf({ kind, map }: Market, report: FeedEvent): Outcome | null {
+  // A map counts as soon as it ends, and the whole event only once the feed says it is over.
+  // That includes goals: a referee can still take one back.
+  if (map > 0) return report.maps[map - 1]?.winner ?? null;
+  if (report.status !== 'FINISHED') return null;
+  if (kind === 'WINNER') return winnerOf(report);
+  const goals = report.maps[0];
+  return goals ? answerAt(kind, goals) : null;
+}
+
 /** What a report from the feed means for a market. A market that is decided never changes. */
 export function nextMarket(market: Market, report: FeedEvent): Market {
   if (isDecided(market)) return market;
   if (report.status === 'CANCELLED') return { ...market, status: 'VOID' };
-  const result =
-    market.map === 0 ? winnerOf(report) : (report.maps[market.map - 1]?.winner ?? null);
-  // The event's winner counts only once the feed says that it is over.
-  if (result && (market.map > 0 || report.status === 'FINISHED')) {
-    return { ...market, status: 'SETTLED', result };
-  }
+  const result = resultOf(market, report);
+  if (result) return { ...market, status: 'SETTLED', result };
   // A map that was never needed, or a result that the feed cannot give.
   if (report.status === 'FINISHED') return { ...market, status: 'VOID' };
   return { ...market, status: report.suspended ? 'SUSPENDED' : 'OPEN' };

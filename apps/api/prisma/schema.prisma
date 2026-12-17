@@ -346,7 +346,9 @@ model Payment {
   @@index([userId, status, createdAt])
 }
 
+/// What an event is played in. Football came after the table had its name.
 enum EsportsGame {
+  FOOTBALL
   CS2
   VALORANT
   DOTA_2
@@ -375,6 +377,8 @@ model EsportsEvent {
   status     EsportsEventStatus @default(UPCOMING)
   /// The score of each map so far, as the feed reported it. Always read with the event.
   maps       Json               @default("[]")
+  /// Where the match clock is, for sports that have one. Always read with the event.
+  clock      Json?
   /// Grows with every change to the event or its markets, so clients can ignore late updates.
   version    Int                @default(1)
   /// When the feed last reported it. Without news, live bets are refused.
@@ -386,6 +390,17 @@ model EsportsEvent {
   @@index([status, startsAt])
 }
 
+/// The questions a market can ask. All but WINNER are answered with yes or no.
+enum MarketKind {
+  /// Who wins the event or one of its maps.
+  WINNER
+  HOME_WIN
+  DRAW
+  AWAY_WIN
+  OVER_2_5
+  BOTH_SCORE
+}
+
 enum MarketStatus {
   OPEN
   SUSPENDED
@@ -394,6 +409,7 @@ enum MarketStatus {
   VOID
 }
 
+/// The two answers of a market. For a question of yes or no, HOME is yes and AWAY is no.
 enum Outcome {
   HOME
   AWAY
@@ -404,7 +420,8 @@ enum Outcome {
 model Market {
   id      String       @id @default(uuid(7)) @db.Uuid
   eventId String       @db.Uuid
-  /// The map whose winner it asks for. 0 asks for the winner of the whole event.
+  kind    MarketKind   @default(WINNER)
+  /// The map it asks about. 0 is the whole event.
   map     Int
   status  MarketStatus @default(OPEN)
   result  Outcome?
@@ -412,7 +429,7 @@ model Market {
   event  EsportsEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
   orders BetOrder[]
 
-  @@unique([eventId, map])
+  @@unique([eventId, map, kind])
 }
 
 /// Reason: what one player asked for. It can be matched in parts by several others, and its

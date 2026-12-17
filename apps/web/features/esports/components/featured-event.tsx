@@ -1,15 +1,14 @@
-import { OUTCOMES, type EsportsEventResponse, type Outcome } from '@betaway/contracts';
+import type { EsportsEventResponse, Outcome } from '@betaway/contracts';
 import Link from 'next/link';
 import { formatMoney } from '@/lib/money';
-import { GAME_NAMES, mapsWon, teamOf } from '../text';
+import { GAME_NAMES, scoreOf, teamOf } from '../text';
 import { EventStatus } from './event-status';
-import { OddsButton } from './odds-button';
+import { MainOdds } from './main-odds';
 import { TeamBadge } from './team-badge';
 
 /** The live event with the most money on it, shown large. */
 export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
-  const market = event.markets[0];
-  const map = event.maps.at(-1);
+  const map = event.game === 'FOOTBALL' ? undefined : event.maps.at(-1);
   const matched = event.markets.reduce((sum, { matched }) => sum + matched, 0);
   return (
     <section aria-label="Featured match" className="versus rounded-lg p-4 sm:p-6">
@@ -26,9 +25,9 @@ export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
         <Team event={event} side="HOME" />
         <p className="text-center font-display font-extrabold tabular-nums">
           <span className="block text-4xl leading-none sm:text-6xl">
-            {mapsWon(event, 'HOME')}
+            {scoreOf(event, 'HOME')}
             <span className="px-1.5 text-muted sm:px-3">:</span>
-            {mapsWon(event, 'AWAY')}
+            {scoreOf(event, 'AWAY')}
           </span>
           {map && (
             <span className="mt-2 block text-sm font-semibold">
@@ -38,13 +37,9 @@ export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
         </p>
         <Team event={event} side="AWAY" />
       </div>
-      {market && (
-        <div className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-ground p-2">
-          {OUTCOMES.map((outcome) => (
-            <OddsButton key={outcome} event={event} market={market} outcome={outcome} />
-          ))}
-        </div>
-      )}
+      <div className="mt-5 rounded-lg bg-ground p-2">
+        <MainOdds event={event} />
+      </div>
       <p className="mt-3 text-sm">
         <Link
           href={`/live/${event.id}`}

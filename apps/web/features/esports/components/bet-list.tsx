@@ -6,7 +6,7 @@ import { Notice } from '@/components/notice';
 import { formatMoney } from '@/lib/money';
 import { useAction } from '@/lib/use-action';
 import { cancelOffer } from '../api';
-import { marketName, teamOf } from '../text';
+import { marketName, selectionName } from '../text';
 
 interface BetListProps {
   bets: BetResponse[];
@@ -36,8 +36,10 @@ export function BetList({ bets, showEvent = false, onChange }: BetListProps) {
           <li key={bet.id} className="space-y-1 px-4 py-3 tabular-nums">
             <p className="flex items-baseline justify-between gap-4">
               <span className="min-w-0 font-semibold break-words">
-                {teamOf(bet, bet.outcome)}
-                <span className="font-normal text-muted">, {marketName(bet.map)}</span>
+                {selectionName(bet, bet, bet.outcome)}
+                {bet.kind === 'WINNER' && (
+                  <span className="font-normal text-muted">, {marketName(bet, bet)}</span>
+                )}
               </span>
               <span className={`shrink-0 font-semibold ${RESULTS[bet.status].className}`}>
                 {bet.matched > 0 ? RESULTS[bet.status].text : 'Offered'}

@@ -21,7 +21,7 @@ import { formatMoney } from '@/lib/money';
 import { useAction } from '@/lib/use-action';
 import { placeBet } from '../api';
 import type { Selection } from '../slip';
-import { marketName, opposite, teamOf } from '../text';
+import { marketName, opposite, selectionName, sideOf, teamOf } from '../text';
 import { useEvent } from '../use-event';
 import { TeamBadge } from './team-badge';
 
@@ -57,7 +57,7 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
   const availableShares = market.available[outcome]
     .filter((level) => level.price <= price)
     .reduce((sum, level) => sum + level.shares, 0);
-  const team = teamOf(event, outcome);
+  const side = sideOf(market, outcome);
   const isOpen = market.status === 'OPEN';
   const oddsMoved = isTaking && best?.price !== seen;
 
@@ -99,11 +99,15 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
         </button>
       </div>
       <div className="flex items-center gap-3">
-        <TeamBadge team={team} side={outcome} className="size-11 text-lg" />
+        {side && <TeamBadge team={teamOf(event, side)} side={side} className="size-11 text-lg" />}
         <div className="min-w-0 flex-1">
-          <p className="text-lg leading-tight font-extrabold break-words">{team}</p>
+          <p className="text-lg leading-tight font-extrabold break-words">
+            {selectionName(event, market, outcome)}
+          </p>
           <p className="text-sm text-muted">
-            {marketName(market.map)}, against {teamOf(event, opposite(outcome))}
+            {market.kind === 'WINNER'
+              ? `${marketName(event, market)}, against ${teamOf(event, opposite(outcome))}`
+              : `${event.home} v ${event.away}`}
           </p>
         </div>
         <p

@@ -27,6 +27,7 @@ export function toEventResponse(
     startsAt: event.startsAt.toISOString(),
     status: event.status,
     maps: event.maps,
+    clock: event.clock,
     version: event.version,
     simulated,
     markets: event.markets.map((market) => toMarketResponse(market, book, accepting)),
@@ -34,7 +35,7 @@ export function toEventResponse(
 }
 
 function toMarketResponse(market: Market, book: Book, accepting: boolean): MarketResponse {
-  const { id, map, status, result } = market;
+  const { id, kind, map, status, result } = market;
   // Whoever offers on one outcome sells the other one for the rest of the payout.
   const availableOn = (outcome: Outcome) =>
     book.levels
@@ -43,6 +44,7 @@ function toMarketResponse(market: Market, book: Book, accepting: boolean): Marke
   const [home, away] = OUTCOMES.map(availableOn);
   return {
     id,
+    kind,
     map,
     status: status === 'OPEN' && !accepting ? 'SUSPENDED' : status,
     result,
@@ -58,6 +60,7 @@ export function toBetResponse({ event, market, ...order }: OrderDetails): BetRes
     marketId: market.id,
     home: event.home,
     away: event.away,
+    kind: market.kind,
     map: market.map,
     outcome: order.outcome,
     price: order.price,

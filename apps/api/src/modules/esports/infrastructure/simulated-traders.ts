@@ -6,7 +6,13 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { MINOR_UNITS, OUTCOMES, SHARE_PAYOUT, type Outcome } from '@betaway/contracts';
+import {
+  MINOR_UNITS,
+  OUTCOMES,
+  SHARE_PAYOUT,
+  type MarketKind,
+  type Outcome,
+} from '@betaway/contracts';
 import { ENV, type Env } from '../../../config/env.js';
 import { DatabaseService } from '../../../infrastructure/database/database.service.js';
 import { WalletService } from '../../wallet/application/wallet.service.js';
@@ -14,7 +20,7 @@ import { BettingService } from '../application/betting.service.js';
 import { EsportsRepository } from '../application/esports.repository.js';
 import { EventsService } from '../application/events.service.js';
 import { EsportsError } from '../domain/esports-error.js';
-import type { EsportsEvent, Market } from '../domain/event.js';
+import { answerAt, type EsportsEvent, type Market } from '../domain/event.js';
 
 const USERNAME = 'simulated_traders';
 const INTERVAL_MS = 3_000;
@@ -95,7 +101,9 @@ export class SimulatedTraders implements OnApplicationBootstrap, OnModuleDestroy
     for (const market of event.markets) {
       if (market.status !== 'OPEN' || !isQuoted(event, market)) continue;
       const own = offers.filter(({ marketId }) => marketId === market.id);
-      const wanted = quotesFor(chanceOf(event, market));
+      const wanted = quotesFor(
+        market.kind === 'WINNER' ? chanceOf(event, market) : footballChanceOf(event, market.kind),
+      );
       const isCurrent =
         own.length === wanted.length &&
         wanted.every((quote) =>
@@ -137,7 +145,7 @@ export class SimulatedTraders implements OnApplicationBootstrap, OnModuleDestroy
   }
 }
 
-/** The winner of the event, and the map being played or the first one. */
+/** Every question about the whole event, and the map being played or the first one. */
 const isQuoted = ({ maps }: EsportsEvent, { map }: Market) =>
   map === 0 || map === Math.max(1, maps.length);
 
@@ -161,9 +169,42 @@ export function chanceOf(event: EsportsEvent, { map }: Market): number {
   return clamp(winFrom(needed - won('HOME'), needed - won('AWAY'), now));
 }
 
+/** The final score is close to a Poisson distribution of the goals still to come. */
+export function footballChanceOf(
+  { id, maps, clock }: EsportsEvent,
+  kind: Exclude<MarketKind, 'WINNER'>,
+): number {
+  // Different for each event, but not related to its result.
+  const part = (digits: string) => parseInt(digits, 16) / 0xff;
+  const left = Math.max(0, FULL_TIME - (clock ? clock.minute + clock.added : 0)) / FULL_TIME;
+  const now = maps[0] ?? { home: 0, away: 0 };
+  const home = poisson((1.2 + part(id.slice(-2)) * 0.7) * left);
+  const away = poisson((0.9 + part(id.slice(-4, -2)) * 0.6) * left);
+  let chance = 0;
+  for (const [more, atHome] of home.entries()) {
+    for (const [others, atAway] of away.entries()) {
+      const score = { home: now.home + more, away: now.away + others };
+      if (answerAt(kind, score) === 'HOME') chance += atHome * atAway;
+    }
+  }
+  return chance;
+}
+
+/** With added time. */
+const FULL_TIME = 94;
+
+/** How likely 0, 1, 2 and more goals are. More than nine do not matter. */
+function poisson(mean: number): number[] {
+  const chances = [Math.exp(-mean)];
+  for (let goals = 1; goals < 10; goals++) chances.push((chances[goals - 1]! * mean) / goals);
+  return chances;
+}
+
 const clamp = (chance: number) => Math.min(0.92, Math.max(0.08, chance));
 
 function quotesFor(chance: number) {
+  // Nearly decided. Any odds they could offer here would be a gift.
+  if (chance < 0.08 || chance > 0.92) return [];
   const home = Math.round(chance * SHARE_PAYOUT);
   return OUTCOMES.flatMap((outcome) =>
     STEPS.map(({ margin, stake }) => ({

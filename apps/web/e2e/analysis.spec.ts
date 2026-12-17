@@ -40,9 +40,9 @@ test('a player follows their profit and loss over a period', async ({
 
   // The keyboard reads the same points as the pointer.
   const graph = week.getByRole('slider', { name: 'Running profit, last 7 days' });
-  await expect(graph).toHaveAttribute('aria-valuetext', '+₦700, 2 settled in this step');
+  await expect(graph).toHaveAttribute('aria-valuetext', /: \+₦700, 2 settled in this step$/);
   await graph.press('ArrowLeft');
-  await expect(graph).toHaveAttribute('aria-valuetext', '₦0, 0 settled in this step');
+  await expect(graph).toHaveAttribute('aria-valuetext', /: ₦0, 0 settled in this step$/);
 
   for (const [tab, name] of [
     ['Day', 'Last 24 hours'],

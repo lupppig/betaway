@@ -10,6 +10,15 @@ import { PERIOD_TEXT, signedMoney } from '../text';
 const COMPACT_FROM = 10_000 * MINOR_UNITS;
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
+/** For the slider's value, which can only be text. Most steps have the same amount as the last. */
+const timeText = (at: string) =>
+  new Date(at).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
 /**
  * The running profit over a period: green above break-even and red below it. The drawing
  * stretches to its box, so everything that must keep its shape is HTML placed in percent.
@@ -143,7 +152,9 @@ export function ProfitChart({ profit }: { profit: ProfitResponse }) {
         <input
           type="range"
           aria-label={`Running profit, ${PERIOD_TEXT[period].name.toLowerCase()}`}
-          aria-valuetext={`${signedMoney(points[marked]!.value)}, ${points[marked]!.count} settled in this step`}
+          // The server has another time zone.
+          suppressHydrationWarning
+          aria-valuetext={`${timeText(points[marked]!.at)}: ${signedMoney(points[marked]!.value)}, ${points[marked]!.count} settled in this step`}
           min={0}
           max={last}
           value={marked}

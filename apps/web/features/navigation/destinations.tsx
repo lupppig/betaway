@@ -5,19 +5,19 @@ import {
   CrosshairIcon,
   CrownSimpleIcon,
   DiceFiveIcon,
-  GameControllerIcon,
   GridNineIcon,
   HandFistIcon,
   HorseIcon,
   LightningIcon,
   ReceiptIcon,
+  SoccerBallIcon,
   SwordIcon,
   UsersThreeIcon,
   UserIcon,
   WalletIcon,
 } from '@phosphor-icons/react/dist/ssr';
 import type { Icon } from '@phosphor-icons/react';
-import { ESPORTS_GAMES, GAMES, type EsportsGame, type Game } from '@betaway/contracts';
+import { ESPORTS_GAMES, GAMES, SPORTS, type EventGame, type Game } from '@betaway/contracts';
 import { GAME_NAMES } from '@/features/esports/text';
 import { GAME_TEXT } from '@/features/matches/games';
 
@@ -27,7 +27,8 @@ export interface Destination {
   icon: Icon;
 }
 
-export const ESPORTS_ICONS: Record<EsportsGame, Icon> = {
+export const EVENT_ICONS: Record<EventGame, Icon> = {
+  FOOTBALL: SoccerBallIcon,
   CS2: CrosshairIcon,
   VALORANT: LightningIcon,
   DOTA_2: SwordIcon,
@@ -43,19 +44,21 @@ export const GAME_ICONS: Record<Game, Icon> = {
 };
 
 export const MAIN: Destination[] = [
-  { href: '/', label: 'Esports', icon: GameControllerIcon },
+  { href: '/', label: 'Sports', icon: SoccerBallIcon },
   { href: '/games', label: 'Games', icon: DiceFiveIcon },
   { href: '/bets', label: 'My bets', icon: ReceiptIcon },
   { href: '/rooms', label: 'Rooms', icon: UsersThreeIcon },
   { href: '/account', label: 'Account', icon: UserIcon },
 ];
 
-export const ESPORTS: (Destination & { game: EsportsGame })[] = ESPORTS_GAMES.map((game) => ({
+const toEvents = (game: EventGame) => ({
   game,
   href: `/?game=${game}`,
   label: GAME_NAMES[game],
-  icon: ESPORTS_ICONS[game],
-}));
+  icon: EVENT_ICONS[game],
+});
+export const SPORT_EVENTS: (Destination & { game: EventGame })[] = SPORTS.map(toEvents);
+export const ESPORT_EVENTS: (Destination & { game: EventGame })[] = ESPORTS_GAMES.map(toEvents);
 
 export const PLAYER_GAMES: (Destination & { game: Game })[] = GAMES.map((game) => ({
   game,

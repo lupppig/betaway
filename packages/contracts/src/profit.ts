@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ESPORTS_GAMES } from './esports.js';
+import { EVENT_GAMES } from './esports.js';
 import { GAMES } from './matches.js';
 import { amountSchema } from './wallet.js';
 
@@ -47,7 +47,7 @@ export const profitSchema = figuresSchema.extend({
   games: z.array(
     figuresSchema.extend({
       /** Null for matches that were deleted. Their money stays in the ledger. */
-      game: z.enum([...GAMES, ...ESPORTS_GAMES]).nullable(),
+      game: z.enum([...GAMES, ...EVENT_GAMES]).nullable(),
     }),
   ),
 });

@@ -6,7 +6,7 @@ import {
   type Outcome,
 } from '@betaway/contracts';
 import { formatMoney } from '@/lib/money';
-import { marketName, teamOf } from '../text';
+import { answerName, marketName, selectionName } from '../text';
 import { OddsButton } from './odds-button';
 
 const STATUS_TEXT = {
@@ -18,7 +18,7 @@ const STATUS_TEXT = {
 /** One question, its two answers with the best odds on offer, and everything else on offer. */
 export function Market({ event, market }: { event: EsportsEventResponse; market: MarketResponse }) {
   const { status, available, matched, result } = market;
-  const name = marketName(market.map);
+  const name = marketName(event, market);
   const isOpen = status === 'OPEN';
   const hasOffers = available.HOME.length > 0 || available.AWAY.length > 0;
   return (
@@ -34,13 +34,15 @@ export function Market({ event, market }: { event: EsportsEventResponse; market:
           role="status"
           className={`mt-1 text-sm ${status === 'SUSPENDED' ? 'text-amber' : 'text-muted'}`}
         >
-          {status === 'SETTLED' && result ? `${teamOf(event, result)} won.` : STATUS_TEXT[status]}
+          {status === 'SETTLED' && result
+            ? `Result: ${selectionName(event, market, result)}.`
+            : STATUS_TEXT[status]}
         </p>
       )}
       {(isOpen || status === 'SUSPENDED') && (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {OUTCOMES.map((outcome) => (
-            <OddsButton key={outcome} event={event} market={market} outcome={outcome} showTeam />
+            <OddsButton key={outcome} event={event} market={market} outcome={outcome} showAnswer />
           ))}
         </div>
       )}
@@ -75,7 +77,7 @@ function Offers({ event, market, outcome }: OffersProps) {
   const largest = Math.max(1, ...levels.map(({ amount }) => amount));
   return (
     <div>
-      <h4 className="truncate text-sm font-bold">{teamOf(event, outcome)}</h4>
+      <h4 className="truncate text-sm font-bold">{answerName(event, market, outcome)}</h4>
       {levels.length === 0 ? (
         <p className="mt-1 text-sm text-muted">No offers</p>
       ) : (

@@ -2,7 +2,21 @@ import { z } from 'zod';
 import { MAX_STAKE, MIN_STAKE } from './matches.js';
 import { amountSchema } from './wallet.js';
 
+export const SPORTS = ['FOOTBALL'] as const;
 export const ESPORTS_GAMES = ['CS2', 'VALORANT', 'DOTA_2', 'LEAGUE_OF_LEGENDS'] as const;
+export const EVENT_GAMES = [...SPORTS, ...ESPORTS_GAMES] as const;
+/**
+ * What a market asks. WINNER has a side for each team. The others are questions of yes or no,
+ * so that a draw needs no third side: HOME is yes and AWAY is no.
+ */
+export const MARKET_KINDS = [
+  'WINNER',
+  'HOME_WIN',
+  'DRAW',
+  'AWAY_WIN',
+  'OVER_2_5',
+  'BOTH_SCORE',
+] as const;
 export const OUTCOMES = ['HOME', 'AWAY'] as const;
 
 /**
@@ -43,7 +57,8 @@ const levelSchema = z.object({ price: priceSchema, shares: z.int() });
 
 export const marketSchema = z.object({
   id: z.uuid(),
-  /** 0 is the winner of the event, and any other number the winner of that map. */
+  kind: z.enum(MARKET_KINDS),
+  /** The map it asks about. 0 is the whole event. */
   map: z.int(),
   /** Suspended also covers an event that the feed has stopped reporting. */
   status: z.enum(['OPEN', 'SUSPENDED', 'SETTLED', 'VOID']),
@@ -62,19 +77,29 @@ export const esportsMapSchema = z.object({
 
 export const esportsEventSchema = z.object({
   id: z.uuid(),
-  game: z.enum(ESPORTS_GAMES),
+  game: z.enum(EVENT_GAMES),
   tournament: z.string(),
   home: z.string(),
   away: z.string(),
   bestOf: z.int(),
   startsAt: z.iso.datetime(),
   status: z.enum(['UPCOMING', 'LIVE', 'FINISHED', 'CANCELLED']),
-  /** Played maps and the current one. */
+  /** Played maps and the current one. In football, one entry with the goals. */
   maps: z.array(esportsMapSchema),
+  /** Null before the match, and for games without a match clock. */
+  clock: z
+    .object({
+      minute: z.int(),
+      /** Minutes of added time on top of `minute`. */
+      added: z.int(),
+      /** Half-time. */
+      isBreak: z.boolean(),
+    })
+    .nullable(),
   version: z.int(),
   /** The event comes from a simulation and is not played by real teams. */
   simulated: z.boolean(),
-  /** The winner market first, then the maps in order. */
+  /** The main market or markets first. */
   markets: z.array(marketSchema),
 });
 
@@ -93,6 +118,7 @@ export const betSchema = z.object({
   marketId: z.uuid(),
   home: z.string(),
   away: z.string(),
+  kind: z.enum(MARKET_KINDS),
   map: z.int(),
   outcome: outcomeSchema,
   price: priceSchema,
@@ -117,6 +143,9 @@ export const ESPORTS_EVENT = 'esports:event';
 export const BETS_CHANGED = 'esports:bets';
 
 export type EsportsGame = (typeof ESPORTS_GAMES)[number];
+export type EventGame = (typeof EVENT_GAMES)[number];
+export type MarketKind = (typeof MARKET_KINDS)[number];
+export type MatchClock = EsportsEventResponse['clock'];
 export type Outcome = z.infer<typeof outcomeSchema>;
 export type PlaceBetInput = z.infer<typeof placeBetSchema>;
 export type BetsQuery = z.infer<typeof betsQuerySchema>;
