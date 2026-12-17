@@ -27,6 +27,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Rock-paper-scissors for 2 to 8 players, with live updates                            | Working          |
 | Player records: wins, losses, head-to-head, past matches                             | Working          |
 | Test-money wallet, stakes and prize splits                                           | Working          |
+| Deposits and withdrawals                                                             | Simulated        |
 | Other games, matchmaking, tournaments, real money, markets                           | Planned, later   |
 
 ## Getting started
@@ -184,13 +185,31 @@ These apply from the first line of code in each area.
 
 ### Money
 
-`modules/wallet` is the ledger. It holds test money only: `TEST_NGN` has no value and cannot be deposited or withdrawn. A real currency needs its own `Currency` value and every check in section 21 of `skills.md`.
+`modules/wallet` is the ledger. It holds test money only: `TEST_NGN` has no value, and its deposits and withdrawals are simulated. A real currency needs its own `Currency` value and every check in section 21 of `skills.md`.
 
 - **The entries are the record.** Every movement is one `LedgerTransaction` whose entries add up to zero. A database trigger checks this at commit. `LedgerAccount.balance` is a copy, updated in the same transaction, so that spending can be checked under a lock.
 - **A key names the event behind each transaction**, such as `match:<id>:<version>`. Using a key again changes nothing, so a retry cannot pay twice.
 - **A match and its money change together.** `MatchesService.save` runs both in one `UnitOfWork` transaction. `domain/prizes.ts` works out what moves by comparing the match before and after: accepting pays the stake into the match's pot, withdrawing or cancelling returns it, and finishing pays the prizes. Every change to a match must go through `save`.
 - **Prize splits add up to 100%**, and a match cannot start with fewer players than paid places. Players who tie share the prizes of the places they cover. Amounts round down, and the winner gets the remainder.
 - **Locks are taken in one order**: membership, then match, then ledger accounts by ID.
+
+#### Payments (simulated)
+
+`modules/payments` deposits and withdraws through `PaymentProvider`. The only provider is `MockPaymentProvider`, which contacts nobody. Its checkout is a page of the web app where the player approves or declines the payment.
+
+- **A payment is pending until the provider answers.** `PaymentsService.settle` records the first answer and moves the money in the same transaction. Later answers change nothing.
+- **A withdrawal leaves the wallet when it starts**, so it cannot also be staked, and comes back if it fails. A deposit arrives only when it succeeds.
+- **The client makes the payment's ID**, and the provider must use it as its reference. Sending a request again continues the same payment.
+
+To connect a real provider:
+
+1. Write a class that extends `PaymentProvider`, and bind it in `payments.module.ts`.
+2. Add a webhook that verifies the provider's signature, amount and currency, and then calls `settle`.
+3. Check payments that stay pending against the provider, because webhooks can be lost.
+4. Delete `MockPaymentProvider` and `MockPaymentsController`. A player must never be able to decide the result of a real payment.
+5. Add a real `Currency`, and meet every condition in section 21 of `skills.md`.
+
+#### Rules
 
 These rules apply to all money code:
 

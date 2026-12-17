@@ -217,7 +217,7 @@ model Message {
 }
 
 enum Currency {
-  /// Free test money. It has no value and cannot be withdrawn. Real currencies must be added
+  /// Test money. It has no value, and deposits and withdrawals are simulated. Real currencies must be added
   /// as their own values, so that the two can never mix.
   TEST_NGN
 }
@@ -227,8 +227,11 @@ enum LedgerAccountKind {
   PLAYER
   /// The stakes held for one match. The owner is the match.
   POT
-  /// Where test money comes from. There is one, and it is the only one that can be negative.
+  /// Where the test money that players start with comes from. There is one, and it goes negative.
   ISSUER
+  /// The payment company, where deposits come from and withdrawals go. There is one, and it
+  /// goes negative when more was deposited than withdrawn.
+  PROVIDER
 }
 
 /// Reason: money always sits somewhere, and each place needs its own balance to lock and
@@ -252,6 +255,10 @@ enum LedgerTransactionKind {
   STAKE
   RETURN
   PRIZE
+  DEPOSIT
+  WITHDRAWAL
+  /// A withdrawal that the payment company could not send.
+  WITHDRAWAL_RETURN
 }
 
 /// Reason: one event moves money between several accounts, and all of its entries must stand
@@ -285,4 +292,33 @@ model LedgerEntry {
   @@unique([transactionId, accountId])
   /// An account's statement, in order.
   @@index([accountId, id])
+}
+
+enum PaymentDirection {
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// Reason: a payment waits for another company's answer, while the ledger records only money
+/// that has moved. `userId` is not a foreign key, because financial records outlive users.
+model Payment {
+  /// Made by the client, so that a repeated request cannot start a second payment.
+  id         String           @id @db.Uuid
+  userId     String           @db.Uuid
+  direction  PaymentDirection
+  /// In kobo.
+  amount     BigInt
+  currency   Currency
+  status     PaymentStatus    @default(PENDING)
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime?        @db.Timestamptz(3)
+
+  /// A player's payments that wait for a result.
+  @@index([userId, status, createdAt])
 }

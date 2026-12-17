@@ -1,14 +1,4 @@
-import {
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Inject,
-  Post,
-  Query,
-  UseFilters,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Inject, Query, UseFilters, UseGuards } from '@nestjs/common';
 import {
   walletEntriesQuerySchema,
   type WalletEntriesQuery,
@@ -38,11 +28,5 @@ export class WalletController {
     @Query(new ZodBodyPipe(walletEntriesQuerySchema)) { before }: WalletEntriesQuery,
   ): Promise<WalletEntryPageResponse> {
     return this.wallet.entries(id, before);
-  }
-
-  @Post('top-ups')
-  @HttpCode(HttpStatus.OK)
-  topUp(@CurrentAccount() { id }: Account): Promise<WalletResponse> {
-    return this.wallet.topUp(id);
   }
 }

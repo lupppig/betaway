@@ -1,4 +1,4 @@
-export type WalletErrorCode = 'INSUFFICIENT_FUNDS' | 'TOP_UP_NOT_NEEDED';
+export type WalletErrorCode = 'INSUFFICIENT_FUNDS';
 
 export class WalletError extends Error {
   constructor(readonly code: WalletErrorCode) {

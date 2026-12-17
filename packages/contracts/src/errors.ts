@@ -28,7 +28,8 @@ export const errorCodeSchema = z.enum([
   'PLAYER_IN_MATCH',
   'MATCH_IN_PROGRESS',
   'INSUFFICIENT_FUNDS',
-  'TOP_UP_NOT_NEEDED',
+  'PAYMENT_NOT_FOUND',
+  'PAYMENT_ID_USED',
   'NOT_YOUR_MESSAGE',
 ]);
 

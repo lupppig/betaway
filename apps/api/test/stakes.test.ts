@@ -106,7 +106,6 @@ describe('stakes and the wallet', () => {
   it('gives every player test money once', async () => {
     await Promise.all(Array.from({ length: 5 }, () => ada.get('/wallet').expect(200)));
     expect(await walletOf(ada)).toEqual([TEST_MONEY_GRANT, 0]);
-    expectError(await ada.post('/wallet/top-ups'), 409, 'TOP_UP_NOT_NEEDED');
     await app.http().get('/wallet').expect(401);
   });
 
@@ -270,14 +269,5 @@ describe('stakes and the wallet', () => {
     await expect(
       app.database.ledgerAccount.update({ where: { id: account.id }, data: { balance: -1n } }),
     ).rejects.toThrow();
-  });
-
-  it('gives one top-up to a player who is almost out of money', async () => {
-    await open(ada, [tunde], { stake: TEST_MONEY_GRANT }).expect(201);
-    const responses = await Promise.all(
-      Array.from({ length: 4 }, () => ada.post('/wallet/top-ups')),
-    );
-    expect(responses.map(({ status }) => status).toSorted()).toEqual([200, 409, 409, 409]);
-    expect(await walletOf(ada)).toEqual([TEST_MONEY_GRANT, TEST_MONEY_GRANT]);
   });
 });

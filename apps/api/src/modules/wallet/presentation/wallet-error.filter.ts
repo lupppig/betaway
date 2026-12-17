@@ -6,11 +6,7 @@ import { WalletError, type WalletErrorCode } from '../domain/wallet-error.js';
 const RESPONSES: Record<WalletErrorCode, { status: HttpStatus; message: string }> = {
   INSUFFICIENT_FUNDS: {
     status: HttpStatus.CONFLICT,
-    message: 'You do not have enough test money for this stake.',
-  },
-  TOP_UP_NOT_NEEDED: {
-    status: HttpStatus.CONFLICT,
-    message: 'You can get more test money once you have less than ₦1,000.',
+    message: 'You do not have enough test money.',
   },
 };
 

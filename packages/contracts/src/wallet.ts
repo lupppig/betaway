@@ -3,19 +3,17 @@ import { z } from 'zod';
 /** An amount in the smallest unit of its currency: kobo for naira. Never a fraction. */
 export const amountSchema = z.int();
 
-/** Test money only. It cannot be bought, sold or withdrawn, and never mixes with real money. */
+/** Test money only. Deposits and withdrawals are simulated, and it never mixes with real money. */
 export const CURRENCY = 'TEST_NGN';
 export const MINOR_UNITS = 100;
 
-/** What a player starts with, and what a top-up adds. */
+/** What a player starts with. */
 export const TEST_MONEY_GRANT = 10_000 * MINOR_UNITS;
-/** Players can top up only while they have less than this. */
-export const TOP_UP_BELOW = 1_000 * MINOR_UNITS;
 export const WALLET_PAGE_SIZE = 20;
 
 export const walletEntrySchema = z.object({
   id: z.uuid(),
-  kind: z.enum(['GRANT', 'STAKE', 'RETURN', 'PRIZE']),
+  kind: z.enum(['GRANT', 'STAKE', 'RETURN', 'PRIZE', 'DEPOSIT', 'WITHDRAWAL', 'WITHDRAWAL_RETURN']),
   /** Negative when it left the wallet. */
   amount: amountSchema,
   createdAt: z.iso.datetime(),

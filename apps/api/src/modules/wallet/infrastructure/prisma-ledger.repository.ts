@@ -2,7 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CURRENCY } from '@betaway/contracts';
 import { DatabaseService } from '../../../infrastructure/database/database.service.js';
 import { LedgerRepository, type WalletEntry } from '../application/ledger.repository.js';
-import { assertBalanced, type AccountRef, type LedgerTransaction } from '../domain/ledger.js';
+import {
+  assertBalanced,
+  isOutside,
+  type AccountRef,
+  type LedgerTransaction,
+} from '../domain/ledger.js';
 import { WalletError } from '../domain/wallet-error.js';
 
 const currency = CURRENCY;
@@ -50,7 +55,7 @@ export class PrismaLedgerRepository extends LedgerRepository {
       const changes = postings.map(({ account, amount }) => {
         const row = accounts.get(nameOf(account));
         if (!row) throw new Error(`No ledger account for ${nameOf(account)}`);
-        if (account.kind !== 'ISSUER' && row.balance + amount < 0n) {
+        if (!isOutside(account) && row.balance + amount < 0n) {
           throw new WalletError('INSUFFICIENT_FUNDS');
         }
         return { accountId: row.id, amount };
@@ -65,15 +70,6 @@ export class PrismaLedgerRepository extends LedgerRepository {
         WHERE a."id" = c."id"`;
       return true;
     });
-  }
-
-  async lockBalance(userId: string): Promise<bigint> {
-    const [row] = await this.db.$queryRaw<{ balance: bigint }[]>`
-      SELECT "balance" FROM "LedgerAccount"
-      WHERE "kind" = 'PLAYER' AND "ownerId" = ${userId}::uuid
-        AND "currency" = ${currency}::"Currency"
-      FOR UPDATE`;
-    return row?.balance ?? 0n;
   }
 
   async totals(userId: string): Promise<{ available: bigint; staked: bigint }> {

@@ -7,3 +7,4 @@ export * from './messages.js';
 export * from './records.js';
 export * from './realtime.js';
 export * from './wallet.js';
+export * from './payments.js';

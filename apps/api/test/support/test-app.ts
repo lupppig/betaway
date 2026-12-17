@@ -44,6 +44,7 @@ export async function startTestApp() {
       mailer.sent.length = 0;
       await database.room.deleteMany();
       await database.user.deleteMany();
+      await database.payment.deleteMany();
       await database.ledgerEntry.deleteMany();
       await database.ledgerTransaction.deleteMany();
       await database.ledgerAccount.deleteMany();
