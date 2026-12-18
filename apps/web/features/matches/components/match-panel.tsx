@@ -21,7 +21,11 @@ interface MatchPanelProps {
 /** The room's match at whatever stage it has reached. */
 export function MatchPanel({ room, accountId, view, connected, onChange }: MatchPanelProps) {
   const { match, yourChoice } = view;
-  useStartAlert(match?.status);
+  // Only for the players. Others in the room may be watching.
+  const isPlaying = match?.players.some(
+    ({ id, status }) => id === accountId && status === 'ACCEPTED',
+  );
+  useStartAlert(isPlaying ? match?.status : undefined);
   const isOpen = match?.status === 'INVITING' || match?.status === 'PLAYING';
   return (
     <section aria-label="Match" className="space-y-8 rounded-lg bg-surface p-4 sm:p-5">

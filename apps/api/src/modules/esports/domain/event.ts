@@ -106,19 +106,38 @@ export function nextMarket(market: Market, report: FeedEvent): Market {
   return { ...market, status: report.suspended ? 'SUSPENDED' : 'OPEN' };
 }
 
-/** Whether a report is older than what is known. Events only move forwards. */
+/**
+ * Whether a report is older than what is known. Events only move forwards: in status, in
+ * points and in time. Several servers read the feed, so an old report can arrive late.
+ */
 export function isOutdated(event: EsportsEvent, report: FeedEvent): boolean {
   if (isOver(event.status)) return true;
-  return event.status === 'LIVE' && report.status === 'UPCOMING';
+  if (event.status === 'LIVE' && report.status === 'UPCOMING') return true;
+  if (report.status !== 'LIVE') return false;
+  return pointsOf(report) < pointsOf(event) || timeOf(report) < timeOf(event);
+}
+
+/** Every point or goal so far. */
+const pointsOf = ({ maps }: Pick<FeedEvent, 'maps'>) =>
+  maps.reduce((sum, { home, away }) => sum + home + away, 0);
+
+/** How far the match clock has run, as one number that only grows. Half-time follows added time. */
+function timeOf({ clock }: Pick<FeedEvent, 'clock'>): number {
+  if (!clock) return 0;
+  return clock.minute * 100 + (clock.isBreak ? 99 : clock.added);
 }
 
 /**
  * Whether offers that nobody has taken must end: when the event starts, and when betting
- * stops. Otherwise someone who sees the news first could take an offer made before it.
+ * stops, or a goal is scored. Otherwise someone who sees the news first could take an offer made before it.
  */
 export function endsOffers(event: EsportsEvent, report: FeedEvent, before: Market, after: Market) {
   const starts = event.status === 'UPCOMING' && report.status === 'LIVE';
-  return starts || (before.status === 'OPEN' && after.status !== 'OPEN') || isDecided(after);
+  // A goal changes every football market, even if the report that suspended betting was missed.
+  const scored = event.game === 'FOOTBALL' && pointsOf(report) !== pointsOf(event);
+  return (
+    starts || scored || (before.status === 'OPEN' && after.status !== 'OPEN') || isDecided(after)
+  );
 }
 
 /**

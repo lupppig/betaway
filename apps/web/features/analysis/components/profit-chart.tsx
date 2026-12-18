@@ -1,7 +1,7 @@
 'use client';
 
 import { MINOR_UNITS, type ProfitResponse } from '@betaway/contracts';
-import { useId, useState, type PointerEvent } from 'react';
+import { useId, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { LocalTime } from '@/components/local-time';
 import { formatMoney } from '@/lib/money';
 import { ticksFor } from '../scale';
@@ -10,14 +10,23 @@ import { PERIOD_TEXT, signedMoney } from '../text';
 const COMPACT_FROM = 10_000 * MINOR_UNITS;
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
-/** For the slider's value, which can only be text. Most steps have the same amount as the last. */
-const timeText = (at: string) =>
-  new Date(at).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const subscribe = () => () => undefined;
+const timeFormat = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } as const;
+const local = new Intl.DateTimeFormat('en-GB', timeFormat);
+const utc = new Intl.DateTimeFormat('en-GB', { ...timeFormat, timeZone: 'UTC' });
+
+/**
+ * For the slider's value, which can only be text. The server does not know the reader's time
+ * zone, so it renders UTC and the browser replaces it, as LocalTime does.
+ */
+function useTimeText(at: string): string {
+  const date = new Date(at);
+  return useSyncExternalStore(
+    subscribe,
+    () => local.format(date),
+    () => utc.format(date),
+  );
+}
 
 /**
  * The running profit over a period: green above break-even and red below it. The drawing
@@ -51,6 +60,7 @@ export function ProfitChart({ profit }: { profit: ProfitResponse }) {
   const index = chosen === null ? null : Math.min(chosen, last);
   const point = index === null ? null : points[index]!;
   const marked = index ?? last;
+  const markedTime = useTimeText(points[marked]!.at);
   const choose = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const position = Math.round(((event.clientX - box.left) / box.width) * last);
@@ -152,9 +162,7 @@ export function ProfitChart({ profit }: { profit: ProfitResponse }) {
         <input
           type="range"
           aria-label={`Running profit, ${PERIOD_TEXT[period].name.toLowerCase()}`}
-          // The server has another time zone.
-          suppressHydrationWarning
-          aria-valuetext={`${timeText(points[marked]!.at)}: ${signedMoney(points[marked]!.value)}, ${points[marked]!.count} settled in this step`}
+          aria-valuetext={`${markedTime}: ${signedMoney(points[marked]!.value)}, ${points[marked]!.count} settled in this step`}
           min={0}
           max={last}
           value={marked}

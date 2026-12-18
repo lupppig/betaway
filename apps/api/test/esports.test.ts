@@ -407,6 +407,8 @@ describe('esports betting', () => {
     expectError(await bet(ada, winner, 'HOME', 50, 10_000), 409, 'MARKET_CLOSED');
     await report();
     await bet(ada, winner, 'HOME', 50, 10_000).expect(201);
+    // The feed's own timer would otherwise report the event live again within a second.
+    app.feed.events = [];
     await app.database.esportsEvent.update({
       where: { id },
       data: { status: 'UPCOMING', startsAt: new Date(Date.now() - 1_000), seenAt: new Date() },
@@ -511,6 +513,29 @@ describe('esports betting', () => {
       const goal = await report({ ...goals(1, 0), clock: time(32), suspended: true });
       expect(goal.markets.every(({ status }) => status === 'SUSPENDED')).toBe(true);
       expect((await wallet(ada)).available).toBe(START);
+    });
+
+    it('ends offers after a goal that no suspension reported', async () => {
+      const { markets } = await report({ ...football, status: 'LIVE', ...goals(0, 0) });
+      await bet(ada, markets[3]!.id, 'AWAY', 40, 20_000).expect(201);
+      await report({ ...goals(0, 1), clock: time(40) });
+      expect((await wallet(ada)).available).toBe(START);
+      expect((await event()).markets[3]!.available.HOME).toEqual([]);
+    });
+
+    it('ignores a report older than one already applied', async () => {
+      await report({ ...football, status: 'LIVE', ...goals(0, 0), clock: time(31) });
+      const scored = await report({ ...goals(1, 0), clock: time(32), suspended: true });
+      // Another server read the feed a moment earlier and is late.
+      for (const late of [
+        { ...goals(0, 0), clock: time(31) },
+        { ...goals(0, 0), clock: time(32) },
+        { ...goals(1, 0), clock: time(31) },
+      ]) {
+        expect(await report({ ...late, suspended: false })).toEqual(scored);
+      }
+      const halfTime = await report({ clock: { minute: 45, added: 0, isBreak: true } });
+      expect(await report({ clock: { minute: 45, added: 2, isBreak: false } })).toEqual(halfTime);
     });
 
     it('has simulated traders whose odds follow the score and the time', async () => {
