@@ -6,6 +6,11 @@ export const SPORTS = ['FOOTBALL'] as const;
 export const ESPORTS_GAMES = ['CS2', 'VALORANT', 'DOTA_2', 'LEAGUE_OF_LEGENDS'] as const;
 export const EVENT_GAMES = [...SPORTS, ...ESPORTS_GAMES] as const;
 /**
+ * What can be bet on now. Esports is switched off while Betaway starts with football: no new
+ * events of it are made, and bets already placed on it still settle.
+ */
+export const OFFERED_GAMES: readonly EventGame[] = ['FOOTBALL'];
+/**
  * What a market asks. WINNER has a side for each team. The others are questions of yes or no,
  * so that a draw needs no third side: HOME is yes and AWAY is no.
  */

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-**Primary: people who already bet.** Experienced bettors who know odds, markets and stakes, and want better prices than a bookmaker gives. They bet against strangers anywhere in the world, on esports and on games of skill and chance that they play themselves. They compare Betaway with the betting sites they use now, and judge it by odds, liquidity, speed and how safe their money looks.
+**Primary: people who already bet.** Experienced bettors who know odds, markets and stakes, and want better prices than a bookmaker gives. They bet against strangers anywhere in the world, on football and on games of skill and chance that they play themselves. They compare Betaway with the betting sites they use now, and judge it by odds, liquidity, speed and how safe their money looks.
 
 **Secondary: people who play someone they know.** They arrive from an invite link and settle it in a private room. The person who receives the link may know nothing about the product.
 
@@ -37,7 +37,7 @@ A betting exchange and a games lobby in one wallet. People bet against people, n
 
 **Stakes work with test money only.** Every player starts with ₦10,000 of test money, which has no value. Deposits and withdrawals are simulated: no payment company is connected, and the player chooses the result on a page titled "Simulated payment". Whoever opens a match sets the stake and the prize split: winner takes all, top two, top three, or custom percentages that add up to 100. A draw returns both stakes. Betaway takes no fee. The bar under the header says on every screen that money is test money. Stakes are held in a separate ledger account for each match and market, which the interface calls escrow. It is not a licensed escrow service, so do not say that it is.
 
-**Football and esports betting works on simulated matches, with test money only.** It is an exchange: players bet against each other, never against Betaway. A player takes the best odds on offer or offers odds of their own, pre-match and in-play, on the match winner and each map winner in esports, and on home, draw, away, total goals and both teams to score in football. An offer that nobody takes is not a bet, and its stake is returned. Betaway takes no fee. The teams, scores and results are invented, because no data company is connected. Every screen that lists these matches must say that they are simulated.
+**Football betting works on simulated matches, with test money only.** Esports betting is built but switched off: Betaway starts with football. It is an exchange: players bet against each other, never against Betaway. A player takes the best odds on offer or offers odds of their own, pre-match and in-play, on home, draw, away, total goals and both teams to score. An offer that nobody takes is not a bet, and its stake is returned. Betaway takes no fee. The teams, scores and results are invented, because no data company is connected. Every screen that lists these matches must say that they are simulated.
 
 **Challenges can be shared:** a player can send a challenge by link on WhatsApp, Telegram, X, Facebook and LinkedIn, or copy a message for Instagram and Discord. They choose whether anyone in the lobby can take it, or only people with the link. The game starts when someone takes it.
 

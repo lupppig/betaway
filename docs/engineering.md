@@ -31,8 +31,9 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Football betting on simulated matches: result, total goals, both teams to score      | Working        |
 | Test-money wallet, stakes and prize splits                                           | Working        |
 | Deposits and withdrawals                                                             | Simulated      |
-| Esports exchange: offers, matching, live odds, settlement, with test money           | Working        |
-| Esports matches and results that it runs on                                          | Simulated      |
+| Betting exchange: offers, matching, live odds, settlement, with test money           | Working        |
+| Football matches and results that it runs on                                         | Simulated      |
+| Esports betting                                                                      | Switched off   |
 | Other games, matchmaking, tournaments, real money, real data                         | Planned, later |
 
 ## Getting started
@@ -120,7 +121,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
 - **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. There is no animation library.
-- **Label simulated data.** The bar under the header says that esports matches are simulated and money is test money. Keep it on every screen until that changes.
+- **Label simulated data.** The bar under the header says that football matches are simulated and money is test money. Keep it on every screen until that changes.
 - **Visitors can look around.** `/`, `/live/[id]` and `/games` need no account. Every other page in `app/(app)` calls `requireAccount`.
 - **The bet slip outlives the page.** `SlipProvider` is in the layout, and `SlipDock` shows the slip beside the odds, or as a sheet on small screens.
 - **The design is described in** [DESIGN.md](../apps/web/DESIGN.md).
@@ -261,7 +262,7 @@ These rules apply to all money code:
 - **Records are counted, not stored.** `RecordsService` reads finished matches, so totals cannot disagree with results. If counting becomes slow, measure it before storing totals.
 - **Profit is read from the ledger.** `ProfitRepository` adds up what a player put into and took out of each empty pot, so a draw or a returned offer is never a result. The database groups by step and game, and `domain/profit.ts` does the rest. A period is counted back from now, so it needs no time zone.
 - **A challenge with `listed: false` is for people with its link.** The lobby never shows it and never matches it with equal terms. `GET /lobby/challenges/:id` answers without a session, so that `/challenge/:id` can show the terms to visitors and to the apps that make link previews. Previews need a public `WEB_ORIGIN`: other apps cannot read localhost.
-- **Every market has two answers, also in football.** A match result is three markets of yes or no (home, draw, away), so one order book serves every sport. For these, `HOME` means yes and `AWAY` means no. `marketsOf` in `domain/event.ts` lists the markets of a game, and `answerAt` answers them from the score. The module is still called `esports`, from before football. Questions about goals are settled at full time, because a referee can take a goal back.
+- **Every market has two answers, also in football.** A match result is three markets of yes or no (home, draw, away), so one order book serves every sport. For these, `HOME` means yes and `AWAY` means no. `marketsOf` in `domain/event.ts` lists the markets of a game, and `answerAt` answers them from the score. The module is still called `esports`, from before football. `OFFERED_GAMES` in the contracts lists what can be bet on: only football for now. The feed makes no new esports events, the navigation leaves esports out, and bets already placed still settle. Add a game to the list to switch it on. Questions about goals are settled at full time, because a referee can take a goal back.
 - **Past matches are paged by ID,** newest first. Match IDs are UUIDv7, so they begin with their creation time.
 - **Do not build account deletion as a row delete.** Deleting a user also deletes the matches they opened, and so changes other players' records. Remove the personal data and keep the row.
 

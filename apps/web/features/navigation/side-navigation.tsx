@@ -27,19 +27,21 @@ export function SideNavigation({ counts, signedIn }: { counts: Counts; signedIn:
       {[
         { title: 'Sports', items: SPORT_EVENTS },
         { title: 'Esports', items: ESPORT_EVENTS },
-      ].map(({ title, items }) => (
-        <Group key={title} title={title}>
-          {items.map((item) => (
-            <Item
-              key={item.href}
-              item={item}
-              current={filtered('/', item.game)}
-              count={counts.live[item.game]}
-              countLabel="live"
-            />
-          ))}
-        </Group>
-      ))}
+      ]
+        .filter(({ items }) => items.length > 0)
+        .map(({ title, items }) => (
+          <Group key={title} title={title}>
+            {items.map((item) => (
+              <Item
+                key={item.href}
+                item={item}
+                current={filtered('/', item.game)}
+                count={counts.live[item.game]}
+                countLabel="live"
+              />
+            ))}
+          </Group>
+        ))}
       <Group title="Games for stakes">
         {PLAYER_GAMES.map((item) => (
           <Item

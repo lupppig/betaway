@@ -8,12 +8,12 @@ test('a visitor can see the odds, and is asked to sign in to bet', async ({ page
   // The last one is far from starting, so its market stays open.
   const upcoming = page
     .getByRole('listitem')
-    .filter({ has: page.getByText('4 markets') })
+    .filter({ has: page.getByText('5 markets') })
     .last();
   await upcoming.getByRole('button').first().click();
   const slip = page.getByRole('complementary', { name: 'Bet slip' });
   await expect(slip).toBeFocused();
-  await expect(slip).toContainText('Match winner');
+  await expect(slip).toContainText(' to win');
   await slip.getByRole('link', { name: 'Sign in to bet' }).click();
   await expect(page).toHaveURL(/\/sign-in\?next=%2Flive%2F/);
 });
