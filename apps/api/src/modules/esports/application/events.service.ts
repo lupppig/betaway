@@ -16,8 +16,8 @@ import { EsportsRepository } from './esports.repository.js';
 import { toEventResponse } from './esports.response.js';
 import { returnOffers, settle } from './payouts.js';
 
-const UPCOMING_LIMIT = 12;
-const FINISHED_LIMIT = 8;
+const UPCOMING_LIMIT = 16;
+const FINISHED_LIMIT = 12;
 /** Prices shown for each outcome. */
 const DEPTH = 5;
 
@@ -137,9 +137,12 @@ function hasNews(event: EsportsEvent, report: FeedEvent): boolean {
     event.status !== report.status ||
     event.startsAt.getTime() !== report.startsAt.getTime() ||
     JSON.stringify(event.maps.map(scoreOf)) !== JSON.stringify(report.maps.map(scoreOf)) ||
+    JSON.stringify(timeOf(event)) !== JSON.stringify(timeOf(report)) ||
     event.markets.some((market) => nextMarket(market, report).status !== market.status)
   );
 }
 
 /** A fixed order of fields, which the database does not keep. */
+const timeOf = ({ clock }: Pick<FeedEvent, 'clock'>) =>
+  clock && [clock.minute, clock.added, clock.isBreak];
 const scoreOf = ({ home, away, winner }: FeedEvent['maps'][number]) => [home, away, winner];

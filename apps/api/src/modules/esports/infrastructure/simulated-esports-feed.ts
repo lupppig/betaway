@@ -1,13 +1,13 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ESPORTS_GAMES, type EsportsGame, type Outcome } from '@betaway/contracts';
 import { RedisService } from '../../../infrastructure/redis/redis.service.js';
 import { EsportsFeed } from '../application/esports-feed.js';
 import { winnerOf, type EsportsEvent, type FeedEvent, type MapScore } from '../domain/event.js';
+import { chances, seedId, SLOT_MS } from './simulation.js';
+import { simulateFootball } from './simulated-football.js';
 
 const SEED_KEY = 'esports:simulation-seed';
-/** A new event starts this often. */
-const SLOT_MS = 2 * 60_000;
 const BEST_OF = 3;
 const POINT_MS = 5_000;
 const BREAK_MS = 20_000;
@@ -57,14 +57,20 @@ export class SimulatedEsportsFeed extends EsportsFeed {
   async read(now: Date, unfinished: EsportsEvent[]): Promise<FeedEvent[]> {
     const seed = await this.seed();
     const slot = Math.floor(now.getTime() / SLOT_MS);
-    const current = Array.from({ length: PAST_SLOTS + FUTURE_SLOTS + 1 }, (_, index) =>
-      simulate(seed, slot - PAST_SLOTS + index, now),
+    const slots = Array.from(
+      { length: PAST_SLOTS + FUTURE_SLOTS + 1 },
+      (_, index) => slot - PAST_SLOTS + index,
     );
+    const current = slots.flatMap((each) => [
+      simulate(seed, each, now),
+      simulateFootball(seed, each, now),
+    ]);
     const reported = new Set(current.map(({ externalId }) => externalId));
     const older = unfinished
       .filter(({ externalId }) => !reported.has(externalId))
       .map((event): FeedEvent => {
-        const again = simulate(seed, event.startsAt.getTime() / SLOT_MS, now);
+        const play = event.game === 'FOOTBALL' ? simulateFootball : simulate;
+        const again = play(seed, Math.floor(event.startsAt.getTime() / SLOT_MS), now);
         // The seed was lost, and the rest of the event with it.
         if (again.externalId !== event.externalId) {
           return { ...event, status: 'CANCELLED', suspended: false };
@@ -82,11 +88,9 @@ export class SimulatedEsportsFeed extends EsportsFeed {
   }
 }
 
-/** The event that starts in this slot, as it is at `now`. */
+/** The esports event that starts in this slot, as it is at `now`. */
 export function simulate(seed: string, slot: number, now: Date): FeedEvent {
-  /** A number from 0 up to 1 that depends only on the seed, the slot and the name. */
-  const chance = (name: string) =>
-    createHmac('sha256', seed).update(`${slot} ${name}`).digest().readUInt32BE() / 2 ** 32;
+  const chance = chances(seed, String(slot));
 
   const game = ESPORTS_GAMES[((slot % 4) + 4) % 4]!;
   const home = Math.floor(chance('home') * TEAMS.length);
@@ -96,13 +100,14 @@ export function simulate(seed: string, slot: number, now: Date): FeedEvent {
   const startsAt = new Date(slot * SLOT_MS);
   const event = {
     // Part of the seed is in the ID, so that a new seed cannot change a known event.
-    externalId: `simulated:${createHmac('sha256', seed).update('id').digest('hex').slice(0, 8)}:${slot}`,
+    externalId: `simulated:${seedId(seed)}:${slot}`,
     game,
     tournament: TOURNAMENT,
     home: TEAMS[home]!,
     away: TEAMS[away]!,
     bestOf: BEST_OF,
     startsAt,
+    clock: null,
   };
   if (now < startsAt) return { ...event, status: 'UPCOMING', maps: [], suspended: false };
 

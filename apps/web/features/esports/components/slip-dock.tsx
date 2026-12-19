@@ -8,7 +8,7 @@ import { Button } from '@/components/button';
 import { TextLink } from '@/components/text-link';
 import { formatMoney } from '@/lib/money';
 import { useSlip } from '../slip';
-import { marketName, teamOf } from '../text';
+import { marketName, selectionName } from '../text';
 import { BetSlip } from './bet-slip';
 
 /** The slip belongs beside the odds, and would only take room from a game or the wallet. */
@@ -81,7 +81,8 @@ function Receipt({ bet, onClose }: { bet: BetResponse; onClose: () => void }) {
           {bet.matched > 0 ? 'Bet placed' : 'Offer placed'}
         </p>
         <p className="text-muted">
-          {teamOf(bet, bet.outcome)}, {marketName(bet.map)}
+          {selectionName(bet, bet, bet.outcome)}
+          {bet.kind === 'WINNER' && `, ${marketName(bet, bet)}`}
         </p>
       </div>
       <dl className="mt-4 divide-y divide-line border-y border-line text-sm tabular-nums">

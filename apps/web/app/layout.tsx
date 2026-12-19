@@ -13,7 +13,7 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: { default: 'Betaway: bet against people, not the house', template: '%s | Betaway' },
   description:
-    'A peer-to-peer betting exchange. Bet on esports and play board and dice games for stakes against other players.',
+    'A peer-to-peer betting exchange. Bet on football and esports, and play board and dice games for stakes against other players.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

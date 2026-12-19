@@ -4,7 +4,7 @@ import { getAccount } from '@/features/accounts/session';
 import { EventScreen } from '@/features/esports/components/event-screen';
 import { getBets, getEvent } from '@/features/esports/data';
 
-export const metadata: Metadata = { title: 'Esports match' };
+export const metadata: Metadata = { title: 'Match' };
 
 export default async function EventPage({ params }: PageProps<'/live/[id]'>) {
   const [account, event] = await Promise.all([getAccount(), params.then(({ id }) => getEvent(id))]);

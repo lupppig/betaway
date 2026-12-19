@@ -11,13 +11,19 @@ import {
   type Order,
   type OrderDetails,
 } from '../application/esports.repository.js';
-import type { EsportsEvent, FeedEvent, MapScore, Market } from '../domain/event.js';
+import {
+  marketsOf,
+  type EsportsEvent,
+  type FeedEvent,
+  type MapScore,
+  type Market,
+} from '../domain/event.js';
 import { costOf, otherSide, type Offer } from '../domain/order-book.js';
 
 const WITH_MARKETS = {
   markets: {
-    select: { id: true, map: true, status: true, result: true },
-    orderBy: { map: 'asc' },
+    select: { id: true, kind: true, map: true, status: true, result: true },
+    orderBy: [{ map: 'asc' }, { kind: 'asc' }],
   },
 } satisfies Prisma.EsportsEventInclude;
 
@@ -88,11 +94,11 @@ export class PrismaEsportsRepository extends EsportsRepository {
           })),
           // Another server may have added them at the same moment.
           skipDuplicates: true,
-          select: { id: true, bestOf: true },
+          select: { id: true, game: true, bestOf: true },
         });
         await tx.market.createMany({
-          data: created.flatMap(({ id, bestOf }) =>
-            Array.from({ length: bestOf + 1 }, (_, map) => ({ eventId: id, map })),
+          data: created.flatMap((event) =>
+            marketsOf(event).map((market) => ({ ...market, eventId: event.id })),
           ),
         });
       });
@@ -134,6 +140,7 @@ export class PrismaEsportsRepository extends EsportsRepository {
         status: report.status,
         startsAt: report.startsAt,
         maps: report.maps,
+        clock: report.clock ?? Prisma.DbNull,
         version: { increment: 1 },
       },
     });
@@ -293,6 +300,6 @@ export class PrismaEsportsRepository extends EsportsRepository {
   }
 }
 
-function toEvent({ maps, ...row }: EventRow): EsportsEvent {
-  return { ...row, maps: maps as MapScore[] };
+function toEvent({ maps, clock, ...row }: EventRow): EsportsEvent {
+  return { ...row, maps: maps as MapScore[], clock: clock as EsportsEvent['clock'] };
 }

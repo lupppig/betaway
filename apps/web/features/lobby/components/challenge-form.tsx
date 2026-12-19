@@ -170,7 +170,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
       <p className="text-sm text-muted">
         Your stake is test money and goes into escrow.{' '}
         {audience === 'LINK'
-          ? 'You get a link to send on WhatsApp, X, Telegram and other apps. The first person to take it plays you.'
+          ? `You get a link to send on WhatsApp, X, Telegram and other apps. ${seats === 2 ? 'The first person to take it plays you.' : 'The game starts once every seat is taken.'}`
           : 'If someone waits with the same terms, you play them now. Otherwise anyone can take your challenge.'}{' '}
         It is open for {CHALLENGE_MINUTES[audience]} minutes, and you get your stake back if nobody
         takes it.

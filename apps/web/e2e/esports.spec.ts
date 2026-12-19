@@ -22,13 +22,14 @@ test('two players set, take and cancel odds on a simulated match', async ({
   const [ada, tunde] = [await open(), await open()];
 
   await ada.goto('/');
-  await expect(ada.getByText('Esports matches are simulated.')).toBeVisible();
+  await expect(ada.getByText('Football and esports matches are simulated.')).toBeVisible();
   // One of the last to start, so that it stays pre-match for the whole test. The market is
   // shared with everyone, so tests that run together must not use the same one.
   const lists = esportsEventsSchema.parse(
     await (await ada.request.get('/api/esports/events')).json(),
   );
-  const event = lists.upcoming.at(-1 - (test.info().workerIndex % 5))!;
+  const esports = lists.upcoming.filter(({ game }) => game !== 'FOOTBALL');
+  const event = esports.at(-1 - (test.info().workerIndex % 5))!;
   await ada.locator(`a[href="/live/${event.id}"]`).click();
   await expect(ada).toHaveURL(`/live/${event.id}`);
   await tunde.goto(`/live/${event.id}`);
@@ -65,4 +66,52 @@ test('two players set, take and cancel odds on a simulated match', async ({
       width,
     );
   }
+});
+
+test('a player offers odds on the draw in a football match, and others see every market', async ({
+  browser,
+  contextOptions,
+  extraHTTPHeaders,
+}) => {
+  const open = async () => {
+    const { page, user } = await openSession(browser, { ...contextOptions, extraHTTPHeaders });
+    await page.request.post('/api/sessions', { data: { email: user.email, password } });
+    return page;
+  };
+  const [ada, tunde] = [await open(), await open()];
+  await ada.goto('/?game=FOOTBALL');
+  await expect(ada.getByRole('heading', { name: 'Football, live now' })).toBeVisible();
+  // The last ones have not started when the test ends.
+  const lists = esportsEventsSchema.parse(
+    await (await ada.request.get('/api/esports/events')).json(),
+  );
+  const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
+  const event = football.at(-1 - (test.info().workerIndex % 4))!;
+  const row = ada.getByRole('listitem').filter({ has: ada.locator(`a[href="/live/${event.id}"]`) });
+  for (const result of [`Home, ${event.home} to win`, 'Draw', `Away, ${event.away} to win`]) {
+    await expect(row.getByRole('button', { name: new RegExp(`^${result}, `) })).toBeVisible();
+  }
+
+  // Higher odds than anyone accepts, so it stays an offer.
+  await row.getByRole('button', { name: /^Draw, / }).click();
+  await slip(ada)
+    .getByText('Set your odds')
+    .or(slip(ada).getByText('Your odds', { exact: true }))
+    .first()
+    .click();
+  await slip(ada).getByLabel('Your odds', { exact: true }).fill('90');
+  await slip(ada).getByLabel('Stake').fill('100');
+  await slip(ada).getByRole('button', { name: 'Offer ₦100 at 10.00' }).click();
+  await slip(ada).getByRole('button', { name: 'Done' }).click();
+
+  await tunde.goto(`/live/${event.id}`);
+  await expect(tunde.getByRole('region', { name: 'Total goals' })).toContainText('Over 2.5');
+  const draw = tunde.getByRole('region', { name: 'Draw', exact: true });
+  await draw.getByRole('button', { name: /^No, Draw, / }).click();
+  await expect(slip(tunde)).toContainText('No draw');
+  await expect(slip(tunde)).toContainText(`${event.home} v ${event.away}`);
+
+  await ada.goto('/bets');
+  await expect(bets(ada)).toContainText('Draw');
+  await expect(bets(ada)).toContainText('₦100 in escrow, on offer at 10.00');
 });

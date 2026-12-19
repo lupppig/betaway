@@ -1,4 +1,4 @@
-import { ESPORTS_GAMES, type EsportsEventResponse } from '@betaway/contracts';
+import { EVENT_GAMES, type EsportsEventResponse } from '@betaway/contracts';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { RefreshEvery } from '@/components/refresh-every';
@@ -10,7 +10,7 @@ import { getEvents } from '@/features/esports/data';
 import { GAME_NAMES } from '@/features/esports/text';
 import { OpenChallenges } from '@/features/lobby/components/open-challenges';
 import { getLobby } from '@/features/lobby/data';
-import { ESPORTS } from '@/features/navigation/destinations';
+import { ESPORT_EVENTS, SPORT_EVENTS } from '@/features/navigation/destinations';
 import { FilterBar } from '@/features/navigation/filter-bar';
 
 const CHALLENGES_SHOWN = 5;
@@ -18,7 +18,7 @@ const CHALLENGES_SHOWN = 5;
 /** The betting front page, open to visitors. */
 export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
   const { game: asked } = await searchParams;
-  const game = ESPORTS_GAMES.find((option) => option === asked) ?? null;
+  const game = EVENT_GAMES.find((option) => option === asked) ?? null;
   const [account, events, lobby] = await Promise.all([getAccount(), getEvents(), getLobby()]);
   const shown = (list: EsportsEventResponse[]) =>
     game ? list.filter((event) => event.game === game) : list;
@@ -29,7 +29,7 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
     <main className="space-y-7 px-4 py-5 sm:px-6">
       <RefreshEvery seconds={5} />
       {account ? (
-        <h1 className="sr-only">Esports betting</h1>
+        <h1 className="sr-only">Sports and esports betting</h1>
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
           <div>
@@ -43,7 +43,12 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
           <ButtonLink href="/register">Create account</ButtonLink>
         </header>
       )}
-      <FilterBar label="Esports" all="/" items={ESPORTS} selected={game} />
+      <FilterBar
+        label="Sports"
+        all="/"
+        items={[...SPORT_EVENTS, ...ESPORT_EVENTS]}
+        selected={game}
+      />
       {featured && <FeaturedEvent event={featured} />}
       <Section title={game ? `${GAME_NAMES[game]}, live now` : 'Live now'}>
         <EventList

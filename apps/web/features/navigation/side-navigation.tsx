@@ -1,12 +1,19 @@
 'use client';
 
-import type { EsportsGame, Game } from '@betaway/contracts';
+import type { EventGame, Game } from '@betaway/contracts';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ESPORTS, isWithin, PLAYER_GAMES, YOURS, type Destination } from './destinations';
+import {
+  ESPORT_EVENTS,
+  isWithin,
+  PLAYER_GAMES,
+  SPORT_EVENTS,
+  YOURS,
+  type Destination,
+} from './destinations';
 
 export interface Counts {
-  live: Partial<Record<EsportsGame, number>>;
+  live: Partial<Record<EventGame, number>>;
   open: Partial<Record<Game, number>>;
 }
 
@@ -17,17 +24,22 @@ export function SideNavigation({ counts, signedIn }: { counts: Counts; signedIn:
   const filtered = (path: string, value: string) => pathname === path && game === value;
   return (
     <nav aria-label="Markets and games" className="space-y-6 text-sm">
-      <Group title="Esports">
-        {ESPORTS.map((item) => (
-          <Item
-            key={item.href}
-            item={item}
-            current={filtered('/', item.game)}
-            count={counts.live[item.game]}
-            countLabel="live"
-          />
-        ))}
-      </Group>
+      {[
+        { title: 'Sports', items: SPORT_EVENTS },
+        { title: 'Esports', items: ESPORT_EVENTS },
+      ].map(({ title, items }) => (
+        <Group key={title} title={title}>
+          {items.map((item) => (
+            <Item
+              key={item.href}
+              item={item}
+              current={filtered('/', item.game)}
+              count={counts.live[item.game]}
+              countLabel="live"
+            />
+          ))}
+        </Group>
+      ))}
       <Group title="Games for stakes">
         {PLAYER_GAMES.map((item) => (
           <Item

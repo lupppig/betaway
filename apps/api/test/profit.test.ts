@@ -152,6 +152,7 @@ describe('profit and loss', () => {
       startsAt: new Date(Date.now() + 60_000),
       status: 'UPCOMING',
       maps: [],
+      clock: null,
       suspended: false,
     };
     const report = async (change: Partial<FeedEvent>) => {

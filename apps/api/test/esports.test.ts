@@ -10,6 +10,7 @@ import {
   type BetResponse,
   type ErrorCode,
   type EsportsEventResponse,
+  type MarketKind,
   type Outcome,
 } from '@betaway/contracts';
 import { randomUUID } from 'node:crypto';
@@ -20,6 +21,7 @@ import { EventsService } from '../src/modules/esports/application/events.service
 import type { FeedEvent, MapScore } from '../src/modules/esports/domain/event.js';
 import { matchOffers } from '../src/modules/esports/domain/order-book.js';
 import { SimulatedTraders } from '../src/modules/esports/infrastructure/simulated-traders.js';
+import { simulateFootball } from '../src/modules/esports/infrastructure/simulated-football.js';
 import { simulate } from '../src/modules/esports/infrastructure/simulated-esports-feed.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
@@ -74,6 +76,32 @@ describe('the simulated feed', () => {
     }
   });
 
+  it('plays football to full time, and stops betting after each goal', () => {
+    let goals = 0;
+    for (let index = 0; index < 40; index++) {
+      const kickOff = index * 120 + 60;
+      let before = simulateFootball('seed', slot + index, at(kickOff - 1));
+      expect(before).toMatchObject({ status: 'UPCOMING', maps: [], clock: null });
+      let sawHalfTime = false;
+      for (let second = 0; before.status !== 'FINISHED'; second += 1) {
+        expect(second).toBeLessThan(20 * 60);
+        const next = simulateFootball('seed', slot + index, at(kickOff + second));
+        const total = ({ maps }: FeedEvent) => (maps[0]?.home ?? 0) + (maps[0]?.away ?? 0);
+        expect(total(next)).toBeGreaterThanOrEqual(total(before));
+        if (total(next) > total(before) && next.status === 'LIVE') {
+          goals++;
+          expect(next.suspended).toBe(true);
+        }
+        sawHalfTime ||= next.clock!.isBreak;
+        before = next;
+      }
+      expect(sawHalfTime).toBe(true);
+    }
+    // About 2.7 in each match, as in real football.
+    expect(goals).toBeGreaterThan(40 * 1.8);
+    expect(goals).toBeLessThan(40 * 3.6);
+  });
+
   it('gives another result for another seed', () => {
     const results = (seed: string) =>
       Array.from({ length: 20 }, (_, index) => simulate(seed, slot + index, at(10_000)).maps);
@@ -122,6 +150,7 @@ describe('esports betting', () => {
         startsAt: current?.startsAt ?? new Date(Date.now() + 60_000),
         status: 'UPCOMING',
         maps: [],
+        clock: null,
         suspended: false,
         ...current,
         ...change,
@@ -378,6 +407,8 @@ describe('esports betting', () => {
     expectError(await bet(ada, winner, 'HOME', 50, 10_000), 409, 'MARKET_CLOSED');
     await report();
     await bet(ada, winner, 'HOME', 50, 10_000).expect(201);
+    // The feed's own timer would otherwise report the event live again within a second.
+    app.feed.events = [];
     await app.database.esportsEvent.update({
       where: { id },
       data: { status: 'UPCOMING', startsAt: new Date(Date.now() - 1_000), seenAt: new Date() },
@@ -430,6 +461,105 @@ describe('esports betting', () => {
     await report({ status: 'FINISHED', maps: [map(13, 1, 'HOME'), map(13, 1, 'HOME')] });
     expect((await betsOf(ada))[0]?.status).toBe('WON');
     await expectSoundLedger([winner!.id, first!.id]);
+  });
+
+  describe('on football', () => {
+    const goals = (home: number, away: number) => ({ maps: [map(home, away)] });
+    const time = (minute: number) => ({ minute, added: 0, isBreak: false });
+    const football = { externalId: 'match-1', game: 'FOOTBALL', bestOf: 1 } as const;
+    const marketOf = ({ markets }: EsportsEventResponse, kind: MarketKind) =>
+      markets.find((market) => market.kind === kind)!;
+
+    it('settles every question from the final score, and a draw beats both teams', async () => {
+      const before = await report(football);
+      expect(before.markets.map(({ kind }) => kind)).toEqual([
+        'HOME_WIN',
+        'DRAW',
+        'AWAY_WIN',
+        'OVER_2_5',
+        'BOTH_SCORE',
+      ]);
+      const draw = marketOf(before, 'DRAW').id;
+      const homeWin = marketOf(before, 'HOME_WIN').id;
+      await bet(ada, draw, 'HOME', 25, 10_000).expect(201);
+      await bet(tunde, draw, 'AWAY', 75, 30_000).expect(201);
+      await bet(chidi, homeWin, 'HOME', 50, 20_000).expect(201);
+      await bet(tunde, homeWin, 'AWAY', 50, 20_000).expect(201);
+
+      const live = await report({ status: 'LIVE', ...goals(1, 2), clock: time(60) });
+      expect(live.clock).toEqual(time(60));
+      // Three goals are over 2.5, but one can still be taken back.
+      expect(marketOf(live, 'OVER_2_5').status).toBe('OPEN');
+      const over = await report({ status: 'FINISHED', ...goals(2, 2), clock: time(90) });
+      expect(over.markets.map(({ status, result }) => [status, result])).toEqual([
+        ['SETTLED', 'AWAY'],
+        ['SETTLED', 'HOME'],
+        ['SETTLED', 'AWAY'],
+        ['SETTLED', 'HOME'],
+        ['SETTLED', 'HOME'],
+      ]);
+      expect((await wallet(ada)).available).toBe(START + 30_000);
+      expect((await wallet(tunde)).available).toBe(START - 30_000 + 20_000);
+      expect((await wallet(chidi)).available).toBe(START - 20_000);
+      expect((await betsOf(ada))[0]).toMatchObject({ kind: 'DRAW', status: 'WON' });
+      await expectSoundLedger([draw, homeWin]);
+    });
+
+    it('ends offers when a goal suspends betting, and tells followers the time', async () => {
+      const { markets, version } = await report({ ...football, status: 'LIVE', ...goals(0, 0) });
+      await bet(ada, markets[0]!.id, 'HOME', 40, 20_000).expect(201);
+      const later = await report({ clock: time(31) });
+      expect(later.version).toBeGreaterThan(version);
+      const goal = await report({ ...goals(1, 0), clock: time(32), suspended: true });
+      expect(goal.markets.every(({ status }) => status === 'SUSPENDED')).toBe(true);
+      expect((await wallet(ada)).available).toBe(START);
+    });
+
+    it('ends offers after a goal that no suspension reported', async () => {
+      const { markets } = await report({ ...football, status: 'LIVE', ...goals(0, 0) });
+      await bet(ada, markets[3]!.id, 'AWAY', 40, 20_000).expect(201);
+      await report({ ...goals(0, 1), clock: time(40) });
+      expect((await wallet(ada)).available).toBe(START);
+      expect((await event()).markets[3]!.available.HOME).toEqual([]);
+    });
+
+    it('ignores a report older than one already applied', async () => {
+      await report({ ...football, status: 'LIVE', ...goals(0, 0), clock: time(31) });
+      const scored = await report({ ...goals(1, 0), clock: time(32), suspended: true });
+      // Another server read the feed a moment earlier and is late.
+      for (const late of [
+        { ...goals(0, 0), clock: time(31) },
+        { ...goals(0, 0), clock: time(32) },
+        { ...goals(1, 0), clock: time(31) },
+      ]) {
+        expect(await report({ ...late, suspended: false })).toEqual(scored);
+      }
+      const halfTime = await report({ clock: { minute: 45, added: 0, isBreak: true } });
+      expect(await report({ clock: { minute: 45, added: 2, isBreak: false } })).toEqual(halfTime);
+    });
+
+    it('has simulated traders whose odds follow the score and the time', async () => {
+      const traders = app.get(SimulatedTraders);
+      const price = (event: EsportsEventResponse, kind: MarketKind) =>
+        marketOf(event, kind).available.HOME[0]?.price;
+      await report(football);
+      await traders.trade();
+      const before = await event();
+      const [home, draw, away] = (['HOME_WIN', 'DRAW', 'AWAY_WIN'] as const).map((kind) =>
+        price(before, kind)!,
+      );
+      // The three results together cost a little more than they pay.
+      expect(home! + draw! + away!).toBeGreaterThan(100);
+      expect(home! + draw! + away!).toBeLessThan(112);
+
+      await report({ status: 'LIVE', ...goals(1, 0), clock: time(70) });
+      await traders.trade();
+      const leading = await event();
+      expect(price(leading, 'HOME_WIN')).toBeGreaterThan(home! + 15);
+      expect(price(leading, 'AWAY_WIN')).toBeUndefined();
+      await report({ status: 'FINISHED', ...goals(1, 0), clock: time(90) });
+      await expectSoundLedger(before.markets.map(({ id }) => id));
+    });
   });
 
   it('checks every input, and needs an account', async () => {
