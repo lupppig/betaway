@@ -7,6 +7,7 @@ import { getRoomMatches } from '@/features/records/data';
 import { getLatestMatch } from '@/features/matches/data';
 import { RoomScreen } from '@/features/rooms/components/room-screen';
 import { getInviteLink, getRoom } from '@/features/rooms/data';
+import { getBlockedPlayers } from '@/features/safety/data';
 
 export const metadata: Metadata = { title: 'Room' };
 
@@ -14,10 +15,11 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[id]'>) {
   const account = await requireAccount();
   const room = await getRoom((await params).id);
   if (!room) notFound();
-  const [match, messages, past] = await Promise.all([
+  const [match, messages, past, blocked] = await Promise.all([
     getLatestMatch(room.id),
     getMessages(room.id),
     getRoomMatches(room.id),
+    getBlockedPlayers(),
   ]);
   return (
     <RoomScreen
@@ -26,6 +28,7 @@ export default async function RoomPage({ params }: PageProps<'/rooms/[id]'>) {
       accountId={account.id}
       initialMatch={match}
       initialMessages={messages}
+      blockedIds={blocked.map(({ id }) => id)}
       pastMatches={
         past && (
           <RecentMatches page={past} accountId={account.id} allHref={`/rooms/${room.id}/matches`} />

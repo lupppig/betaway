@@ -69,7 +69,16 @@ export class PrismaLobbyRepository extends LobbyRepository {
         clockMinutes: clockMinutes ?? null,
         dueAt: { gt: now },
         room: { closedAt: null, bans: { none: { userId } } },
-        players: { none: { userId } },
+        // Never their own challenge, and never one with someone either of them has blocked.
+        players: {
+          none: {
+            OR: [
+              { userId },
+              { user: { blocksMade: { some: { blockedId: userId } } } },
+              { user: { blocksReceived: { some: { blockerId: userId } } } },
+            ],
+          },
+        },
       },
       orderBy: { id: 'asc' },
       take: limit,

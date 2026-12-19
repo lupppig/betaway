@@ -64,6 +64,7 @@ export async function startTestApp() {
       await database.esportsEvent.deleteMany();
       await database.room.deleteMany();
       await database.user.deleteMany();
+      await database.report.deleteMany();
       await database.payment.deleteMany();
       await database.ledgerEntry.deleteMany();
       await database.ledgerTransaction.deleteMany();
