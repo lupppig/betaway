@@ -1,9 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
 import { ESPORTS_GAMES, OFFERED_GAMES, type EsportsGame, type Outcome } from '@betaway/contracts';
-import { RedisService } from '../../../infrastructure/redis/redis.service.js';
+import type { RedisService } from '../../../infrastructure/redis/redis.service.js';
 import { EsportsFeed } from '../application/esports-feed.js';
-import { winnerOf, type EsportsEvent, type FeedEvent, type MapScore } from '../domain/event.js';
+import {
+  isSimulated,
+  winnerOf,
+  type EsportsEvent,
+  type FeedEvent,
+  type MapScore,
+} from '../domain/event.js';
 import { chances, seedId, SLOT_MS } from './simulation.js';
 import { simulateFootball } from './simulated-football.js';
 
@@ -40,17 +45,23 @@ const TEAMS = [
   'Glasshouse',
 ];
 const TOURNAMENT = 'Sample Invitational';
+/** Long after any match would have ended. */
+const ORPHAN_AFTER_MS = 6 * 3_600_000;
 
 /**
  * Invents events until a data company is chosen. An event is worked out from the time and a
  * secret seed alone, so every server reports the same one and nothing has to be saved.
  * Nobody can work out the results without the seed.
  */
-@Injectable()
 export class SimulatedEsportsFeed extends EsportsFeed {
-  readonly simulated = true;
-
-  constructor(@Inject(RedisService) private readonly redis: RedisService) {
+  /**
+   * `withFootball` is false when real football comes from another feed. When it is true, this
+   * is the only feed, and it also ends events that a feed which was removed left unfinished.
+   */
+  constructor(
+    private readonly redis: RedisService,
+    private readonly withFootball = true,
+  ) {
     super();
   }
 
@@ -62,11 +73,14 @@ export class SimulatedEsportsFeed extends EsportsFeed {
       (_, index) => slot - PAST_SLOTS + index,
     );
     const current = slots
-      .flatMap((each) => [simulate(seed, each, now), simulateFootball(seed, each, now)])
+      .flatMap((each) => [
+        simulate(seed, each, now),
+        ...(this.withFootball ? [simulateFootball(seed, each, now)] : []),
+      ])
       .filter(({ game }) => OFFERED_GAMES.includes(game));
     const reported = new Set(current.map(({ externalId }) => externalId));
     const older = unfinished
-      .filter(({ externalId }) => !reported.has(externalId))
+      .filter((event) => isSimulated(event) && !reported.has(event.externalId))
       .map((event): FeedEvent => {
         const play = event.game === 'FOOTBALL' ? simulateFootball : simulate;
         const again = play(seed, Math.floor(event.startsAt.getTime() / SLOT_MS), now);
@@ -76,7 +90,17 @@ export class SimulatedEsportsFeed extends EsportsFeed {
         }
         return again;
       });
-    return [...current, ...older];
+    // Nothing will ever report these again, so their bets would wait for ever. Every stake is
+    // returned once they would long have ended.
+    const orphans = this.withFootball
+      ? unfinished
+          .filter(
+            (event) =>
+              !isSimulated(event) && now.getTime() - event.startsAt.getTime() > ORPHAN_AFTER_MS,
+          )
+          .map((event): FeedEvent => ({ ...event, status: 'CANCELLED', suspended: false }))
+      : [];
+    return [...current, ...older, ...orphans];
   }
 
   /** It lives in Redis because losing it only changes events that are invented anyway. */

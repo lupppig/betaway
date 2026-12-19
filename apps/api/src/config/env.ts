@@ -15,6 +15,14 @@ const fields = z.object({
   EMAIL_VERIFICATION: z.enum(['required', 'off']).default('required'),
   /** `on` offers odds with test money on simulated events. For local development only. */
   SIMULATED_TRADERS: z.enum(['on', 'off']).default('off'),
+  /**
+   * Real football from Sportmonks. Without it, the football is simulated. Its terms decide
+   * whether it may be used for betting with real money.
+   */
+  SPORTMONKS_API_TOKEN: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
   /** Where browsers and this API reach LiveKit. */
   LIVEKIT_URL: z.url({ protocol: /^wss?$/ }),
   LIVEKIT_API_KEY: z.string().min(1),

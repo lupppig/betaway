@@ -36,6 +36,7 @@ function EventRow({ event }: { event: EsportsEventResponse }) {
           <span className="truncate">
             {GAME_NAMES[event.game]}, {event.tournament}
           </span>
+          {event.simulated && <span className="shrink-0 text-amber">Simulated</span>}
         </p>
         {/* Covers the row, below the odds buttons. */}
         <Link

@@ -23,7 +23,9 @@ test('two players set, take and cancel odds on a simulated match', async ({
   const [ada, tunde] = [await open(), await open()];
 
   await ada.goto('/');
-  await expect(ada.getByText('Football and esports matches are simulated.')).toBeVisible();
+  await expect(
+    ada.getByText('Matches marked simulated are invented.', { exact: false }),
+  ).toBeVisible();
   // One of the last to start, so that it stays pre-match for the whole test. The market is
   // shared with everyone, so tests that run together must not use the same one.
   const lists = esportsEventsSchema.parse(
@@ -32,6 +34,7 @@ test('two players set, take and cancel odds on a simulated match', async ({
   // Esports made before it was switched off can still be in the list for a while.
   const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
   const event = football.at(-1 - (test.info().workerIndex % 4))!;
+  expect(event, 'Needs upcoming football. Run the API without SPORTMONKS_API_TOKEN.').toBeDefined();
   await ada.locator(`a[href="/live/${event.id}"]`).click();
   await expect(ada).toHaveURL(`/live/${event.id}`);
   await tunde.goto(`/live/${event.id}`);
@@ -91,6 +94,7 @@ test('a player offers odds on the draw in a football match, and others see every
   );
   const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
   const event = football.at(-1 - (test.info().workerIndex % 4))!;
+  expect(event, 'Needs upcoming football. Run the API without SPORTMONKS_API_TOKEN.').toBeDefined();
   const row = ada.getByRole('listitem').filter({ has: ada.locator(`a[href="/live/${event.id}"]`) });
   for (const result of [`Home, ${event.home} to win`, 'Draw', `Away, ${event.away} to win`]) {
     await expect(row.getByRole('button', { name: new RegExp(`^${result}, `) })).toBeVisible();

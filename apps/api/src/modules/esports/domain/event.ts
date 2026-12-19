@@ -106,15 +106,21 @@ export function nextMarket(market: Market, report: FeedEvent): Market {
   return { ...market, status: report.suspended ? 'SUSPENDED' : 'OPEN' };
 }
 
+/** Whether the event is invented. Screens must say so. */
+export const isSimulated = ({ externalId }: Pick<FeedEvent, 'externalId'>) =>
+  externalId.startsWith('simulated:');
+
 /**
- * Whether a report is older than what is known. Events only move forwards: in status, in
- * points and in time. Several servers read the feed, so an old report can arrive late.
+ * Whether a report is older than what is known. Events only move forwards in status and in
+ * time. Several servers read the feed, so an old report can arrive late. A score can go down
+ * when a goal is taken back, but only in a report from later in the match.
  */
 export function isOutdated(event: EsportsEvent, report: FeedEvent): boolean {
   if (isOver(event.status)) return true;
   if (event.status === 'LIVE' && report.status === 'UPCOMING') return true;
   if (report.status !== 'LIVE') return false;
-  return pointsOf(report) < pointsOf(event) || timeOf(report) < timeOf(event);
+  const [before, after] = [timeOf(event), timeOf(report)];
+  return after < before || (after === before && pointsOf(report) < pointsOf(event));
 }
 
 /** Every point or goal so far. */

@@ -32,7 +32,8 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Test-money wallet, stakes and prize splits                                           | Working        |
 | Deposits and withdrawals                                                             | Simulated      |
 | Betting exchange: offers, matching, live odds, settlement, with test money           | Working        |
-| Football matches and results that it runs on                                         | Simulated      |
+| Football fixtures, live scores and results from Sportmonks, when a key is set        | Working        |
+| Football without a Sportmonks key                                                    | Simulated      |
 | Esports betting                                                                      | Switched off   |
 | Other games, matchmaking, tournaments, real money, real data                         | Planned, later |
 
@@ -121,7 +122,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
 - **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. There is no animation library.
-- **Label simulated data.** The bar under the header says that football matches are simulated and money is test money. Keep it on every screen until that changes.
+- **Label simulated data.** Each simulated match says so, and the bar under the header says that matches marked simulated are invented and money is test money. Keep it on every screen until that changes.
 - **Visitors can look around.** `/`, `/live/[id]` and `/games` need no account. Every other page in `app/(app)` calls `requireAccount`.
 - **The bet slip outlives the page.** `SlipProvider` is in the layout, and `SlipDock` shows the slip beside the odds, or as a sheet on small screens.
 - **The design is described in** [DESIGN.md](../apps/web/DESIGN.md).
@@ -298,12 +299,19 @@ We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their res
 - **Visitors can read events** but have no live connection, so their page asks again every 5 seconds.
 - **Live updates** go through `EsportsChannel`. An event is public and never says who bets. Only the players concerned are told that their bets changed.
 
-The matches are **simulated**. `SimulatedEsportsFeed` invents teams, scores and results from the time and a random seed in Redis. To connect a real data company:
+Where the matches come from depends on `SPORTMONKS_API_TOKEN`:
 
-1. Choose a plan whose terms allow betting. Many esports data plans do not.
-2. Extend `EsportsFeed`, set `simulated` to `false`, and bind it in `esports.module.ts`.
-3. Report `suspended` whenever the company suspends its own markets, and add a delay to in-play bets. People at the venue see the result before the feed does.
-4. Meet every condition in section 21 of `skills.md` before any of it uses real money.
+- **With it**, football is real. `SportmonksFeed` reads fixtures, live scores and results from [Sportmonks](https://www.sportmonks.com/football-api/). The free plan covers the Premier League, the Bundesliga, the Danish Superliga and the Scottish Premiership, and allows about 180 requests an hour. One request covers yesterday to three days ahead. It is sent every 30 seconds while a match is live or starts within 15 minutes, and every 5 minutes otherwise. The answer is kept in Redis, and a lock lets only one server ask at a time, so the limit holds however many servers run. The token goes in a header, never in an address or a log.
+- **Without it**, `SimulatedEsportsFeed` invents football from the time and a random seed in Redis. CI and new contributors use this.
+- `CombinedFeed` runs both, so that esports can be simulated beside real football. Each feed reports only its own events: IDs start with `sportmonks:` or `simulated:`, and `isSimulated` tells screens which ones to mark.
+- `fixture.ts` maps Sportmonks states to Betaway's. Postponed, abandoned and awarded matches are cancelled and every bet is returned. Every market is about regular time, so the score after the second half is used even when a match goes to extra time. A state it does not know stops betting.
+- When the feed cannot be reached for two minutes, it reports nothing, and betting stops by itself.
+
+Before any of it uses real money:
+
+1. Choose a plan whose terms allow betting. Sportmonks' free plan is for building, and its scores arrive up to about 30 seconds late. Someone watching the match could bet after a goal that Betaway has not heard of. In-play betting with real money needs a fast feed from a betting data company, such as LSports or Sportradar.
+2. Report `suspended` whenever the company suspends its own markets, and add a delay to in-play bets. People at the venue see the result before the feed does.
+3. Meet every condition in section 21 of `skills.md`.
 
 ### Rooms and calls
 

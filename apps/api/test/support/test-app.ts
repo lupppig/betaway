@@ -20,7 +20,6 @@ class FakeMailer extends Mailer {
 
 /** Reports only the events that a test gives it, and only when the test polls. */
 export class FakeFeed extends EsportsFeed {
-  readonly simulated = true;
   events: FeedEvent[] = [];
 
   read(): Promise<FeedEvent[]> {
