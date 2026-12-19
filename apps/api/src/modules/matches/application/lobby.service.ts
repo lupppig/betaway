@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  ChallengeResponse,
   JoinedGameResponse,
   LobbyGameResponse,
   LobbyResponse,
@@ -39,40 +40,28 @@ export class LobbyService {
       this.lobby.list('PLAYING', LIMITS.playing, now),
       this.lobby.list('FINISHED', LIMITS.settled, now),
     ]);
-    const ids = new Set([...open, ...playing, ...settled].flatMap(({ playerIds }) => playerIds));
-    const [profiles, tallies] = await Promise.all([
-      this.profiles.findPublic([...ids]),
-      this.lobby.tallies([...ids]),
-    ]);
-    const respond = (game: LobbyGame): LobbyGameResponse => ({
-      id: game.id,
-      roomId: game.roomId,
-      game: game.game,
-      totalRounds: game.totalRounds,
-      clockMinutes: game.clockMinutes,
-      stake: Number(game.stake),
-      seats: game.seats,
-      winnerId: game.winnerId,
-      remainingMs: open.includes(game) ? game.dueAt!.getTime() - now.getTime() : null,
-      players: game.playerIds.flatMap((playerId) => {
-        const profile = profiles.get(playerId);
-        if (!profile) return [];
-        const { id, username, displayName } = profile;
-        return [
-          { id, username, displayName, ...(tallies.get(playerId) ?? { wins: 0, losses: 0 }) },
-        ];
-      }),
-    });
+    const respond = await this.responder([...open, ...playing, ...settled], now);
     return {
-      open: open.map(respond),
-      playing: playing.map(respond),
-      settled: settled.map(respond),
+      open: open.map((game) => respond(game, true)),
+      playing: playing.map((game) => respond(game, false)),
+      settled: settled.map((game) => respond(game, false)),
     };
+  }
+
+  /** The challenge that a link leads to, whatever became of it. */
+  async find(id: string): Promise<ChallengeResponse> {
+    const now = new Date();
+    const game = await this.lobby.find(id);
+    if (!game) throw new MatchError('MATCH_NOT_FOUND');
+    const isOpen = game.status === 'INVITING' && game.dueAt !== null && game.dueAt > now;
+    const respond = await this.responder([game], now);
+    const ended = game.status === 'PLAYING' || game.status === 'FINISHED' ? game.status : 'CLOSED';
+    return { ...respond(game, isOpen), state: isOpen ? 'OPEN' : ended };
   }
 
   /** Joins a challenge with the same terms, or posts this one for others to take. */
   async post(userId: string, input: PostChallengeInput): Promise<JoinedGameResponse> {
-    if (input.matchNow) {
+    if (input.matchNow && input.audience === 'EVERYONE') {
       for (const id of await this.lobby.findMatching(userId, input, ATTEMPTS, new Date())) {
         try {
           return toJoined(await this.matches.take(id, userId));
@@ -86,6 +75,34 @@ export class LobbyService {
 
   async take(matchId: string, userId: string): Promise<JoinedGameResponse> {
     return toJoined(await this.matches.take(matchId, userId));
+  }
+
+  /** Loads what the responses need about every player at once. */
+  private async responder(games: LobbyGame[], now: Date) {
+    const ids = [...new Set(games.flatMap(({ playerIds }) => playerIds))];
+    const [profiles, tallies] = await Promise.all([
+      this.profiles.findPublic(ids),
+      this.lobby.tallies(ids),
+    ]);
+    return (game: LobbyGame, isOpen: boolean): LobbyGameResponse => ({
+      id: game.id,
+      roomId: game.roomId,
+      game: game.game,
+      totalRounds: game.totalRounds,
+      clockMinutes: game.clockMinutes,
+      stake: Number(game.stake),
+      seats: game.seats,
+      winnerId: game.winnerId,
+      remainingMs: isOpen ? game.dueAt!.getTime() - now.getTime() : null,
+      players: game.playerIds.flatMap((playerId) => {
+        const profile = profiles.get(playerId);
+        if (!profile) return [];
+        const { id, username, displayName } = profile;
+        return [
+          { id, username, displayName, ...(tallies.get(playerId) ?? { wins: 0, losses: 0 }) },
+        ];
+      }),
+    });
   }
 }
 

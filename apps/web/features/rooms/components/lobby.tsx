@@ -11,6 +11,7 @@ import { Seats } from './seats';
 interface LobbyProps {
   room: RoomResponse;
   invite: InviteLink | null;
+  isHost: boolean;
   devices: CallDevices;
   onDevicesChange: (devices: CallDevices) => void;
   joining: boolean;
@@ -25,6 +26,7 @@ interface LobbyProps {
 export function Lobby({
   room,
   invite,
+  isHost,
   devices,
   onDevicesChange,
   joining,
@@ -73,7 +75,7 @@ export function Lobby({
           </div>
         </section>
         {invite && <InviteLinkField roomId={room.id} invite={invite} />}
-        <EndMembership roomId={room.id} isHost={invite !== null} />
+        <EndMembership roomId={room.id} isHost={isHost} />
       </div>
     </main>
   );

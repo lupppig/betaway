@@ -11,6 +11,7 @@ import { cancelMatch, respondToMatch, startMatch } from '../api';
 import { GAME_TEXT, lengthText } from '../games';
 import { useTimeLeft } from '../use-time-left';
 import { Escrow } from './escrow';
+import { ShareChallenge } from './share-challenge';
 import { Terms } from './terms';
 
 const STATUS_NAMES = { INVITED: 'No answer yet', ACCEPTED: 'Accepted', DECLINED: 'Declined' };
@@ -55,8 +56,11 @@ function PublicChallenge({
           Waiting for {missing === 1 ? 'an opponent' : `${missing} opponents`}
         </h2>
         <p role="status" className="mt-1 text-muted">
-          Your challenge is in the public lobby. The game starts as soon as{' '}
-          {seats === 2 ? 'someone takes it' : 'every seat is taken'}.
+          {match.listed
+            ? 'Anyone can take your challenge in the public lobby.'
+            : 'Only people with the link can take this challenge.'}{' '}
+          The game starts as soon as {seats === 2 ? 'someone takes it' : 'every seat is taken'}, so
+          keep this page open.
         </p>
       </div>
       <p role="timer" className="font-display text-5xl leading-none font-extrabold tabular-nums">
@@ -81,6 +85,7 @@ function PublicChallenge({
           );
         })}
       </ul>
+      {missing > 0 && <ShareChallenge match={match} />}
       <Escrow match={match} />
       <p className="text-sm text-muted">{GAME_TEXT[match.game].rules}</p>
       {leave.error && <Notice tone="error">{leave.error.message}</Notice>}

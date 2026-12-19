@@ -23,6 +23,7 @@ export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
     stake: Number(match.stake),
     prizeSplit: match.prizeSplit,
     seats: match.seats,
+    listed: match.listed,
     pot: Number(potOf(match)),
     openedBy: match.openedBy,
     winnerId: match.winnerId,

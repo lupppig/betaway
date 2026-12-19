@@ -33,6 +33,8 @@ export interface Match {
   prizeSplit: number[];
   /** The players a public challenge needs. Null for a match in a private room. */
   seats: number | null;
+  /** Whether the public lobby shows it. Otherwise people need its link. */
+  listed: boolean;
   version: number;
   dueAt: Date | null;
   /** Null until the match finishes, and after a draw. */
@@ -51,7 +53,7 @@ export interface MatchChange {
 export const INVITATION_MS = 10 * 60_000;
 const MIN_PLAYERS = 2;
 
-export const inviteDeadline = (now: Date) => after(now, INVITATION_MS);
+export const inviteDeadline = (now: Date, forMs = INVITATION_MS) => after(now, forMs);
 
 /** Accepts or declines. Players may change their mind until the match starts. */
 export function respond(match: Match, userId: string, accept: boolean): MatchChange {

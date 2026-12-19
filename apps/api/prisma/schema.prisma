@@ -156,6 +156,8 @@ model Match {
   /// How many players a public challenge needs. It starts by itself once they have joined.
   /// Null for a match between the members of a private room.
   seats      Int?
+  /// Whether the public lobby shows it. A challenge that is not listed is for people with its link.
+  listed     Boolean     @default(true)
   /// Null until the match finishes, and after a draw.
   winnerId   String?     @db.Uuid
   /// Grows with every change. Orders events, and lets clients ignore late updates.

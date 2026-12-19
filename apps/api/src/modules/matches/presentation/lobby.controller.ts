@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   postChallengeSchema,
+  type ChallengeResponse,
   type JoinedGameResponse,
   type LobbyResponse,
   type PostChallengeInput,
@@ -27,6 +28,7 @@ import { LobbyService } from '../application/lobby.service.js';
 import { MatchError } from '../domain/match-error.js';
 import { MatchErrorFilter } from './match-error.filter.js';
 
+const matchId = new UuidPipe(() => new MatchError('MATCH_NOT_FOUND'));
 const JOIN_PER_USER: RateLimit = { name: 'lobby-user', attempts: 30, windowSeconds: 60 };
 
 /** Games against anyone. Reading the lobby needs no account, and staking does. */
@@ -41,6 +43,12 @@ export class LobbyController {
   @Get()
   list(): Promise<LobbyResponse> {
     return this.lobby.list();
+  }
+
+  /** Open to visitors, because a shared link must show the terms before anyone signs up. */
+  @Get('challenges/:id')
+  find(@Param('id', matchId) id: string): Promise<ChallengeResponse> {
+    return this.lobby.find(id);
   }
 
   @Post('challenges')
@@ -58,7 +66,7 @@ export class LobbyController {
   @UseGuards(SessionGuard)
   async take(
     @CurrentAccount() { id: userId }: Account,
-    @Param('id', new UuidPipe(() => new MatchError('MATCH_NOT_FOUND'))) id: string,
+    @Param('id', matchId) id: string,
   ): Promise<JoinedGameResponse> {
     await this.limiter.consume(JOIN_PER_USER, userId);
     return this.lobby.take(id, userId);

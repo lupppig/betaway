@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CHALLENGE_MINUTES,
   CLOCK_OPTIONS,
   GAME_FORMATS,
   GAMES,
@@ -35,6 +36,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
   const [totalRounds, setTotalRounds] = useState<(typeof ROUND_OPTIONS)[number]>(3);
   const [clockMinutes, setClockMinutes] = useState<(typeof CLOCK_OPTIONS)[number]>(5);
   const [players, setPlayers] = useState(2);
+  const [audience, setAudience] = useState<'EVERYONE' | 'LINK'>('EVERYONE');
   const [stakeText, setStakeText] = useState('500');
   const { length, maxPlayers } = GAME_FORMATS[game];
   const seats = Math.min(players, maxPlayers);
@@ -47,6 +49,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
       ...(length === 'CLOCK' && { clockMinutes }),
       seats,
       stake,
+      audience,
       matchNow: true,
     });
     router.push(`/rooms/${roomId}`);
@@ -116,6 +119,17 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
           onChange={setPlayers}
         />
       )}
+      <OptionTiles
+        legend="Opponent"
+        name="challenge-audience"
+        columns={2}
+        options={[
+          { value: 'EVERYONE', label: 'Anyone' },
+          { value: 'LINK', label: 'People I invite' },
+        ]}
+        value={audience}
+        onChange={setAudience}
+      />
       <StakeField
         label="Stake each"
         value={stakeText}
@@ -145,16 +159,21 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
           <Button
             type="submit"
             className="min-h-13 w-full text-lg"
-            pendingLabel={find.pending && 'Finding an opponent…'}
+            pendingLabel={
+              find.pending && (audience === 'LINK' ? 'Creating your link…' : 'Finding an opponent…')
+            }
           >
-            Stake {formatMoney(stake)} and play
+            Stake {formatMoney(stake)} and {audience === 'LINK' ? 'get a link' : 'play'}
           </Button>
         )
       )}
       <p className="text-sm text-muted">
-        Your stake is test money and goes into escrow. If someone waits with the same terms, you
-        play them now. Otherwise your challenge is open for 10 minutes, and you get your stake back
-        if nobody takes it.
+        Your stake is test money and goes into escrow.{' '}
+        {audience === 'LINK'
+          ? 'You get a link to send on WhatsApp, X, Telegram and other apps. The first person to take it plays you.'
+          : 'If someone waits with the same terms, you play them now. Otherwise anyone can take your challenge.'}{' '}
+        It is open for {CHALLENGE_MINUTES[audience]} minutes, and you get your stake back if nobody
+        takes it.
       </p>
     </form>
   );

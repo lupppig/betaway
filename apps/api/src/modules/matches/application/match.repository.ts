@@ -11,6 +11,7 @@ export interface NewMatch {
   stake: bigint;
   prizeSplit: number[];
   seats: number | null;
+  listed: boolean;
   dueAt: Date;
 }
 

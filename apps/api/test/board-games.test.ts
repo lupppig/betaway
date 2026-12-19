@@ -134,6 +134,7 @@ describe('chess rules', () => {
       stake: 0n,
       prizeSplit: [100],
       seats: null,
+      listed: false,
       version: 3,
       dueAt,
       winnerId: null,

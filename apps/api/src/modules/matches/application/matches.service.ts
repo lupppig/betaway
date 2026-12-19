@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  ChooseInput,
-  MoveInput,
-  MoveTokenInput,
-  OpenMatchInput,
-  PostChallengeInput,
-  RollInput,
+import {
+  CHALLENGE_MINUTES,
+  type ChooseInput,
+  type MoveInput,
+  type MoveTokenInput,
+  type OpenMatchInput,
+  type PostChallengeInput,
+  type RollInput,
 } from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { ProfileService } from '../../accounts/application/profile.service.js';
@@ -77,6 +78,7 @@ export class MatchesService {
         stake: BigInt(input.stake),
         prizeSplit: input.prizeSplit,
         seats: null,
+        listed: false,
         dueAt: inviteDeadline(new Date()),
       });
       if (opened) await this.moveMoney(null, opened);
@@ -100,7 +102,8 @@ export class MatchesService {
         stake: BigInt(input.stake),
         prizeSplit: [100],
         seats: input.seats,
-        dueAt: inviteDeadline(new Date()),
+        listed: input.audience === 'EVERYONE',
+        dueAt: inviteDeadline(new Date(), CHALLENGE_MINUTES[input.audience] * 60_000),
       });
       // The room is new, so nothing else can be open in it.
       await this.moveMoney(null, opened!);

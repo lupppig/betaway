@@ -10,6 +10,9 @@ import {
 import { ROOM_CAPACITY } from './rooms.js';
 import { amountSchema } from './wallet.js';
 
+/** How long a challenge waits for players. A link needs longer to reach them. */
+export const CHALLENGE_MINUTES = { EVERYONE: 10, LINK: 60 };
+
 /** A challenge to anyone. The winner takes the whole pot. */
 export const postChallengeSchema = z
   .object({
@@ -20,7 +23,10 @@ export const postChallengeSchema = z
     clockMinutes: z.literal(CLOCK_OPTIONS).optional(),
     seats: z.int().min(2).max(ROOM_CAPACITY).default(2),
     stake: amountSchema.min(MIN_STAKE).max(MAX_STAKE),
-    /** Takes an open challenge with the same terms if there is one, instead of posting. */
+    /** Everyone sees it in the lobby. With LINK, only people who get its link can find it. */
+    audience: z.enum(['EVERYONE', 'LINK']).default('EVERYONE'),
+    /** Takes an open challenge with the same terms if there is one, instead of posting. Not for
+     *  a challenge by link, which is meant for someone in particular. */
     matchNow: z.boolean().default(true),
   })
   .refine(({ game, seats }) => seats <= GAME_FORMATS[game].maxPlayers, {
@@ -75,6 +81,12 @@ export const lobbySchema = z.object({
   settled: z.array(lobbyGameSchema),
 });
 
+/** One challenge, for the page that its link opens. */
+export const challengeSchema = lobbyGameSchema.extend({
+  /** CLOSED if it was cancelled or nobody took it in time. */
+  state: z.enum(['OPEN', 'PLAYING', 'FINISHED', 'CLOSED']),
+});
+
 /** Where to play. The match has started if every seat is taken. */
 export const joinedGameSchema = z.object({ roomId: z.uuid(), started: z.boolean() });
 
@@ -82,4 +94,5 @@ export type PostChallengeInput = z.infer<typeof postChallengeSchema>;
 export type LobbyPlayerResponse = z.infer<typeof lobbyPlayerSchema>;
 export type LobbyGameResponse = z.infer<typeof lobbyGameSchema>;
 export type LobbyResponse = z.infer<typeof lobbySchema>;
+export type ChallengeResponse = z.infer<typeof challengeSchema>;
 export type JoinedGameResponse = z.infer<typeof joinedGameSchema>;

@@ -1,7 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PostChallengeInput } from '@betaway/contracts';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import { DatabaseService } from '../../../infrastructure/database/database.service.js';
+import type { MatchStatus } from '../domain/match.js';
 import { LobbyRepository, type LobbyGame, type Tally } from '../application/lobby.repository.js';
+
+const GAME_FIELDS = {
+  id: true,
+  roomId: true,
+  game: true,
+  rounds: true,
+  clockMinutes: true,
+  stake: true,
+  seats: true,
+  winnerId: true,
+  dueAt: true,
+  openedById: true,
+  players: { where: { status: 'ACCEPTED' }, select: { userId: true } },
+} satisfies Prisma.MatchSelect;
 
 @Injectable()
 export class PrismaLobbyRepository extends LobbyRepository {
@@ -18,33 +34,22 @@ export class PrismaLobbyRepository extends LobbyRepository {
       where: {
         status,
         seats: { not: null },
+        listed: true,
         ...(status === 'INVITING' && { dueAt: { gt: now }, room: { closedAt: null } }),
       },
       orderBy: { id: 'desc' },
       take: limit,
-      select: {
-        id: true,
-        roomId: true,
-        game: true,
-        rounds: true,
-        clockMinutes: true,
-        stake: true,
-        seats: true,
-        winnerId: true,
-        dueAt: true,
-        openedById: true,
-        players: { where: { status: 'ACCEPTED' }, select: { userId: true } },
-      },
+      select: GAME_FIELDS,
     });
-    return rows.map(({ rounds, openedById, players, seats, ...row }) => ({
-      ...row,
-      seats: seats!,
-      totalRounds: rounds,
-      playerIds: [
-        openedById,
-        ...players.map(({ userId }) => userId).filter((userId) => userId !== openedById),
-      ],
-    }));
+    return rows.map(toGame);
+  }
+
+  async find(matchId: string): Promise<(LobbyGame & { status: MatchStatus }) | null> {
+    const row = await this.database.client.match.findUnique({
+      where: { id: matchId, seats: { not: null } },
+      select: { ...GAME_FIELDS, status: true },
+    });
+    return row && { ...toGame(row), status: row.status };
   }
 
   async findMatching(
@@ -56,6 +61,7 @@ export class PrismaLobbyRepository extends LobbyRepository {
     const rows = await this.database.client.match.findMany({
       where: {
         status: 'INVITING',
+        listed: true,
         game,
         seats,
         stake,
@@ -84,4 +90,22 @@ export class PrismaLobbyRepository extends LobbyRepository {
       GROUP BY p."userId"`;
     return new Map(rows.map(({ userId, wins, losses }) => [userId, { wins, losses }]));
   }
+}
+
+function toGame({
+  rounds,
+  openedById,
+  players,
+  seats,
+  ...row
+}: Prisma.MatchGetPayload<{ select: typeof GAME_FIELDS }>): LobbyGame {
+  return {
+    ...row,
+    seats: seats!,
+    totalRounds: rounds,
+    playerIds: [
+      openedById,
+      ...players.map(({ userId }) => userId).filter((userId) => userId !== openedById),
+    ],
+  };
 }
