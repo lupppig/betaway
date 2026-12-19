@@ -54,6 +54,12 @@ export class LiveKitMediaServer extends MediaServer {
     await this.request('removeParticipant', () => this.rooms.removeParticipant(roomId, userId));
   }
 
+  async rename(roomId: string, userId: string, name: string): Promise<void> {
+    await this.request('updateParticipant', () =>
+      this.rooms.updateParticipant(roomId, userId, { name }),
+    );
+  }
+
   async grantAccess(roomId: string, user: { id: string; name: string }): Promise<MediaAccess> {
     const token = new AccessToken(this.env.LIVEKIT_API_KEY, this.env.LIVEKIT_API_SECRET, {
       identity: user.id,

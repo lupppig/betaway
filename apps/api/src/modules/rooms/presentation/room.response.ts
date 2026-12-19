@@ -3,6 +3,7 @@ import type {
   RoomMemberResponse,
   RoomResponse,
 } from '@betaway/contracts';
+import { publicName } from '../../accounts/domain/account.js';
 import type { RoomView } from '../application/rooms.service.js';
 import { isHost } from '../domain/room.js';
 
@@ -20,8 +21,9 @@ export function toRoomResponse(
     invite: viewerIsHost
       ? { token: room.inviteToken, expiresAt: room.inviteExpiresAt.toISOString() }
       : null,
+    // Removed people are no longer in the room, so they appear by their alias.
     removed: viewerIsHost
-      ? banned.map(({ id, username, displayName }) => ({ id, username, displayName }))
+      ? banned.map((profile) => ({ id: profile.id, name: publicName(profile) }))
       : [],
   };
 }
@@ -29,15 +31,24 @@ export function toRoomResponse(
 export function toInvitePreviewResponse({ room, members }: RoomView): RoomInvitePreviewResponse {
   const host = members.find(({ role }) => role === 'HOST');
   if (!host) throw new Error(`Room ${room.id} has no host`);
-  const { username, displayName } = host.profile;
-  return { roomName: room.name, host: { username, displayName }, memberCount: members.length };
+  return {
+    roomName: room.name,
+    hostName: publicName(host.profile, host.showName),
+    memberCount: members.length,
+  };
 }
 
 function toMemberResponse({
   profile,
   role,
   connected,
+  showName,
 }: RoomView['members'][number]): RoomMemberResponse {
-  const { id, username, displayName } = profile;
-  return { id, username, displayName, role, connected };
+  return {
+    id: profile.id,
+    name: publicName(profile, showName),
+    role,
+    nameShown: showName,
+    connected,
+  };
 }

@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { matchPanel, openSession, password, test } from './support';
+import { aliasOf, matchPanel, openSession, password, test } from './support';
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -15,10 +15,11 @@ test('a stranger takes a public challenge, and the stakes stay in escrow until i
     await page.request.patch('/api/accounts/me', { data: { displayName } });
     return page;
   };
-  // A name and a stake of its own, because the lobby is shared with every other test.
-  const name = `Ada ${randomInt(1_000_000)}`;
+  // A stake of its own, because the lobby is shared with every other test.
   const stake = randomInt(101, 4_000);
-  const [ada, tunde] = [await open(name), await open('Tunde')];
+  const [ada, tunde] = [await open('Ada'), await open('Tunde')];
+  // Strangers see Ada's alias, never the name.
+  const name = await aliasOf(ada);
   const naira = (amount: number) => `₦${new Intl.NumberFormat('en-NG').format(amount)}`;
 
   await ada.goto('/games?game=CHESS');
@@ -62,8 +63,8 @@ test('a player sends a challenge by link, and only someone with the link can tak
     await page.request.patch('/api/accounts/me', { data: { displayName } });
     return page;
   };
-  const name = `Ada ${randomInt(1_000_000)}`;
-  const [ada, tunde] = [await open(name), await open('Tunde')];
+  const [ada, tunde] = [await open('Ada'), await open('Tunde')];
+  const name = await aliasOf(ada);
   await ada.goto('/games?game=CHESS');
   await ada.getByText('People I invite').click();
   await ada.getByRole('button', { name: 'Stake ₦500 and get a link' }).click();

@@ -8,6 +8,9 @@ import {
 } from '../application/account.repository.js';
 import type { Account, PublicProfile, TokenPurpose } from '../domain/account.js';
 
+/** Aliases are drawn from 16.7 million, so a second clash in a row is all but impossible. */
+const ALIAS_ATTEMPTS = 3;
+
 @Injectable()
 export class PrismaAccountRepository extends AccountRepository {
   constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {
@@ -27,18 +30,27 @@ export class PrismaAccountRepository extends AccountRepository {
   }
 
   async create(account: NewAccount): Promise<Account | null> {
-    // ON CONFLICT DO NOTHING: simultaneous registrations cannot both succeed.
-    const [created] = await this.db.user.createManyAndReturn({
-      data: [account],
-      skipDuplicates: true,
-    });
-    return created ?? null;
+    for (let attempt = 0; attempt < ALIAS_ATTEMPTS; attempt += 1) {
+      // ON CONFLICT DO NOTHING: simultaneous registrations cannot both succeed.
+      const [created] = await this.db.user.createManyAndReturn({
+        data: [account],
+        skipDuplicates: true,
+      });
+      if (created) return created;
+      // The database draws a new alias on every insert, so a clash with another user's alias
+      // is worth another try. A taken email or username is not.
+      const taken = await this.db.user.count({
+        where: { OR: [{ email: account.email }, { username: account.username }] },
+      });
+      if (taken > 0) return null;
+    }
+    throw new Error('No free alias after several attempts');
   }
 
   async findPublicProfiles(ids: string[]): Promise<PublicProfile[]> {
     return this.db.user.findMany({
       where: { id: { in: ids } },
-      select: { id: true, username: true, displayName: true },
+      select: { id: true, username: true, displayName: true, alias: true },
     });
   }
 

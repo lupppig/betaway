@@ -6,7 +6,7 @@ import type { Invite, Room } from '../domain/room.js';
 
 const WITH_PEOPLE = {
   members: {
-    select: { userId: true, role: true },
+    select: { userId: true, role: true, showName: true },
     orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }],
   },
   bans: { select: { userId: true }, orderBy: { createdAt: 'asc' } },
@@ -57,6 +57,11 @@ export class PrismaRoomRepository extends RoomRepository {
       take: LIST_LIMIT,
     });
     return rows.map(toRoom);
+  }
+
+  async findById(roomId: string): Promise<Room | null> {
+    const row = await this.db.room.findUnique({ where: { id: roomId }, include: WITH_PEOPLE });
+    return row && toRoom(row);
   }
 
   async findByInvite(inviteToken: string): Promise<Room | null> {
@@ -111,6 +116,10 @@ export class PrismaRoomRepository extends RoomRepository {
 
   async removeMember(roomId: string, userId: string): Promise<void> {
     await this.db.roomMember.deleteMany({ where: { roomId, userId } });
+  }
+
+  async setShowName(roomId: string, userId: string, showName: boolean): Promise<void> {
+    await this.db.roomMember.updateMany({ where: { roomId, userId }, data: { showName } });
   }
 
   async close(roomId: string): Promise<void> {

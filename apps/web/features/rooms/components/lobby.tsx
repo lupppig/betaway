@@ -67,6 +67,9 @@ export function Lobby({
               onChange={(camera) => onDevicesChange({ ...devices, camera })}
             />
           </fieldset>
+          <p className="mt-2 text-sm text-muted">
+            Your camera starts off, so nobody sees your face unless you turn it on.
+          </p>
           <div className="mt-3 space-y-4">
             {problem && <Notice tone="error">{problem}</Notice>}
             <Button className="w-full" pendingLabel={joining && 'Joining…'} onClick={onJoin}>

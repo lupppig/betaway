@@ -9,5 +9,7 @@ export interface Payment {
   amount: bigint;
   /** A payment leaves PENDING once, and never changes again. */
   status: 'PENDING' | PaymentOutcome;
+  /** The payment company's page for this payment, once it has one. */
+  checkoutUrl: string | null;
   createdAt: Date;
 }

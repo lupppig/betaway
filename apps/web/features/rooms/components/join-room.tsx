@@ -7,7 +7,6 @@ import { Notice } from '@/components/notice';
 import { FormHeading } from '@/features/accounts/components/form-heading';
 import { useAction } from '@/lib/use-action';
 import { joinRoom } from '../api';
-import { nameOf } from '@/lib/names';
 import { Seats } from './seats';
 
 interface JoinRoomProps {
@@ -24,7 +23,7 @@ export function JoinRoom({ token, preview }: JoinRoomProps) {
 
   return (
     <>
-      <FormHeading title={preview.roomName}>{nameOf(preview.host)} invited you.</FormHeading>
+      <FormHeading title={preview.roomName}>{preview.hostName} invited you.</FormHeading>
       <div className="space-y-5">
         <Seats taken={preview.memberCount} />
         {join.error && <Notice tone="error">{join.error.message}</Notice>}

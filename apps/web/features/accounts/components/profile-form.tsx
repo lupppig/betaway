@@ -28,7 +28,7 @@ export function ProfileForm({ account }: { account: AccountResponse }) {
       {error && <Notice tone="error">{error.message}</Notice>}
       <TextField
         label="Display name"
-        hint={`Leave empty to use your username, ${account.username}.`}
+        hint={`Shown only in rooms where you choose to show your name. Leave empty to use your username, ${account.username}.`}
         autoComplete="nickname"
         error={fieldError('displayName')}
         {...register('displayName', { onChange: () => setSaved(false) })}

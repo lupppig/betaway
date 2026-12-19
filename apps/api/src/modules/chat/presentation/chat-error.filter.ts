@@ -8,6 +8,10 @@ const RESPONSES: Record<ChatErrorCode, { status: HttpStatus; message: string }> 
     status: HttpStatus.FORBIDDEN,
     message: 'Only its author or the host can delete a message.',
   },
+  MESSAGE_ID_USED: {
+    status: HttpStatus.CONFLICT,
+    message: 'You already sent a message with this ID in another room.',
+  },
 };
 
 @Catch(ChatError)

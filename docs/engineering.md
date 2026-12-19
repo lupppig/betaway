@@ -20,6 +20,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working        |
 | API with validated configuration and health checks                                   | Working        |
 | Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
+| Aliases: other players see an alias, and a player may show their name in a room      | Working        |
 | Public betting front page, navigation and bet slip                                   | Working        |
 | Public lobby: challenges that any player can take                                    | Working        |
 | Rooms: invite links, membership, host controls, audio/video calls                    | Working        |
@@ -206,21 +207,29 @@ These apply from the first line of code in each area.
 - **The pot is the escrow.** Each match and each market has its own `POT` account. A stake moves there before play starts and leaves only as a prize, winnings or a returned stake. The web app calls this escrow.
 - **Locks are taken in one order**: room, membership, then match, then ledger accounts by ID.
 
-#### Payments (simulated)
+#### Payments (Paystack test mode, or simulated)
 
-`modules/payments` deposits and withdraws through `PaymentProvider`. The only provider is `MockPaymentProvider`, which contacts nobody. Its checkout is a page of the web app where the player approves or declines the payment.
+`modules/payments` deposits and withdraws through `PaymentProvider`. Without `PAYSTACK_SECRET_KEY` it is `MockPaymentProvider`, which contacts nobody: its checkout is a page of the web app where the player approves or declines the payment. With a key it is `PaystackPaymentProvider`:
+
+- **Deposits go through Paystack's checkout, in test mode.** `env.ts` refuses a live key, because balances are `TEST_NGN`: paying with a Paystack test card moves no real money.
+- **Withdrawals stay simulated.** Paystack lets a business send money out (a "transfer") only once it is a Registered Business, and this account is a starter business.
+- **A webhook is trusted only for its signature.** `POST /payments/paystack/webhooks` checks the HMAC-SHA512 signature of the raw body, then asks Paystack for the payment (`/transaction/verify`) rather than believing the body. A success for a different amount or currency is never credited and stays pending for a person to look at.
+- **Webhooks can be lost, and never reach a laptop.** Loading a pending payment's page asks Paystack, and `PaymentClock` asks about pending deposits every 30 seconds, 20 at a time, the least recently asked first. In local development these are how deposits end.
+- **A checkout nobody paid fails after 24 hours** (`ABANDON_AFTER_MS`), which moves no money. If a player then pays that checkout anyway, Paystack's webhook makes the API log an error, and the money is not credited automatically. Before real money, a payment that succeeds after it failed must reach a person.
+- **A retry reopens the same checkout.** Paystack refuses a second checkout with the same reference, so the first one's address is kept in `Payment.checkoutUrl`.
+- **The player cannot end a Paystack payment.** `MockPaymentsController` refuses any payment that the provider does not simulate, with `PAYMENT_NOT_SIMULATED`.
+
+For every provider:
 
 - **A payment is pending until the provider answers.** `PaymentsService.settle` records the first answer and moves the money in the same transaction. Later answers change nothing.
 - **A withdrawal leaves the wallet when it starts**, so it cannot also be staked, and comes back if it fails. A deposit arrives only when it succeeds.
 - **The client makes the payment's ID**, and the provider must use it as its reference. Sending a request again continues the same payment.
 
-To connect a real provider:
+Before real money:
 
-1. Write a class that extends `PaymentProvider`, and bind it in `payments.module.ts`.
-2. Add a webhook that verifies the provider's signature, amount and currency, and then calls `settle`.
-3. Check payments that stay pending against the provider, because webhooks can be lost.
-4. Delete `MockPaymentProvider` and `MockPaymentsController`. A player must never be able to decide the result of a real payment.
-5. Add a real `Currency`, and meet every condition in section 21 of `skills.md`.
+1. Upgrade the Paystack account to a Registered Business, and send withdrawals through Paystack transfers to a bank account the player has confirmed.
+2. Delete `MockPaymentProvider` and `MockPaymentsController`. A player must never be able to decide the result of a real payment.
+3. Add a real `Currency`, accept live keys only for it, and meet every condition in section 21 of `skills.md`. Paystack requires a licence before a business takes payments for betting.
 
 #### Rules
 
@@ -231,6 +240,16 @@ These rules apply to all money code:
 - Reserve funds atomically, so that two simultaneous requests cannot spend the same balance.
 - Make every operation idempotent. A retry must never pay twice.
 - Keep cash and virtual tokens in separate ledgers.
+
+### Aliases
+
+Players bet against strangers, so who they are stays private. Every user has an `alias`, such as "Player 3FA9C1", which the database draws when the user is created. Other users see it in the lobby, in matches, in chat, on records and in calls.
+
+- **One rule names people:** `publicName(profile, nameShown)` in `accounts/domain/account.ts`. Responses send a single `name`, and usernames and display names never leave the server otherwise.
+- **A member may show their name in a room** (`PATCH /rooms/:id/members/me` with `showName`, stored on `RoomMember`). Then that room, and only that room, sees their display name or username: in the member list, chat, its matches and the call. `RoomsService.namesIn(roomId, userIds)` gives names as a room sees them; anything outside a room uses the alias.
+- **The alias is fixed.** Changing it would not hide anyone, because the account ID that responses carry links the old alias to the new one.
+- **The camera starts off** in every call, so a face is shown only by choice.
+- An alias clash is retried on registration (`PrismaAccountRepository.create`). Aliases come from 16.7 million values, so it is rare.
 
 ### Host controls
 
@@ -275,7 +294,7 @@ A public challenge is a `Match` with `seats`, in a room made for it. `LobbyServi
 - **Taking a seat is one transaction:** joining the room, staking and starting. Someone who comes too late joins nothing and pays nothing.
 - **Equal terms are matched.** Posting first takes the oldest challenge with the same game, stake, seats and length from someone else. `matchNow: false` always posts.
 - **It closes after 10 minutes** like any invitation, and returns the stakes.
-- **The list is public** and shows usernames, wins and losses. Anyone can take any challenge: there are no ratings, and nothing yet stops two accounts from working together. Both are needed before real money.
+- **The list is public** and shows aliases, wins and losses, never usernames. Anyone can take any challenge: there are no ratings, and nothing yet stops two accounts from working together. Both are needed before real money.
 
 To add a game:
 

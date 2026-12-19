@@ -9,8 +9,6 @@ import {
   type RollInput,
 } from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
-import { ProfileService } from '../../accounts/application/profile.service.js';
-import type { PublicProfile } from '../../accounts/domain/account.js';
 import { RoomChannel } from '../../rooms/application/room-channel.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
 import { WalletService } from '../../wallet/application/wallet.service.js';
@@ -37,7 +35,8 @@ import { MatchRepository } from './match.repository.js';
 
 export interface MatchView {
   match: Match;
-  profiles: Map<string, PublicProfile>;
+  /** Each player's name as the match's room sees it. */
+  names: Map<string, string>;
 }
 
 /** Every method checks that the user is a member of the match's room. */
@@ -47,7 +46,6 @@ export class MatchesService {
     @Inject(MatchRepository) private readonly matches: MatchRepository,
     @Inject(RoomsService) private readonly rooms: RoomsService,
     @Inject(RoomChannel) private readonly channel: RoomChannel,
-    @Inject(ProfileService) private readonly profiles: ProfileService,
     @Inject(WalletService) private readonly wallet: WalletService,
     @Inject(Dice) private readonly dice: Dice,
     @Inject(UnitOfWork) private readonly work: UnitOfWork,
@@ -256,7 +254,10 @@ export class MatchesService {
   }
 
   private async view(match: Match): Promise<MatchView> {
-    const profiles = await this.profiles.findPublic(match.players.map(({ userId }) => userId));
-    return { match, profiles };
+    const names = await this.rooms.namesIn(
+      match.roomId,
+      match.players.map(({ userId }) => userId),
+    );
+    return { match, names };
   }
 }

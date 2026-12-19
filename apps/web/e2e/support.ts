@@ -68,6 +68,25 @@ export async function openSession(browser: Browser, options: BrowserContextOptio
 /** The match in a room page. "Past matches" is a separate region. */
 export const matchPanel = (page: Page) => page.getByRole('region', { name: 'Match', exact: true });
 
+/** What other players see instead of this page's user's name. */
+export async function aliasOf(page: Page): Promise<string> {
+  const response = await page.request.get('/api/accounts/me');
+  return ((await response.json()) as { alias: string }).alias;
+}
+
+/**
+ * Members appear by their alias unless they show their name in the room. These friends do, so
+ * the tests can tell them apart by name.
+ */
+export async function showNames(pages: Page[], roomId: string) {
+  for (const page of pages) {
+    const shown = await page.request.patch(`/api/rooms/${roomId}/members/me`, {
+      data: { showName: true },
+    });
+    expect(shown.ok()).toBe(true);
+  }
+}
+
 /** Opens a room with a named user in each page. The first one is the host. */
 export async function openRoom(
   browser: Browser,
@@ -87,6 +106,7 @@ export async function openRoom(
   for (const guest of guests) {
     await guest.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
   }
+  await showNames(pages, room.id);
   for (const page of pages) await page.goto(`/rooms/${room.id}`);
   return pages;
 }

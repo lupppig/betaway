@@ -57,7 +57,7 @@ export function RoomScreen({
   pastMatches,
 }: RoomScreenProps) {
   const router = useRouter();
-  const [devices, setDevices] = useState<CallDevices>({ microphone: true, camera: true });
+  const [devices, setDevices] = useState<CallDevices>({ microphone: true, camera: false });
   const [access, setAccess] = useState<MediaAccessResponse | null>(null);
   const [callProblem, setCallProblem] = useState<string | null>(null);
 

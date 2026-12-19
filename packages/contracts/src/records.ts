@@ -1,13 +1,8 @@
 import { z } from 'zod';
+import { playerSchema } from './accounts.js';
 import { gameSchema } from './matches.js';
 
 export const MATCH_PAGE_SIZE = 20;
-
-const playerSchema = z.object({
-  id: z.uuid(),
-  username: z.string(),
-  displayName: z.string().nullable(),
-});
 
 /** Only finished matches count. */
 export const playerRecordSchema = z.object({

@@ -5,7 +5,7 @@ import {
   type PlayerRecordResponse,
 } from '@betaway/contracts';
 import { ProfileService } from '../../accounts/application/profile.service.js';
-import type { PublicProfile } from '../../accounts/domain/account.js';
+import { publicName } from '../../accounts/domain/account.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
 import { RecordRepository, type PageRequest, type PastMatch } from './record.repository.js';
 
@@ -29,13 +29,18 @@ export class RecordsService {
       ...totals,
       opponents: headToHeads.flatMap(({ opponentId, ...counts }) => {
         const profile = profiles.get(opponentId);
-        return profile ? [{ ...publicName(profile), ...counts }] : [];
+        return profile ? [{ id: profile.id, name: publicName(profile), ...counts }] : [];
       }),
     };
   }
 
   playerMatches(userId: string, before?: string): Promise<PastMatchPageResponse> {
-    return this.page(before, (page) => this.records.listForPlayer(userId, page));
+    // Across many rooms, so every player appears by their alias.
+    return this.page(
+      before,
+      (page) => this.records.listForPlayer(userId, page),
+      (ids) => this.aliases(ids),
+    );
   }
 
   /** Members see every match in the room, including those from before they joined. */
@@ -45,18 +50,23 @@ export class RecordsService {
     before?: string,
   ): Promise<PastMatchPageResponse> {
     await this.rooms.getOpenRoom(roomId, userId);
-    return this.page(before, (page) => this.records.listForRoom(roomId, page));
+    return this.page(
+      before,
+      (page) => this.records.listForRoom(roomId, page),
+      (ids) => this.rooms.namesIn(roomId, ids),
+    );
   }
 
   private async page(
     before: string | undefined,
     load: (page: PageRequest) => Promise<PastMatch[]>,
+    namesOf: (userIds: string[]) => Promise<Map<string, string>>,
   ): Promise<PastMatchPageResponse> {
     // One more than a page, to learn whether another page follows.
     const found = await load({ before, limit: MATCH_PAGE_SIZE + 1 });
     const matches = found.slice(0, MATCH_PAGE_SIZE);
     const playerIds = new Set(matches.flatMap(({ players }) => players.map((p) => p.userId)));
-    const profiles = await this.profiles.findPublic([...playerIds]);
+    const names = await namesOf([...playerIds]);
     return {
       matches: matches.map(({ id, game, openedAt, winnerId, drawn, players }) => ({
         id,
@@ -65,17 +75,16 @@ export class RecordsService {
         winnerId,
         drawn,
         players: players.flatMap(({ userId, score }) => {
-          const profile = profiles.get(userId);
-          return profile ? [{ ...publicName(profile), score }] : [];
+          const name = names.get(userId);
+          return name === undefined ? [] : [{ id: userId, name, score }];
         }),
       })),
       next: found.length > matches.length ? (matches.at(-1)?.id ?? null) : null,
     };
   }
-}
 
-const publicName = ({ id, username, displayName }: PublicProfile) => ({
-  id,
-  username,
-  displayName,
-});
+  private async aliases(userIds: string[]): Promise<Map<string, string>> {
+    const profiles = await this.profiles.findPublic(userIds);
+    return new Map([...profiles].map(([id, profile]) => [id, publicName(profile)]));
+  }
+}

@@ -16,6 +16,10 @@ export const paymentSchema = z.object({
   direction: createPaymentSchema.shape.direction,
   amount: amountSchema,
   status: z.enum(['PENDING', 'SUCCEEDED', 'FAILED']),
+  /** True when no payment company handles it, and the player chooses the result. */
+  simulated: z.boolean(),
+  /** The payment company's page for it, or Betaway's own page when it is simulated. */
+  checkoutUrl: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
 
@@ -27,7 +31,7 @@ export const startedPaymentSchema = z.object({
 
 export const paymentsSchema = z.array(paymentSchema);
 
-/** Stands in for the payment company's answer. Real providers will not have this. */
+/** Stands in for the payment company's answer, on a simulated payment only. */
 export const simulatePaymentSchema = z.object({ outcome: z.enum(['SUCCEEDED', 'FAILED']) });
 
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;

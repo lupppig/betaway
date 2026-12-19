@@ -141,7 +141,7 @@ describe('esports betting', () => {
     const [current] = app.feed.events;
     app.feed.events = [
       {
-        externalId: 'event-1',
+        externalId: 'simulated:event-1',
         game: 'CS2',
         tournament: 'Sample Cup',
         home: 'Ember',
@@ -466,7 +466,7 @@ describe('esports betting', () => {
   describe('on football', () => {
     const goals = (home: number, away: number) => ({ maps: [map(home, away)] });
     const time = (minute: number) => ({ minute, added: 0, isBreak: false });
-    const football = { externalId: 'match-1', game: 'FOOTBALL', bestOf: 1 } as const;
+    const football = { externalId: 'simulated:match-1', game: 'FOOTBALL', bestOf: 1 } as const;
     const marketOf = ({ markets }: EsportsEventResponse, kind: MarketKind) =>
       markets.find((market) => market.kind === kind)!;
 
@@ -551,6 +551,15 @@ describe('esports betting', () => {
       // The match moved, and offers from before are withdrawn.
       await app.database.esportsEvent.updateMany({ data: { startsAt: later } });
       await traders.trade();
+      const { markets } = await event();
+      expect(
+        markets.every(({ available }) => available.HOME.length + available.AWAY.length === 0),
+      ).toBe(true);
+    });
+
+    it('leaves real matches to players', async () => {
+      await report({ ...football, externalId: 'sportmonks:1' });
+      await app.get(SimulatedTraders).trade();
       const { markets } = await event();
       expect(
         markets.every(({ available }) => available.HOME.length + available.AWAY.length === 0),

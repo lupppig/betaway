@@ -73,12 +73,12 @@ describe('host controls', () => {
     expect(connection.events).toHaveLength(1);
 
     const renewed = roomSchema.parse((await host.post(`/rooms/${room.id}/invites`)).body);
-    expect(renewed.removed.map(({ username }) => username)).toEqual(['tunde', 'chidi']);
+    expect(renewed.removed.map(({ id }) => id)).toEqual([tunde.id, chidi.id]);
     expectError(await join(tunde, renewed.invite!.token), 403, 'REMOVED_FROM_ROOM');
 
     await host.delete(`/rooms/${room.id}/bans/${tunde.id}`).expect(204);
     await join(tunde, renewed.invite!.token).expect(200);
-    expect((await getRoom(host)).removed.map(({ username }) => username)).toEqual(['chidi']);
+    expect((await getRoom(host)).removed.map(({ id }) => id)).toEqual([chidi.id]);
     expect((await getRoom(tunde)).removed).toEqual([]);
   });
 

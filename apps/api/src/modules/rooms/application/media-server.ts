@@ -16,6 +16,8 @@ export abstract class MediaServer {
   abstract closeRoom(roomId: string): Promise<void>;
   /** Disconnects one user, if connected. */
   abstract disconnect(roomId: string, userId: string): Promise<void>;
+  /** Changes the name others see for a user in a call. Nothing happens if they are not in it. */
+  abstract rename(roomId: string, userId: string, name: string): Promise<void>;
   /** A short-lived pass for one user to send and receive audio and video in one room. */
   abstract grantAccess(roomId: string, user: { id: string; name: string }): Promise<MediaAccess>;
   /** Null when the signature is wrong. `event` is null for events we do not use. */

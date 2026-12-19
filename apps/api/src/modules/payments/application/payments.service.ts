@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { CreatePaymentInput } from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { WalletService } from '../../wallet/application/wallet.service.js';
@@ -8,9 +8,15 @@ import { PaymentProvider } from './payment-provider.js';
 import { PaymentRepository } from './payment.repository.js';
 
 const PENDING_LIMIT = 20;
+/** How many payments one round of checks asks the payment company about. */
+const CHECK_BATCH = 20;
+/** Long enough for a player to be at the checkout, so checks do not race them there. */
+const CHECK_AFTER_MS = 60_000;
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+
   constructor(
     @Inject(PaymentRepository) private readonly payments: PaymentRepository,
     @Inject(PaymentProvider) private readonly provider: PaymentProvider,
@@ -21,6 +27,7 @@ export class PaymentsService {
   /** Starts a payment. A withdrawal leaves the wallet now, so it cannot also be staked. */
   async start(
     userId: string,
+    email: string,
     { id, direction, amount }: CreatePaymentInput,
   ): Promise<{ payment: Payment; checkoutUrl: string }> {
     const terms = { id, userId, direction, amount: BigInt(amount) };
@@ -37,15 +44,93 @@ export class PaymentsService {
     ) {
       throw new PaymentError('PAYMENT_ID_USED');
     }
+    if (payment.checkoutUrl) return { payment, checkoutUrl: payment.checkoutUrl };
     // After the transaction, because the provider is another system. If this fails, the
     // payment stays pending and sending the same request again continues it.
-    return { payment, ...(await this.provider.start(payment)) };
+    let checkoutUrl: string;
+    try {
+      ({ checkoutUrl } = await this.provider.start(payment, email));
+    } catch (error) {
+      // A retry sent at the same moment may have opened the checkout first. The company then
+      // refuses the reference, and the checkout it opened is the one to use.
+      const saved = (await this.payments.find(id))?.checkoutUrl;
+      if (!saved) throw error;
+      return { payment: { ...payment, checkoutUrl: saved }, checkoutUrl: saved };
+    }
+    await this.payments.saveCheckoutUrl(id, checkoutUrl);
+    const kept = (await this.payments.find(id))?.checkoutUrl ?? checkoutUrl;
+    return { payment: { ...payment, checkoutUrl: kept }, checkoutUrl: kept };
   }
 
-  async get(id: string, userId: string): Promise<Payment> {
+  /** A player's payment, after asking the payment company for news if it is still pending. */
+  async get(id: string, userId: string, now: Date): Promise<Payment> {
     const payment = await this.payments.find(id);
     if (payment?.userId !== userId) throw new PaymentError('PAYMENT_NOT_FOUND');
-    return payment;
+    if (payment.status !== 'PENDING' || this.provider.simulates(payment)) return payment;
+    try {
+      return await this.check(payment, now);
+    } catch (error) {
+      // The player still sees the payment, as pending. The background checks try again.
+      this.logError(payment, error);
+      return payment;
+    }
+  }
+
+  /** True when the player may choose how this payment ends, because no company handles it. */
+  simulates(payment: Payment): boolean {
+    return this.provider.simulates(payment);
+  }
+
+  /** A genuine webhook arrived about this payment. Its contents are not trusted: Betaway asks. */
+  async notified(id: string, now: Date): Promise<void> {
+    const payment = await this.payments.find(id);
+    if (!payment || this.provider.simulates(payment)) return;
+    if (payment.status === 'PENDING') {
+      await this.check(payment, now);
+      return;
+    }
+    // A checkout can still be paid after Betaway gave up on it. The money is then with the
+    // company but not in the wallet, and only a person can decide what to do with it.
+    if (payment.status === 'FAILED' && (await this.provider.check(payment, now)) === 'SUCCEEDED') {
+      this.logger.error(`Payment ${id} was paid after it failed. Credit or refund it by hand.`);
+    }
+  }
+
+  /**
+   * Asks the payment company about pending deposits whose webhook may have been lost, a batch
+   * at a time. Withdrawals are simulated, so only the player ends them.
+   */
+  async checkPending(now: Date): Promise<void> {
+    const due = await this.payments.findToCheck(
+      'DEPOSIT',
+      new Date(now.getTime() - CHECK_AFTER_MS),
+      CHECK_BATCH,
+    );
+    const asked = due.filter((payment) => !this.provider.simulates(payment));
+    await this.payments.markChecked(
+      asked.map(({ id }) => id),
+      now,
+    );
+    // One request to the company per payment, and each settles in its own transaction,
+    // because each moves a different player's money.
+    for (const payment of asked) {
+      try {
+        await this.check(payment, now);
+      } catch (error) {
+        this.logError(payment, error);
+      }
+    }
+  }
+
+  private logError({ id }: Payment, error: unknown): void {
+    this.logger.error(
+      `Checking payment ${id}: ${error instanceof Error ? error.message : 'unknown'}`,
+    );
+  }
+
+  private async check(payment: Payment, now: Date): Promise<Payment> {
+    const outcome = await this.provider.check(payment, now);
+    return outcome ? this.settle(payment.id, outcome) : payment;
   }
 
   pending(userId: string): Promise<Payment[]> {

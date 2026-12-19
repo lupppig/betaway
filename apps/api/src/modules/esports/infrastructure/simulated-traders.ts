@@ -20,7 +20,7 @@ import { BettingService } from '../application/betting.service.js';
 import { EsportsRepository } from '../application/esports.repository.js';
 import { EventsService } from '../application/events.service.js';
 import { EsportsError } from '../domain/esports-error.js';
-import { answerAt, type EsportsEvent, type Market } from '../domain/event.js';
+import { answerAt, isSimulated, type EsportsEvent, type Market } from '../domain/event.js';
 
 const USERNAME = 'simulated_traders';
 const INTERVAL_MS = 3_000;
@@ -95,18 +95,19 @@ export class SimulatedTraders implements OnApplicationBootstrap, OnModuleDestroy
     const until = Date.now() + QUOTE_AHEAD_MS;
     for (const event of await this.esports.unfinished()) {
       if (this.stopped) return;
-      await this.quote(event, userId, event.startsAt.getTime() > until);
+      // Real matches are left to players: invented odds have no place on them.
+      await this.quote(event, userId, !isSimulated(event) || event.startsAt.getTime() > until);
     }
   }
 
-  /** Late events get no offers, and lose any from before the traders left them alone. */
-  private async quote(event: EsportsEvent, userId: string, isLate: boolean): Promise<void> {
+  /** Events left alone get no offers, and lose any from before. */
+  private async quote(event: EsportsEvent, userId: string, leaveAlone: boolean): Promise<void> {
     const offers = (await this.betting.bets(userId, event.id)).filter(({ offered }) => offered > 0);
     for (const market of event.markets) {
       if (market.status !== 'OPEN') continue;
       const own = offers.filter(({ marketId }) => marketId === market.id);
       const wanted =
-        isLate || !isQuoted(event, market)
+        leaveAlone || !isQuoted(event, market)
           ? []
           : quotesFor(
               market.kind === 'WINNER'
