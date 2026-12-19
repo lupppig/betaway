@@ -27,6 +27,15 @@ const fields = z.object({
   LIVEKIT_URL: z.url({ protocol: /^wss?$/ }),
   LIVEKIT_API_KEY: z.string().min(1),
   LIVEKIT_API_SECRET: z.string().min(32),
+  /**
+   * A Paystack test secret key. Deposits then go through Paystack's checkout; without one they
+   * are simulated. A live key is refused: balances are test money, so no real money may move.
+   */
+  PAYSTACK_SECRET_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .refine((value) => value === undefined || /^[sr]k_test_[\w-]+$/.test(value)),
   /** Proxies whose X-Forwarded-For header is believed, in Express `trust proxy` format. */
   TRUSTED_PROXIES: z.string().min(1).default('loopback'),
 });

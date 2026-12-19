@@ -24,9 +24,8 @@ import { PaymentErrorFilter } from './payment-error.filter.js';
 import { toPaymentResponse } from './payment.response.js';
 
 /**
- * Lets players decide how their own simulated payment ends. Delete this together with
- * MockPaymentProvider. A real provider reports results through a signed webhook instead, and
- * a player must never be able to do it.
+ * Lets players decide how their own simulated payment ends. A payment that a real company
+ * handles is refused: its result comes from the company, and a player must never decide it.
  */
 @Controller('payments/:id/simulation')
 @UseGuards(SessionGuard)
@@ -42,7 +41,8 @@ export class MockPaymentsController {
     @Body(new ZodBodyPipe(simulatePaymentSchema)) { outcome }: SimulatePaymentInput,
   ): Promise<PaymentResponse> {
     // Throws unless the payment is theirs.
-    await this.payments.get(id, userId);
-    return toPaymentResponse(await this.payments.settle(id, outcome));
+    const payment = await this.payments.get(id, userId, new Date());
+    if (!this.payments.simulates(payment)) throw new PaymentError('PAYMENT_NOT_SIMULATED');
+    return toPaymentResponse(await this.payments.settle(id, outcome), true);
   }
 }

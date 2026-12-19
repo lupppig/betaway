@@ -44,6 +44,18 @@ describe('parseEnv', () => {
     }
   });
 
+  it('takes a Paystack test key, and refuses a live one so that no real money moves', () => {
+    for (const key of ['sk_test_abc123', 'rk_test_Ab-c_1']) {
+      expect(parseEnv({ ...valid, PAYSTACK_SECRET_KEY: key }).PAYSTACK_SECRET_KEY).toBe(key);
+    }
+    expect(parseEnv({ ...valid, PAYSTACK_SECRET_KEY: '' }).PAYSTACK_SECRET_KEY).toBeUndefined();
+    for (const key of ['sk_live_abc123', 'rk_live_abc123', 'pk_test_abc123']) {
+      expect(() => parseEnv({ ...valid, PAYSTACK_SECRET_KEY: key })).toThrow(
+        'Missing or invalid environment variables: PAYSTACK_SECRET_KEY',
+      );
+    }
+  });
+
   it('does not leak the value of a bad variable', () => {
     const parse = () => parseEnv({ ...valid, DATABASE_URL: 'mysql://user:hunter2@host/db' });
     expect(parse).toThrow('DATABASE_URL');

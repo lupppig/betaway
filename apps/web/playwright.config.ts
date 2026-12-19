@@ -35,6 +35,8 @@ export default defineConfig({
       env: { SPORTMONKS_API_TOKEN: '' },
       url: `${process.env.API_URL}/health/ready`,
       reuseExistingServer: !ci,
+      // The tests choose payment results on the simulated checkout, so Paystack stays off.
+      env: { PAYSTACK_SECRET_KEY: '' },
     },
     {
       command: `pnpm --filter @betaway/web ${ci ? 'start' : 'dev'}`,

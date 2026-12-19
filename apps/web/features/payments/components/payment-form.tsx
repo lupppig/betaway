@@ -31,7 +31,9 @@ export function PaymentForm() {
     }
     const { checkoutUrl } = await startPayment(attempt.current);
     attempt.current = null;
-    router.push(checkoutUrl);
+    // Paystack's checkout is another site; a simulated one is a page of this app.
+    if (/^https?:\/\//.test(checkoutUrl)) window.location.assign(checkoutUrl);
+    else router.push(checkoutUrl);
   });
 
   function submit(next: Direction) {

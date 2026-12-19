@@ -206,21 +206,29 @@ These apply from the first line of code in each area.
 - **The pot is the escrow.** Each match and each market has its own `POT` account. A stake moves there before play starts and leaves only as a prize, winnings or a returned stake. The web app calls this escrow.
 - **Locks are taken in one order**: room, membership, then match, then ledger accounts by ID.
 
-#### Payments (simulated)
+#### Payments (Paystack test mode, or simulated)
 
-`modules/payments` deposits and withdraws through `PaymentProvider`. The only provider is `MockPaymentProvider`, which contacts nobody. Its checkout is a page of the web app where the player approves or declines the payment.
+`modules/payments` deposits and withdraws through `PaymentProvider`. Without `PAYSTACK_SECRET_KEY` it is `MockPaymentProvider`, which contacts nobody: its checkout is a page of the web app where the player approves or declines the payment. With a key it is `PaystackPaymentProvider`:
+
+- **Deposits go through Paystack's checkout, in test mode.** `env.ts` refuses a live key, because balances are `TEST_NGN`: paying with a Paystack test card moves no real money.
+- **Withdrawals stay simulated.** Paystack lets a business send money out (a "transfer") only once it is a Registered Business, and this account is a starter business.
+- **A webhook is trusted only for its signature.** `POST /payments/paystack/webhooks` checks the HMAC-SHA512 signature of the raw body, then asks Paystack for the payment (`/transaction/verify`) rather than believing the body. A success for a different amount or currency is never credited and stays pending for a person to look at.
+- **Webhooks can be lost, and never reach a laptop.** Loading a pending payment's page asks Paystack, and `PaymentClock` asks about pending deposits every 30 seconds, 20 at a time, the least recently asked first. In local development these are how deposits end.
+- **A checkout nobody paid fails after 24 hours** (`ABANDON_AFTER_MS`), which moves no money. If a player then pays that checkout anyway, Paystack's webhook makes the API log an error, and the money is not credited automatically. Before real money, a payment that succeeds after it failed must reach a person.
+- **A retry reopens the same checkout.** Paystack refuses a second checkout with the same reference, so the first one's address is kept in `Payment.checkoutUrl`.
+- **The player cannot end a Paystack payment.** `MockPaymentsController` refuses any payment that the provider does not simulate, with `PAYMENT_NOT_SIMULATED`.
+
+For every provider:
 
 - **A payment is pending until the provider answers.** `PaymentsService.settle` records the first answer and moves the money in the same transaction. Later answers change nothing.
 - **A withdrawal leaves the wallet when it starts**, so it cannot also be staked, and comes back if it fails. A deposit arrives only when it succeeds.
 - **The client makes the payment's ID**, and the provider must use it as its reference. Sending a request again continues the same payment.
 
-To connect a real provider:
+Before real money:
 
-1. Write a class that extends `PaymentProvider`, and bind it in `payments.module.ts`.
-2. Add a webhook that verifies the provider's signature, amount and currency, and then calls `settle`.
-3. Check payments that stay pending against the provider, because webhooks can be lost.
-4. Delete `MockPaymentProvider` and `MockPaymentsController`. A player must never be able to decide the result of a real payment.
-5. Add a real `Currency`, and meet every condition in section 21 of `skills.md`.
+1. Upgrade the Paystack account to a Registered Business, and send withdrawals through Paystack transfers to a bank account the player has confirmed.
+2. Delete `MockPaymentProvider` and `MockPaymentsController`. A player must never be able to decide the result of a real payment.
+3. Add a real `Currency`, accept live keys only for it, and meet every condition in section 21 of `skills.md`. Paystack requires a licence before a business takes payments for betting.
 
 #### Rules
 

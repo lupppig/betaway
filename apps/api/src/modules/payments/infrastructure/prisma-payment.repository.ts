@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CURRENCY } from '@betaway/contracts';
 import { DatabaseService } from '../../../infrastructure/database/database.service.js';
 import { PaymentRepository, type NewPayment } from '../application/payment.repository.js';
-import type { Payment, PaymentOutcome } from '../domain/payment.js';
+import type { Payment, PaymentDirection, PaymentOutcome } from '../domain/payment.js';
 
 @Injectable()
 export class PrismaPaymentRepository extends PaymentRepository {
@@ -32,6 +32,23 @@ export class PrismaPaymentRepository extends PaymentRepository {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: limit,
     });
+  }
+
+  findToCheck(direction: PaymentDirection, before: Date, limit: number): Promise<Payment[]> {
+    return this.payments.findMany({
+      where: { status: 'PENDING', direction, createdAt: { lt: before } },
+      orderBy: [{ checkedAt: { sort: 'asc', nulls: 'first' } }, { id: 'asc' }],
+      take: limit,
+    });
+  }
+
+  async markChecked(ids: string[], at: Date): Promise<void> {
+    if (ids.length)
+      await this.payments.updateMany({ where: { id: { in: ids } }, data: { checkedAt: at } });
+  }
+
+  async saveCheckoutUrl(id: string, checkoutUrl: string): Promise<void> {
+    await this.payments.updateMany({ where: { id, checkoutUrl: null }, data: { checkoutUrl } });
   }
 
   async finish(id: string, outcome: PaymentOutcome): Promise<Payment | null> {
