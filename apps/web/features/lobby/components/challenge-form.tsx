@@ -134,7 +134,6 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
         label="Stake each"
         value={stakeText}
         onChange={setStakeText}
-        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {validStake ? (

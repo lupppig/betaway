@@ -12,7 +12,28 @@ test('a player makes simulated deposits and withdrawals', async ({
   const amount = page.getByLabel('Amount, in naira');
 
   await page.goto('/wallet');
-  for (const refused of ['50', '128.02', '1e3', '5,00']) {
+  // Commas appear as the amount is typed, and the caret stays where the person is typing.
+  await amount.pressSequentially('1250000');
+  await expect(amount).toHaveValue('1,250,000');
+  // Backspace just after a comma takes the digit before it.
+  await amount.press('Home');
+  await amount.press('ArrowRight');
+  await amount.press('ArrowRight');
+  await amount.press('Backspace');
+  await expect(amount).toHaveValue('250,000');
+  await amount.press('ArrowRight');
+  await amount.press('Delete');
+  await expect(amount).toHaveValue('20,000');
+  // Typing in the middle keeps typing in the middle as the commas move.
+  await amount.pressSequentially('91');
+  await expect(amount).toHaveValue('2,910,000');
+  await amount.fill('');
+  await amount.pressSequentially('128.02');
+  await expect(amount).toHaveValue('128.02');
+  await amount.fill('₦7,500');
+  await expect(amount).toHaveValue('7,500');
+  await amount.fill('');
+  for (const refused of ['50', '128.02', '1e3', '250000']) {
     await amount.fill(refused);
     await page.getByRole('button', { name: 'Deposit' }).click();
     await expect(page.getByText('Enter a whole amount from ₦100 to ₦100,000.')).toBeVisible();

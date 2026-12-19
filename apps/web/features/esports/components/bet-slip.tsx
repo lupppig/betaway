@@ -167,7 +167,6 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
         label="Stake"
         value={stakeText}
         onChange={(value) => change(() => setStakeText(value))}
-        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {validStake ? (

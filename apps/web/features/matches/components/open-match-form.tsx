@@ -149,7 +149,6 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
         hint="Leave it empty to play without a stake."
         value={stakeText}
         onChange={setStakeText}
-        min={0}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {stake > 0 && (
