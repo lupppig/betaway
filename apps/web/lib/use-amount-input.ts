@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, type ChangeEvent } from 'react';
 
 /** Enough for any amount in naira, and short enough to stay a safe integer in kobo. */
 const MAX_WHOLE_DIGITS = 12;
+/** Kobo: two digits. */
+const MAX_FRACTION_DIGITS = 2;
 
 /** An amount with its whole part in groups of three, such as 1,250,000 or 1,250.50. */
 export function groupDigits(amount: string): string {
@@ -50,8 +52,9 @@ export function useAmountInput(amount: string, onAmount: (amount: string) => voi
         next = next.slice(0, before) + next.slice(before + 1);
       }
     }
-    const tidy = limit(next);
-    caret.current = Math.max(0, Math.min(tidy.length, before - (next.length - tidy.length)));
+    const [tidy, caretAt] = tidyWithCaret(next, before);
+    // An unchanged amount renders nothing, so no layout effect would clear a pending caret.
+    caret.current = tidy === amount ? null : caretAt;
     onAmount(tidy);
   }
 
@@ -65,11 +68,35 @@ function clean(text: string): string {
   return point === -1 ? kept : kept.slice(0, point + 1) + kept.slice(point + 1).replaceAll('.', '');
 }
 
-/** Drops leading zeros and caps the length. Leading zeros are dropped before the caret. */
-function limit(amount: string): string {
-  const [whole = '', ...fraction] = amount.replace(/^0+(?=\d)/, '').split('.');
-  const capped = whole.slice(0, MAX_WHOLE_DIGITS);
-  return fraction.length ? `${capped}.${fraction.join('').slice(0, 2)}` : capped;
+/**
+ * Drops leading zeros, and digits past the caps on the whole part and on the kobo. Returns the
+ * tidy amount and how many of its characters come before the caret, counting only what was
+ * removed from before the caret.
+ */
+function tidyWithCaret(amount: string, before: number): [string, number] {
+  const zeros = /^0+(?=\d)/.exec(amount)?.[0].length ?? 0;
+  let tidy = '';
+  let caretAt = 0;
+  let whole = 0;
+  let fraction: number | null = null;
+  for (let index = zeros; index < amount.length; index += 1) {
+    const character = amount[index]!;
+    let keep: boolean;
+    if (character === '.') {
+      keep = true;
+      fraction = 0;
+    } else if (fraction === null) {
+      keep = whole < MAX_WHOLE_DIGITS;
+      if (keep) whole += 1;
+    } else {
+      keep = fraction < MAX_FRACTION_DIGITS;
+      if (keep) fraction += 1;
+    }
+    if (!keep) continue;
+    tidy += character;
+    if (index < before) caretAt += 1;
+  }
+  return [tidy, caretAt];
 }
 
 /** The position in the grouped text just after its first `count` characters that are not commas. */

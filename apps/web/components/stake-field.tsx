@@ -6,7 +6,7 @@ import { useAmountInput } from '@/lib/use-amount-input';
 interface StakeFieldProps {
   label: string;
   hint?: string;
-  /** Naira without commas, as typed. The field shows them with commas. */
+  /** Naira without commas, as typed. The field shows them with commas. Callers accept whole naira only. */
   value: string;
   onChange: (value: string) => void;
   /** The most the add buttons go up to, in whole naira. */

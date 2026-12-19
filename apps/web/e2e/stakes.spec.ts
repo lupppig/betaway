@@ -27,6 +27,9 @@ test('players stake test money, and a custom split pays first and second', async
   for (const page of players) await page.goto(`/rooms/${room.id}`);
   await expect(balance(ada)).toContainText('₦10,000');
 
+  // Stakes are whole naira.
+  await panel(ada).getByLabel('Stake each').fill('1000.5');
+  await expect(panel(ada).getByText('Stake a whole amount between')).toBeVisible();
   // Percentages that leave money without an owner cannot be offered.
   await panel(ada).getByLabel('Stake each').fill('1000');
   await panel(ada).getByText('Top two').click();

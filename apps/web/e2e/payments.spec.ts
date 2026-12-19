@@ -30,6 +30,12 @@ test('a player makes simulated deposits and withdrawals', async ({
   await amount.fill('');
   await amount.pressSequentially('128.02');
   await expect(amount).toHaveValue('128.02');
+  // Kobo stop at two digits, and typing among them keeps the caret where it was.
+  await amount.press('End');
+  await amount.press('ArrowLeft');
+  await amount.press('ArrowLeft');
+  await amount.pressSequentially('91');
+  await expect(amount).toHaveValue('128.91');
   await amount.fill('₦7,500');
   await expect(amount).toHaveValue('7,500');
   await amount.fill('');
