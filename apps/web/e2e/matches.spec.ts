@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openSession, password, showNames, test } from './support';
+import { aliasOf, openSession, password, showNames, test } from './support';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -71,8 +71,9 @@ test('three players finish a match of rock-paper-scissors and see it in their re
   await tunde.goto('/record');
   await expect(tunde.getByRole('heading', { name: 'Your record' })).toBeVisible();
   await expect(tunde.getByRole('definition').nth(1)).toHaveText('1');
+  // A record spans many rooms, so it names opponents by their alias.
   await expect(
     tunde.getByRole('region', { name: 'Head-to-head' }).getByRole('listitem'),
-  ).toContainText(['Ada', 'Chidi']);
+  ).toContainText([await aliasOf(ada), await aliasOf(chidi)]);
   await expect(tunde.getByRole('region', { name: 'Head-to-head' })).toContainText('they lead');
 });
