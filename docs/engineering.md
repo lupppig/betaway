@@ -20,6 +20,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Local PostgreSQL, Redis, LiveKit and email inbox                                     | Working        |
 | API with validated configuration and health checks                                   | Working        |
 | Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
+| Aliases: other players see an alias, and a player may show their name in a room      | Working        |
 | Public betting front page, navigation and bet slip                                   | Working        |
 | Public lobby: challenges that any player can take                                    | Working        |
 | Rooms: invite links, membership, host controls, audio/video calls                    | Working        |
@@ -232,6 +233,16 @@ These rules apply to all money code:
 - Make every operation idempotent. A retry must never pay twice.
 - Keep cash and virtual tokens in separate ledgers.
 
+### Aliases
+
+Players bet against strangers, so who they are stays private. Every user has an `alias`, such as "Player 3FA9C1", which the database draws when the user is created. Other users see it in the lobby, in matches, in chat, on records and in calls.
+
+- **One rule names people:** `publicName(profile, nameShown)` in `accounts/domain/account.ts`. Responses send a single `name`, and usernames and display names never leave the server otherwise.
+- **A member may show their name in a room** (`PATCH /rooms/:id/members/me` with `showName`, stored on `RoomMember`). Then that room, and only that room, sees their display name or username: in the member list, chat, its matches and the call. `RoomsService.namesIn(roomId, userIds)` gives names as a room sees them; anything outside a room uses the alias.
+- **The alias is fixed.** Changing it would not hide anyone, because the account ID that responses carry links the old alias to the new one.
+- **The camera starts off** in every call, so a face is shown only by choice.
+- An alias clash is retried on registration (`PrismaAccountRepository.create`). Aliases come from 16.7 million values, so it is rare.
+
 ### Host controls
 
 `modules/host-controls` holds what a host does to a room that also affects its match: closing it and removing people. It depends on both modules, because rooms know nothing about matches.
@@ -275,7 +286,7 @@ A public challenge is a `Match` with `seats`, in a room made for it. `LobbyServi
 - **Taking a seat is one transaction:** joining the room, staking and starting. Someone who comes too late joins nothing and pays nothing.
 - **Equal terms are matched.** Posting first takes the oldest challenge with the same game, stake, seats and length from someone else. `matchNow: false` always posts.
 - **It closes after 10 minutes** like any invitation, and returns the stakes.
-- **The list is public** and shows usernames, wins and losses. Anyone can take any challenge: there are no ratings, and nothing yet stops two accounts from working together. Both are needed before real money.
+- **The list is public** and shows aliases, wins and losses, never usernames. Anyone can take any challenge: there are no ratings, and nothing yet stops two accounts from working together. Both are needed before real money.
 
 To add a game:
 

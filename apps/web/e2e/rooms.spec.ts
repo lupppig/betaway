@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { createAccount, openSession, signIn, test } from './support';
+import { aliasOf, createAccount, openSession, signIn, test } from './support';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -47,9 +47,15 @@ test('two players meet in a call through an invite link', async ({
   await signIn(friend, friendUser.email);
   await expect(friend.getByRole('heading', { name: 'Friday chess' })).toBeVisible();
   await friend.getByRole('button', { name: 'Join room' }).click();
-  await expect(friend.getByRole('list', { name: 'Members' })).toContainText(hostUser.username);
+  // Members see each other's alias, never the username.
+  const [hostAlias, friendAlias] = [await aliasOf(host), await aliasOf(friend)];
+  await expect(friend.getByRole('list', { name: 'Members' })).toContainText(hostAlias);
+  await expect(friend.getByRole('list', { name: 'Members' })).not.toContainText(hostUser.username);
   await expect(friend.getByLabel('Invite link')).toHaveCount(0);
 
+  // The camera starts off, for privacy.
+  await expect(host.getByLabel('Camera on')).not.toBeChecked();
+  await host.getByLabel('Camera on').check();
   await host.getByRole('button', { name: 'Join call' }).click();
   await expect(host.getByRole('status').first()).toHaveText('1 in the call', { timeout: 20_000 });
 
@@ -58,6 +64,7 @@ test('two players meet in a call through an invite link', async ({
     friend.getByRole('list', { name: 'Members' }).getByRole('listitem').first(),
   ).toContainText('Host, in the call', { timeout: 10_000 });
 
+  await friend.getByLabel('Camera on').check();
   await friend.getByRole('button', { name: 'Join call' }).click();
   await expectMovingVideos(host, 2);
   await expectMovingVideos(friend, 2);
@@ -76,11 +83,11 @@ test('two players meet in a call through an invite link', async ({
 
   // The host manages members without leaving the call.
   await host.getByRole('button', { name: 'Members' }).click();
-  await expect(host.getByRole('button', { name: `Remove ${friendUser.username}` })).toBeVisible();
+  await expect(host.getByRole('button', { name: `Remove ${friendAlias}` })).toBeVisible();
   await host.getByRole('button', { name: 'Match', exact: true }).click();
 
   // The host sees what the friend switches off.
-  const friendTile = host.getByRole('listitem').filter({ hasText: friendUser.username });
+  const friendTile = host.getByRole('listitem').filter({ hasText: friendAlias });
   await friend.getByRole('button', { name: 'Mute' }).click();
   await expect(friendTile).toContainText('Muted');
   await friend.getByRole('button', { name: 'Turn off camera' }).click();
@@ -117,6 +124,7 @@ test('a call works without camera or microphone permission', async ({ page }) =>
   await expect(page).toHaveURL('/');
   await openRoom(page, 'No camera');
 
+  await page.getByLabel('Camera on').check();
   await page.getByRole('button', { name: 'Join call' }).click();
   await expect(page.getByText('Your browser is blocking your microphone.')).toBeVisible({
     timeout: 20_000,

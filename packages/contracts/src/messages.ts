@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { playerSchema } from './accounts.js';
 
 export const MESSAGE_MAX_LENGTH = 500;
 export const MESSAGE_PAGE_SIZE = 50;
@@ -16,11 +17,7 @@ export const postMessageSchema = z.object({
 export const messageSchema = z.object({
   /** Begins with the time of posting, so sorting by ID puts messages in order. */
   id: z.uuid(),
-  author: z.object({
-    id: z.uuid(),
-    username: z.string(),
-    displayName: z.string().nullable(),
-  }),
+  author: playerSchema,
   body: z.string(),
   postedAt: z.iso.datetime(),
 });

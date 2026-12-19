@@ -10,7 +10,7 @@ import type { MatchView } from './matches.service.js';
  * The state that everyone in the room may see. It lists who has made a move in the current
  * round, and must never include the move.
  */
-export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
+export function toMatchResponse({ match, names }: MatchView): MatchResponse {
   const prizes = match.status === 'FINISHED' ? prizesOf(match) : null;
   return {
     id: match.id,
@@ -30,11 +30,10 @@ export function toMatchResponse({ match, profiles }: MatchView): MatchResponse {
     drawn: isDrawn(match),
     remainingMs: remainingMs(match),
     players: match.players.flatMap(({ userId, status, score }) => {
-      const profile = profiles.get(userId);
-      if (!profile) return [];
-      const { id, username, displayName } = profile;
+      const name = names.get(userId);
+      if (name === undefined) return [];
       const prize = prizes && Number(prizes.get(userId) ?? 0n);
-      return [{ id, username, displayName, status, score, prize }];
+      return [{ id: userId, name, status, score, prize }];
     }),
     play: toPlayResponse(match),
   };

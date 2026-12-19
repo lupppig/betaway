@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openSession, password, test } from './support';
+import { openSession, password, showNames, test } from './support';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -23,10 +23,12 @@ test('three players finish a match of rock-paper-scissors and see it in their re
   const created = await ada.request.post('/api/rooms', { data: { name: 'Finals' } });
   const room = (await created.json()) as { id: string; invite: { token: string } };
 
+  await showNames([ada], room.id);
   await ada.goto(`/rooms/${room.id}`);
   await expect(panel(ada)).toContainText('You need an opponent');
   for (const page of [tunde, chidi]) {
     await page.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
+    await showNames([page], room.id);
     await page.goto(`/rooms/${room.id}`);
   }
 

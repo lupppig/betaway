@@ -2,9 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ROOM_CAPACITY } from '@betaway/contracts';
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { ProfileService } from '../../accounts/application/profile.service.js';
-import type { PublicProfile } from '../../accounts/domain/account.js';
+import { publicName, type PublicProfile } from '../../accounts/domain/account.js';
 import { RoomError } from '../domain/room-error.js';
-import { createInvite, isHost, type Room, type RoomRole } from '../domain/room.js';
+import { createInvite, isHost, namesShown, type Room, type RoomRole } from '../domain/room.js';
 import { MediaServer, type CallEvent, type MediaAccess } from './media-server.js';
 import { RoomChannel } from './room-channel.js';
 import { RoomPresence } from './room-presence.js';
@@ -12,7 +12,7 @@ import { RoomRepository } from './room.repository.js';
 
 export interface RoomView {
   room: Room;
-  members: { profile: PublicProfile; role: RoomRole; connected: boolean }[];
+  members: { profile: PublicProfile; role: RoomRole; connected: boolean; showName: boolean }[];
   banned: PublicProfile[];
 }
 
@@ -76,10 +76,34 @@ export class RoomsService {
     const room = await this.rooms.findForMember(roomId, user.id);
     if (room?.closedAt) await this.media.closeRoom(roomId);
     if (!room || room.closedAt) throw new RoomError('ROOM_NOT_FOUND');
-    return this.media.grantAccess(roomId, {
-      id: user.id,
-      name: user.displayName ?? user.username,
+    const showName = room.members.some((member) => member.userId === user.id && member.showName);
+    return this.media.grantAccess(roomId, { id: user.id, name: publicName(user, showName) });
+  }
+
+  /** Shows the member's display name or username in this room, or goes back to their alias. */
+  async showName(roomId: string, userId: string, showName: boolean): Promise<RoomView> {
+    const room = await this.getOpenRoom(roomId, userId);
+    await this.rooms.setShowName(roomId, userId, showName);
+    this.channel.publish(roomId, { type: 'room.updated' });
+    return this.view({
+      ...room,
+      members: room.members.map((member) =>
+        member.userId === userId ? { ...member, showName } : member,
+      ),
     });
+  }
+
+  /**
+   * The names of these users as this room sees them: an alias, or the name a member chose to
+   * show here. Someone who has left the room appears by their alias.
+   */
+  async namesIn(roomId: string, userIds: string[]): Promise<Map<string, string>> {
+    const [room, profiles] = await Promise.all([
+      this.rooms.findById(roomId),
+      this.profiles.findPublic(userIds),
+    ]);
+    const shown = room ? namesShown(room) : new Set<string>();
+    return new Map([...profiles].map(([id, profile]) => [id, publicName(profile, shown.has(id))]));
   }
 
   async leave(roomId: string, userId: string): Promise<void> {
@@ -194,10 +218,11 @@ export class RoomsService {
     ]);
     return rooms.map((room) => ({
       room,
-      members: room.members.flatMap(({ userId, role }) => {
+      members: room.members.flatMap(({ userId, role, showName }) => {
         const profile = profiles.get(userId);
         if (!profile) return [];
-        return [{ profile, role, connected: connected.get(room.id)?.has(userId) ?? false }];
+        const isConnected = connected.get(room.id)?.has(userId) ?? false;
+        return [{ profile, role, showName, connected: isConnected }];
       }),
       banned: room.bannedIds.flatMap((userId) => profiles.get(userId) ?? []),
     }));

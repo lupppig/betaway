@@ -14,13 +14,16 @@ export async function createSignedInUser(app: TestApp, username: string) {
     },
   });
   const cookie = `betaway_session=${token}`;
-  const send = (method: 'get' | 'post' | 'delete', path: string, body?: object) =>
+  const send = (method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object) =>
     app.http()[method](path).set('Cookie', cookie).send(body);
   return {
     id: user.id,
+    /** What other players see. */
+    alias: user.alias,
     cookie,
     get: (path: string) => send('get', path),
     post: (path: string, body?: object) => send('post', path, body),
+    patch: (path: string, body?: object) => send('patch', path, body),
     delete: (path: string) => send('delete', path),
   };
 }

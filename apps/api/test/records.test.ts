@@ -69,7 +69,7 @@ describe('player records', () => {
     expect(await recordOf(ada)).toMatchObject({
       played: 1,
       won: 1,
-      opponents: [{ id: tunde.id, username: 'tunde', played: 1, won: 1, lost: 0 }],
+      opponents: [{ id: tunde.id, name: tunde.alias, played: 1, won: 1, lost: 0 }],
     });
     expect(await recordOf(tunde)).toMatchObject({ played: 1, won: 0 });
     const { matches, next } = await page(tunde, '/records/me/matches');

@@ -50,7 +50,10 @@ describe('room chat', () => {
 
     const first = await posted(host, '  Rock beats you.  ');
     const second = await posted(tunde, 'We will see');
-    expect(first).toMatchObject({ body: 'Rock beats you.', author: { username: 'ada' } });
+    expect(first).toMatchObject({
+      body: 'Rock beats you.',
+      author: { id: host.id, name: host.alias },
+    });
     expect(await list(tunde)).toEqual({ messages: [first, second], next: null });
     await vi.waitFor(() =>
       expect(listener.events).toEqual([

@@ -16,6 +16,10 @@ model User {
   /// Stored in lower case, enforced by a check constraint.
   username        String    @unique
   displayName     String?
+  /// What other players see instead of the username or display name, such as "Player 3FA9C1".
+  /// Players bet against strangers, so who they are stays private unless they choose to show it
+  /// in a room. Made by the database, so every way of creating a user gets one.
+  alias           String    @unique @default(dbgenerated("('Player '::text || upper(substr(md5((random())::text), 1, 6)))"))
   passwordHash    String
   emailVerifiedAt DateTime? @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
@@ -78,9 +82,9 @@ model Room {
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   closedAt        DateTime? @db.Timestamptz(3)
 
-  members RoomMember[]
-  bans RoomBan[]
-  matches Match[]
+  members  RoomMember[]
+  bans     RoomBan[]
+  matches  Match[]
   messages Message[]
 }
 
@@ -95,6 +99,8 @@ model RoomMember {
   roomId   String   @db.Uuid
   userId   String   @db.Uuid
   role     RoomRole
+  /// The member shows their display name or username in this room, instead of their alias.
+  showName Boolean  @default(false)
   joinedAt DateTime @default(now()) @db.Timestamptz(3)
 
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
@@ -136,35 +142,35 @@ enum MatchStatus {
 /// Reason: a competition with its own lifecycle and result. A room hosts many, one at a time.
 /// The state of play is not stored here: it is rebuilt from the match's events.
 model Match {
-  id         String      @id @default(uuid(7)) @db.Uuid
-  roomId     String      @db.Uuid
+  id           String      @id @default(uuid(7)) @db.Uuid
+  roomId       String      @db.Uuid
   /// Equal to roomId while the match is open and null afterwards. Being unique, it stops two
   /// simultaneous requests from opening two matches in one room.
-  openRoomId String?     @unique @db.Uuid
-  openedById String      @db.Uuid
-  status     MatchStatus @default(INVITING)
+  openRoomId   String?     @unique @db.Uuid
+  openedById   String      @db.Uuid
+  status       MatchStatus @default(INVITING)
   /// The default is the game of every match from before there was a second one.
-  game       Game        @default(ROCK_PAPER_SCISSORS)
+  game         Game        @default(ROCK_PAPER_SCISSORS)
   /// Null for games that are not played in rounds.
-  rounds     Int?
+  rounds       Int?
   /// Each player's thinking time. Null for games without clocks.
   clockMinutes Int?
   /// What each player pays into the pot, in kobo of test money. 0 for a match without a stake.
-  stake      BigInt      @default(0)
+  stake        BigInt      @default(0)
   /// Each place's percentage of the pot, first place first.
-  prizeSplit Int[]       @default([100])
+  prizeSplit   Int[]       @default([100])
   /// How many players a public challenge needs. It starts by itself once they have joined.
   /// Null for a match between the members of a private room.
-  seats      Int?
+  seats        Int?
   /// Whether the public lobby shows it. A challenge that is not listed is for people with its link.
-  listed     Boolean     @default(true)
+  listed       Boolean     @default(true)
   /// Null until the match finishes, and after a draw.
-  winnerId   String?     @db.Uuid
+  winnerId     String?     @db.Uuid
   /// Grows with every change. Orders events, and lets clients ignore late updates.
-  version    Int         @default(1)
+  version      Int         @default(1)
   /// When the current stage ends by itself: the invitations or the round. Null once over.
-  dueAt      DateTime?   @db.Timestamptz(3)
-  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  dueAt        DateTime?   @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
 
   room     Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
   openedBy User          @relation("opener", fields: [openedById], references: [id], onDelete: Cascade)
@@ -436,23 +442,23 @@ model Market {
 /// unmatched part can be cancelled. `userId` is not a foreign key, because financial records
 /// outlive users.
 model BetOrder {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  marketId    String   @db.Uuid
-  userId      String   @db.Uuid
+  id         String   @id @default(uuid(7)) @db.Uuid
+  marketId   String   @db.Uuid
+  userId     String   @db.Uuid
   /// Made by the client, so that a repeated request cannot place a second bet.
-  clientId    String   @db.Uuid
-  outcome     Outcome
+  clientId   String   @db.Uuid
+  outcome    Outcome
   /// The most the player pays for a share, in kobo from 1 to 99. A winning share pays 100.
-  price       Int
+  price      Int
   /// Shares that wait for someone to take the other side.
-  open        Int
+  open       Int
   /// Shares that are matched. These are bets.
-  filled      Int
+  filled     Int
   /// What the matched shares cost, in kobo. A copy of the sum over its fills.
-  filledCost  BigInt
+  filledCost BigInt
   /// The place in the queue among orders at the same price.
-  priority    BigInt   @default(autoincrement())
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  priority   BigInt   @default(autoincrement())
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
   market    Market    @relation(fields: [marketId], references: [id], onDelete: Restrict)
   homeFills BetFill[] @relation("home")

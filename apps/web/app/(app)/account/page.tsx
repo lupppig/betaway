@@ -11,6 +11,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZon
 export default async function AccountPage() {
   const account = await requireAccount();
   const details = [
+    ['Alias', account.alias],
     ['Username', account.username],
     ['Email', account.email],
     ['Joined', dateFormat.format(new Date(account.createdAt))],
@@ -29,6 +30,11 @@ export default async function AccountPage() {
           </div>
         ))}
       </dl>
+      <p className="mt-3 max-w-prose text-sm text-muted">
+        Other players see you as {account.alias}: in the lobby, in games, in chat and on records.
+        Your username and display name stay private, except in a room where you choose to show your
+        name.
+      </p>
       <p className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
         <TextLink href="/analysis">Profit and loss</TextLink>
         <TextLink href="/record">Your record</TextLink>

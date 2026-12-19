@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { playerSchema } from './accounts.js';
 import { ROOM_CAPACITY } from './rooms.js';
 import { amountSchema, MINOR_UNITS } from './wallet.js';
 
@@ -138,10 +139,7 @@ const tokenSchema = z
 export const moveSchema = rollSchema.extend({ move: boardMoveSchema });
 export const moveTokenSchema = rollSchema.extend({ token: tokenSchema });
 
-export const matchPlayerSchema = z.object({
-  id: z.uuid(),
-  username: z.string(),
-  displayName: z.string().nullable(),
+export const matchPlayerSchema = playerSchema.extend({
   status: z.enum(['INVITED', 'ACCEPTED', 'DECLINED']),
   score: z.number().int(),
   /** What they won from the pot. Null until the match has finished. */
