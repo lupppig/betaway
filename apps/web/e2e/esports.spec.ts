@@ -23,7 +23,9 @@ test('two players set, take and cancel odds on a simulated match', async ({
   const [ada, tunde] = [await open(), await open()];
 
   await ada.goto('/');
-  await expect(ada.getByText('Football and esports matches are simulated.')).toBeVisible();
+  await expect(
+    ada.getByText('Matches marked simulated are invented.', { exact: false }),
+  ).toBeVisible();
   // One of the last to start, so that it stays pre-match for the whole test. The market is
   // shared with everyone, so tests that run together must not use the same one.
   const lists = esportsEventsSchema.parse(

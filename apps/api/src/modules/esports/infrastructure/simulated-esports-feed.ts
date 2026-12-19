@@ -1,9 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
 import { ESPORTS_GAMES, OFFERED_GAMES, type EsportsGame, type Outcome } from '@betaway/contracts';
-import { RedisService } from '../../../infrastructure/redis/redis.service.js';
+import type { RedisService } from '../../../infrastructure/redis/redis.service.js';
 import { EsportsFeed } from '../application/esports-feed.js';
-import { winnerOf, type EsportsEvent, type FeedEvent, type MapScore } from '../domain/event.js';
+import {
+  isSimulated,
+  winnerOf,
+  type EsportsEvent,
+  type FeedEvent,
+  type MapScore,
+} from '../domain/event.js';
 import { chances, seedId, SLOT_MS } from './simulation.js';
 import { simulateFootball } from './simulated-football.js';
 
@@ -46,11 +51,12 @@ const TOURNAMENT = 'Sample Invitational';
  * secret seed alone, so every server reports the same one and nothing has to be saved.
  * Nobody can work out the results without the seed.
  */
-@Injectable()
 export class SimulatedEsportsFeed extends EsportsFeed {
-  readonly simulated = true;
-
-  constructor(@Inject(RedisService) private readonly redis: RedisService) {
+  /** `withFootball` is false when real football comes from another feed. */
+  constructor(
+    private readonly redis: RedisService,
+    private readonly withFootball = true,
+  ) {
     super();
   }
 
@@ -62,11 +68,14 @@ export class SimulatedEsportsFeed extends EsportsFeed {
       (_, index) => slot - PAST_SLOTS + index,
     );
     const current = slots
-      .flatMap((each) => [simulate(seed, each, now), simulateFootball(seed, each, now)])
+      .flatMap((each) => [
+        simulate(seed, each, now),
+        ...(this.withFootball ? [simulateFootball(seed, each, now)] : []),
+      ])
       .filter(({ game }) => OFFERED_GAMES.includes(game));
     const reported = new Set(current.map(({ externalId }) => externalId));
     const older = unfinished
-      .filter(({ externalId }) => !reported.has(externalId))
+      .filter((event) => isSimulated(event) && !reported.has(event.externalId))
       .map((event): FeedEvent => {
         const play = event.game === 'FOOTBALL' ? simulateFootball : simulate;
         const again = play(seed, Math.floor(event.startsAt.getTime() / SLOT_MS), now);

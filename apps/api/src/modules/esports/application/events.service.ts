@@ -126,7 +126,7 @@ export class EventsService {
     const marketIds = events.flatMap(({ markets }) => markets.map(({ id }) => id));
     const book = await this.esports.book(marketIds, DEPTH);
     const now = new Date();
-    return events.map((event) => toEventResponse(event, book, this.feed.simulated, now));
+    return events.map((event) => toEventResponse(event, book, now));
   }
 }
 

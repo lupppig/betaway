@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ENV, type Env } from '../../config/env.js';
+import { RedisService } from '../../infrastructure/redis/redis.service.js';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { RoomsModule } from '../rooms/rooms.module.js';
 import { WalletModule } from '../wallet/wallet.module.js';
@@ -9,6 +11,8 @@ import { EsportsRepository } from './application/esports.repository.js';
 import { EventsService } from './application/events.service.js';
 import { FeedClock } from './application/feed-clock.js';
 import { PrismaEsportsRepository } from './infrastructure/prisma-esports.repository.js';
+import { CombinedFeed } from './infrastructure/combined-feed.js';
+import { SportmonksFeed } from './infrastructure/sportmonks/sportmonks-feed.js';
 import { SimulatedEsportsFeed } from './infrastructure/simulated-esports-feed.js';
 import { SimulatedTraders } from './infrastructure/simulated-traders.js';
 import { SocketEsportsChannel } from './infrastructure/socket-esports-channel.js';
@@ -20,8 +24,19 @@ import { EsportsGateway } from './presentation/esports.gateway.js';
   imports: [AccountsModule, RoomsModule, WalletModule],
   controllers: [EsportsController],
   providers: [
-    // Simulated until a data company is chosen. See "Esports betting" in docs/engineering.md.
-    { provide: EsportsFeed, useClass: SimulatedEsportsFeed },
+    // Real football with a Sportmonks token, and simulated without. See "Betting exchange" in
+    // docs/engineering.md.
+    {
+      provide: EsportsFeed,
+      inject: [ENV, RedisService],
+      useFactory: ({ SPORTMONKS_API_TOKEN: token }: Env, redis: RedisService) =>
+        token
+          ? new CombinedFeed([
+              new SportmonksFeed(token, redis),
+              new SimulatedEsportsFeed(redis, false),
+            ])
+          : new SimulatedEsportsFeed(redis),
+    },
     { provide: EsportsRepository, useClass: PrismaEsportsRepository },
     { provide: EsportsChannel, useExisting: SocketEsportsChannel },
     BettingService,

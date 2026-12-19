@@ -14,6 +14,7 @@ export function ScoreBoard({ event }: { event: EsportsEventResponse }) {
           {GAME_NAMES[event.game]}, {event.tournament}
           {event.bestOf > 1 && `, best of ${event.bestOf}`}
         </span>
+        {event.simulated && <span className="shrink-0 text-amber">Simulated</span>}
       </p>
       <h1 className="sr-only">
         {event.home} against {event.away}

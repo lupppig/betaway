@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { openSession, password, test } from './support';
 
 test('a visitor can see the odds, and is asked to sign in to bet', async ({ page }) => {
   await page.goto('/');
@@ -40,10 +41,29 @@ test('nothing animates for people who ask for reduced motion', async ({ page }) 
   expect(running).toBe(0);
 });
 
+const widerThanScreen = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
 test('no public page scrolls sideways', async ({ page }) => {
-  for (const path of ['/', '/games', '/register']) {
+  for (const path of ['/', '/games', '/register', '/sign-in', '/forgot-password']) {
     await page.goto(path);
-    const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(extra).toBeLessThanOrEqual(0);
+    expect(await widerThanScreen(page)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('no page of an account scrolls sideways, on a phone as on a desktop', async ({
+  browser,
+  contextOptions,
+  extraHTTPHeaders,
+}) => {
+  const { page, user } = await openSession(browser, { ...contextOptions, extraHTTPHeaders });
+  await page.request.post('/api/sessions', { data: { email: user.email, password } });
+  const room = (await (
+    await page.request.post('/api/rooms', { data: { name: 'Sideways check' } })
+  ).json()) as { id: string };
+  const paths = ['/bets', '/analysis', '/record', '/account', '/wallet', '/rooms'];
+  for (const path of [...paths, `/rooms/${room.id}`, `/rooms/${room.id}/matches`]) {
+    await page.goto(path);
+    expect(await widerThanScreen(page), path).toBeLessThanOrEqual(0);
   }
 });

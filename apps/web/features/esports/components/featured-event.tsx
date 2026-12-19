@@ -18,6 +18,7 @@ export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
           <span className="truncate">
             {GAME_NAMES[event.game]}, {event.tournament}
           </span>
+          {event.simulated && <span className="shrink-0 text-amber">Simulated</span>}
         </span>
         <span>{formatMoney(matched)} matched</span>
       </p>
@@ -59,7 +60,7 @@ function Team({ event, side }: { event: EsportsEventResponse; side: Outcome }) {
       className={`flex min-w-0 flex-col items-center gap-2 text-center sm:gap-3 ${side === 'HOME' ? 'sm:flex-row sm:text-left' : 'sm:flex-row-reverse sm:text-right'}`}
     >
       <TeamBadge team={team} side={side} className="size-12 text-xl sm:size-14" />
-      <span className="max-w-full min-w-0 font-display text-lg leading-tight font-extrabold break-words sm:text-2xl">
+      <span className="max-w-full min-w-0 font-display text-base leading-tight font-extrabold text-balance hyphens-auto sm:text-2xl">
         {team}
       </span>
     </div>
