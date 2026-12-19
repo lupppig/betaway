@@ -538,6 +538,21 @@ describe('esports betting', () => {
       expect(await report({ clock: { minute: 45, added: 2, isBreak: false } })).toEqual(halfTime);
     });
 
+    it('leaves matches that start much later to players', async () => {
+      const later = new Date(Date.now() + 30 * 60_000);
+      await report({ ...football, startsAt: new Date(Date.now() + 5 * 60_000) });
+      const traders = app.get(SimulatedTraders);
+      await traders.trade();
+      expect(marketOf(await event(), 'DRAW').available.HOME).not.toEqual([]);
+      // The match moved, and offers from before are withdrawn.
+      await app.database.esportsEvent.updateMany({ data: { startsAt: later } });
+      await traders.trade();
+      const { markets } = await event();
+      expect(
+        markets.every(({ available }) => available.HOME.length + available.AWAY.length === 0),
+      ).toBe(true);
+    });
+
     it('has simulated traders whose odds follow the score and the time', async () => {
       const traders = app.get(SimulatedTraders);
       const price = (event: EsportsEventResponse, kind: MarketKind) =>

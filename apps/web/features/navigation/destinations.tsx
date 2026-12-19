@@ -17,7 +17,14 @@ import {
   WalletIcon,
 } from '@phosphor-icons/react/dist/ssr';
 import type { Icon } from '@phosphor-icons/react';
-import { ESPORTS_GAMES, GAMES, SPORTS, type EventGame, type Game } from '@betaway/contracts';
+import {
+  ESPORTS_GAMES,
+  GAMES,
+  OFFERED_GAMES,
+  SPORTS,
+  type EventGame,
+  type Game,
+} from '@betaway/contracts';
 import { GAME_NAMES } from '@/features/esports/text';
 import { GAME_TEXT } from '@/features/matches/games';
 
@@ -57,8 +64,11 @@ const toEvents = (game: EventGame) => ({
   label: GAME_NAMES[game],
   icon: EVENT_ICONS[game],
 });
-export const SPORT_EVENTS: (Destination & { game: EventGame })[] = SPORTS.map(toEvents);
-export const ESPORT_EVENTS: (Destination & { game: EventGame })[] = ESPORTS_GAMES.map(toEvents);
+const offered = (games: readonly EventGame[]) =>
+  games.filter((game) => OFFERED_GAMES.includes(game)).map(toEvents);
+export const SPORT_EVENTS: (Destination & { game: EventGame })[] = offered(SPORTS);
+/** Empty while esports is switched off. */
+export const ESPORT_EVENTS: (Destination & { game: EventGame })[] = offered(ESPORTS_GAMES);
 
 export const PLAYER_GAMES: (Destination & { game: Game })[] = GAMES.map((game) => ({
   game,

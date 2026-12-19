@@ -4,8 +4,9 @@ import { openSession, password, test } from './support';
 
 test.describe.configure({ timeout: 60_000 });
 
-/** Simulated traders leave this one alone, so only these two players set its odds. */
-const market = (page: Page) => page.getByRole('region', { name: 'Map 2 winner', exact: true });
+/** Simulated traders leave matches that start late alone, so only these two players set its odds. */
+const market = (page: Page, team: string) =>
+  page.getByRole('region', { name: `${team} to win`, exact: true });
 const slip = (page: Page) => page.getByRole('complementary', { name: 'Bet slip' });
 const bets = (page: Page) => page.getByRole('list', { name: 'Your bets' });
 
@@ -28,14 +29,17 @@ test('two players set, take and cancel odds on a simulated match', async ({
   const lists = esportsEventsSchema.parse(
     await (await ada.request.get('/api/esports/events')).json(),
   );
-  const esports = lists.upcoming.filter(({ game }) => game !== 'FOOTBALL');
-  const event = esports.at(-1 - (test.info().workerIndex % 5))!;
+  // Esports made before it was switched off can still be in the list for a while.
+  const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
+  const event = football.at(-1 - (test.info().workerIndex % 4))!;
   await ada.locator(`a[href="/live/${event.id}"]`).click();
   await expect(ada).toHaveURL(`/live/${event.id}`);
   await tunde.goto(`/live/${event.id}`);
 
   // Nobody has offered anything, so Ada sets the odds.
-  await market(ada).getByRole('button', { name: event.home }).click();
+  await market(ada, event.home)
+    .getByRole('button', { name: /^Yes, / })
+    .click();
   await slip(ada).getByLabel('Your odds').fill('60');
   await slip(ada).getByLabel('Stake').fill('400');
   await slip(ada).getByRole('button', { name: 'Offer ₦400 at 2.50' }).click();
@@ -43,8 +47,8 @@ test('two players set, take and cancel odds on a simulated match', async ({
   await expect(bets(ada)).toContainText('₦400 in escrow, on offer at 2.50');
 
   // Tunde sees the other side of it without loading the page again, and takes half.
-  await market(tunde)
-    .getByRole('button', { name: `${event.away}, Map 2 winner, odds 1.67` })
+  await market(tunde, event.home)
+    .getByRole('button', { name: `No, ${event.home} to win, odds 1.67` })
     .click();
   await slip(tunde).getByLabel('Stake').fill('300');
   await slip(tunde).getByRole('button', { name: 'Bet ₦300 at 1.67' }).click();
@@ -53,7 +57,7 @@ test('two players set, take and cancel odds on a simulated match', async ({
   await expect(bets(ada)).toContainText('₦200 at 2.50, pays ₦500');
   await ada.getByRole('button', { name: 'Cancel offer' }).click();
   await expect(ada.getByRole('button', { name: 'Cancel offer' })).toHaveCount(0);
-  await expect(market(ada)).toContainText(/₦[\d,]+ matched/);
+  await expect(market(ada, event.home)).toContainText(/₦[\d,]+ matched/);
 
   await ada.goto('/wallet');
   await expect(ada.getByText('₦9,800', { exact: true })).toBeVisible();

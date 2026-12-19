@@ -33,6 +33,8 @@ const STEPS = [
   { margin: 2, stake: 4_000 },
   { margin: 5, stake: 9_000 },
 ];
+/** They leave events that start later than this to players, as a bookmaker opens few markets early. */
+const QUOTE_AHEAD_MS = 10 * 60_000;
 /** Offers are replaced once the estimate has moved this far from them. */
 const TOLERANCE = 2;
 
@@ -90,20 +92,27 @@ export class SimulatedTraders implements OnApplicationBootstrap, OnModuleDestroy
     const userId = (this.userId ??= await this.findAccount());
     const { available } = await this.wallet.get(userId);
     if (available < LOW_BALANCE) await this.wallet.deposit(randomUUID(), userId, TOP_UP);
+    const until = Date.now() + QUOTE_AHEAD_MS;
     for (const event of await this.esports.unfinished()) {
       if (this.stopped) return;
-      await this.quote(event, userId);
+      await this.quote(event, userId, event.startsAt.getTime() > until);
     }
   }
 
-  private async quote(event: EsportsEvent, userId: string): Promise<void> {
+  /** Late events get no offers, and lose any from before the traders left them alone. */
+  private async quote(event: EsportsEvent, userId: string, isLate: boolean): Promise<void> {
     const offers = (await this.betting.bets(userId, event.id)).filter(({ offered }) => offered > 0);
     for (const market of event.markets) {
-      if (market.status !== 'OPEN' || !isQuoted(event, market)) continue;
+      if (market.status !== 'OPEN') continue;
       const own = offers.filter(({ marketId }) => marketId === market.id);
-      const wanted = quotesFor(
-        market.kind === 'WINNER' ? chanceOf(event, market) : footballChanceOf(event, market.kind),
-      );
+      const wanted =
+        isLate || !isQuoted(event, market)
+          ? []
+          : quotesFor(
+              market.kind === 'WINNER'
+                ? chanceOf(event, market)
+                : footballChanceOf(event, market.kind),
+            );
       const isCurrent =
         own.length === wanted.length &&
         wanted.every((quote) =>
