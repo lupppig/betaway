@@ -31,12 +31,11 @@ export default defineConfig({
   webServer: [
     {
       command: `pnpm --filter @betaway/api ${ci ? 'start' : 'dev'}`,
-      // The tests need simulated football, which a real feed replaces.
-      env: { SPORTMONKS_API_TOKEN: '' },
+      // The tests need simulated football, which a real feed replaces, and choose payment
+      // results on the simulated checkout, which Paystack replaces.
+      env: { SPORTMONKS_API_TOKEN: '', PAYSTACK_SECRET_KEY: '' },
       url: `${process.env.API_URL}/health/ready`,
       reuseExistingServer: !ci,
-      // The tests choose payment results on the simulated checkout, so Paystack stays off.
-      env: { PAYSTACK_SECRET_KEY: '' },
     },
     {
       command: `pnpm --filter @betaway/web ${ci ? 'start' : 'dev'}`,
