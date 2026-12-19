@@ -1,4 +1,4 @@
-import { EVENT_GAMES, OFFERED_GAMES, type EsportsEventResponse } from '@betaway/contracts';
+import { OFFERED_GAMES, type EsportsEventResponse } from '@betaway/contracts';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { RefreshEvery } from '@/components/refresh-every';
@@ -18,7 +18,7 @@ const CHALLENGES_SHOWN = 5;
 /** The betting front page, open to visitors. */
 export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
   const { game: asked } = await searchParams;
-  const game = EVENT_GAMES.find((option) => option === asked) ?? null;
+  const game = OFFERED_GAMES.find((option) => option === asked) ?? null;
   const [account, events, lobby] = await Promise.all([getAccount(), getEvents(), getLobby()]);
   // A game that is switched off can still have events that were made before. Their bets stay
   // in My bets.

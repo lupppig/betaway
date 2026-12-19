@@ -95,19 +95,24 @@ export class SimulatedTraders implements OnApplicationBootstrap, OnModuleDestroy
     const until = Date.now() + QUOTE_AHEAD_MS;
     for (const event of await this.esports.unfinished()) {
       if (this.stopped) return;
-      if (event.startsAt.getTime() > until) continue;
-      await this.quote(event, userId);
+      await this.quote(event, userId, event.startsAt.getTime() > until);
     }
   }
 
-  private async quote(event: EsportsEvent, userId: string): Promise<void> {
+  /** Late events get no offers, and lose any from before the traders left them alone. */
+  private async quote(event: EsportsEvent, userId: string, isLate: boolean): Promise<void> {
     const offers = (await this.betting.bets(userId, event.id)).filter(({ offered }) => offered > 0);
     for (const market of event.markets) {
-      if (market.status !== 'OPEN' || !isQuoted(event, market)) continue;
+      if (market.status !== 'OPEN') continue;
       const own = offers.filter(({ marketId }) => marketId === market.id);
-      const wanted = quotesFor(
-        market.kind === 'WINNER' ? chanceOf(event, market) : footballChanceOf(event, market.kind),
-      );
+      const wanted =
+        isLate || !isQuoted(event, market)
+          ? []
+          : quotesFor(
+              market.kind === 'WINNER'
+                ? chanceOf(event, market)
+                : footballChanceOf(event, market.kind),
+            );
       const isCurrent =
         own.length === wanted.length &&
         wanted.every((quote) =>

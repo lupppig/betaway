@@ -40,7 +40,6 @@ const TEAMS = [
   'Glasshouse',
 ];
 const TOURNAMENT = 'Sample Invitational';
-const OFFERED_ESPORTS = ESPORTS_GAMES.filter((game) => OFFERED_GAMES.includes(game));
 
 /**
  * Invents events until a data company is chosen. An event is worked out from the time and a
@@ -62,10 +61,9 @@ export class SimulatedEsportsFeed extends EsportsFeed {
       { length: PAST_SLOTS + FUTURE_SLOTS + 1 },
       (_, index) => slot - PAST_SLOTS + index,
     );
-    const current = slots.flatMap((each) => [
-      ...(OFFERED_ESPORTS.length > 0 ? [simulate(seed, each, now)] : []),
-      simulateFootball(seed, each, now),
-    ]);
+    const current = slots
+      .flatMap((each) => [simulate(seed, each, now), simulateFootball(seed, each, now)])
+      .filter(({ game }) => OFFERED_GAMES.includes(game));
     const reported = new Set(current.map(({ externalId }) => externalId));
     const older = unfinished
       .filter(({ externalId }) => !reported.has(externalId))
