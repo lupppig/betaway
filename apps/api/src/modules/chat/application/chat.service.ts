@@ -5,11 +5,10 @@ import {
   type MessageResponse,
   type PostMessageInput,
 } from '@betaway/contracts';
-import { ProfileService } from '../../accounts/application/profile.service.js';
-import type { PublicProfile } from '../../accounts/domain/account.js';
+import { publicName, type PublicProfile } from '../../accounts/domain/account.js';
 import { RoomChannel } from '../../rooms/application/room-channel.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
-import { isHost } from '../../rooms/domain/room.js';
+import { isHost, namesShown } from '../../rooms/domain/room.js';
 import { ChatError } from '../domain/chat-error.js';
 import { canDelete, type Message } from '../domain/message.js';
 import { MessageRepository } from './message.repository.js';
@@ -21,7 +20,6 @@ export class ChatService {
     @Inject(MessageRepository) private readonly messages: MessageRepository,
     @Inject(RoomsService) private readonly rooms: RoomsService,
     @Inject(RoomChannel) private readonly channel: RoomChannel,
-    @Inject(ProfileService) private readonly profiles: ProfileService,
   ) {}
 
   async list(roomId: string, userId: string, before?: string): Promise<MessagePageResponse> {
@@ -30,11 +28,11 @@ export class ChatService {
     const found = await this.messages.list(roomId, before, MESSAGE_PAGE_SIZE + 1);
     const page = found.slice(0, MESSAGE_PAGE_SIZE);
     const authorIds = new Set(page.map(({ authorId }) => authorId));
-    const profiles = await this.profiles.findPublic([...authorIds]);
+    const names = await this.rooms.namesIn(roomId, [...authorIds]);
     return {
       messages: page.toReversed().flatMap((message) => {
-        const author = profiles.get(message.authorId);
-        return author ? [toResponse(message, author)] : [];
+        const name = names.get(message.authorId);
+        return name === undefined ? [] : [toResponse(message, name)];
       }),
       next: found.length > page.length ? (page.at(-1)?.id ?? null) : null,
     };
@@ -45,9 +43,12 @@ export class ChatService {
     author: PublicProfile,
     input: PostMessageInput,
   ): Promise<MessageResponse> {
-    await this.rooms.getOpenRoom(roomId, author.id);
+    const room = await this.rooms.getOpenRoom(roomId, author.id);
     const message = await this.messages.add({ roomId, authorId: author.id, ...input });
-    const response = toResponse(message, author);
+    // A resend returns the first message, which must be in this room: never name its author by
+    // this room's choice in another room.
+    if (message.roomId !== roomId) throw new ChatError('MESSAGE_ID_USED');
+    const response = toResponse(message, publicName(author, namesShown(room).has(author.id)));
     // Also when it was sent again, because the first push may have failed. Clients ignore repeats.
     this.channel.publish(message.roomId, { type: 'message.posted', message: response });
     return response;
@@ -67,11 +68,10 @@ export class ChatService {
   }
 }
 
-function toResponse(message: Message, author: PublicProfile): MessageResponse {
-  const { id, username, displayName } = author;
+function toResponse(message: Message, name: string): MessageResponse {
   return {
     id: message.id,
-    author: { id, username, displayName },
+    author: { id: message.authorId, name },
     body: message.body,
     postedAt: message.postedAt.toISOString(),
   };

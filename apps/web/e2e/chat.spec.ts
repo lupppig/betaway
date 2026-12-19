@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openSession, password, test } from './support';
+import { openSession, password, showNames, test } from './support';
 
 const chat = (page: Page) => page.getByRole('region', { name: 'Chat' });
 const send = async (page: Page, text: string) => {
@@ -24,6 +24,7 @@ test('members chat in a room and catch up after losing their connection', async 
   const created = await ada.request.post('/api/rooms', { data: { name: 'Finals' } });
   const room = (await created.json()) as { id: string; invite: { token: string } };
   await tunde.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
+  await showNames([ada, tunde], room.id);
   for (const page of [ada, tunde]) await page.goto(`/rooms/${room.id}`);
 
   await send(ada, 'Rock beats you');

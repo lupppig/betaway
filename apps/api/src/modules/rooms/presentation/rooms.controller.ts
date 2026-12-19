@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Inject,
   Param,
+  Patch,
   Post,
   UseFilters,
   UseGuards,
@@ -14,11 +15,13 @@ import {
 import {
   createRoomSchema,
   inviteTokenSchema,
+  showNameSchema,
   type CreateRoomInput,
   type InviteTokenInput,
   type MediaAccessResponse,
   type RoomInvitePreviewResponse,
   type RoomResponse,
+  type ShowNameInput,
 } from '@betaway/contracts';
 import { RateLimiter } from '../../../http/rate-limiter.js';
 import { UuidPipe } from '../../../http/uuid.pipe.js';
@@ -93,6 +96,15 @@ export class RoomsController {
     @Param('id', roomId) id: string,
   ): Promise<RoomResponse> {
     return toRoomResponse(await this.rooms.replaceInvite(id, account.id), account.id);
+  }
+
+  @Patch(':id/members/me')
+  async showName(
+    @CurrentAccount() account: Account,
+    @Param('id', roomId) id: string,
+    @Body(new ZodBodyPipe(showNameSchema)) { showName }: ShowNameInput,
+  ): Promise<RoomResponse> {
+    return toRoomResponse(await this.rooms.showName(id, account.id, showName), account.id);
   }
 
   @Delete(':id/members/me')

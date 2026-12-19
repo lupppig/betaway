@@ -1,3 +1,4 @@
+import { publicName } from '../../accounts/domain/account.js';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   ChallengeResponse,
@@ -97,10 +98,9 @@ export class LobbyService {
       players: game.playerIds.flatMap((playerId) => {
         const profile = profiles.get(playerId);
         if (!profile) return [];
-        const { id, username, displayName } = profile;
-        return [
-          { id, username, displayName, ...(tallies.get(playerId) ?? { wins: 0, losses: 0 }) },
-        ];
+        // Strangers see each other's alias and record, never who they are.
+        const tally = tallies.get(playerId) ?? { wins: 0, losses: 0 };
+        return [{ id: profile.id, name: publicName(profile), ...tally }];
       }),
     });
   }

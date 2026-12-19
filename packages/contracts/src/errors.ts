@@ -35,6 +35,7 @@ export const errorCodeSchema = z.enum([
   'PAYMENT_ID_USED',
   'PAYMENT_NOT_SIMULATED',
   'NOT_YOUR_MESSAGE',
+  'MESSAGE_ID_USED',
   'EVENT_NOT_FOUND',
   'MARKET_NOT_FOUND',
   'MARKET_CLOSED',

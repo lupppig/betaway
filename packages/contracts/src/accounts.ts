@@ -34,12 +34,20 @@ export const updateProfileSchema = z.object({
   displayName: z.string().trim().max(50, 'Use at most 50 characters'),
 });
 
+/**
+ * Another player, as the viewer may see them. `name` is their alias, or their display name or
+ * username in a room where they chose to show it. Usernames never reach other players otherwise.
+ */
+export const playerSchema = z.object({ id: z.uuid(), name: z.string() });
+
 /** The signed-in user's own account. Not for showing to other users: it has an email. */
 export const accountSchema = z.object({
   id: z.uuid(),
   email: z.string(),
   username: z.string(),
   displayName: z.string().nullable(),
+  /** What other players see, unless the user shows their name in a room. */
+  alias: z.string(),
   createdAt: z.iso.datetime(),
 });
 

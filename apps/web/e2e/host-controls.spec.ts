@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openSession, password, test } from './support';
+import { aliasOf, openSession, password, showNames, test } from './support';
 
 const panel = (page: Page) => page.getByRole('region', { name: 'Match', exact: true });
 
@@ -20,6 +20,7 @@ test('a host removes a member, but never one who has accepted the match', async 
   const room = (await created.json()) as { id: string; invite: { token: string } };
   const invite = `/join?token=${room.invite.token}`;
   await tunde.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
+  await showNames([ada, tunde], room.id);
   for (const page of [ada, tunde]) await page.goto(`/rooms/${room.id}`);
   await expect(tunde.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
 
@@ -41,7 +42,8 @@ test('a host removes a member, but never one who has accepted the match', async 
   await tunde.getByRole('button', { name: 'Join room' }).click();
   await expect(tunde.getByText('The host removed you from this room.')).toBeVisible();
 
-  await ada.getByRole('button', { name: 'Let Tunde back in' }).click();
+  // Someone removed is no longer in the room, so they appear by their alias.
+  await ada.getByRole('button', { name: `Let ${await aliasOf(tunde)} back in` }).click();
   await expect(ada.getByRole('heading', { name: 'Removed' })).toHaveCount(0);
   await tunde.getByRole('button', { name: 'Join room' }).click();
   await expect(tunde.getByRole('heading', { name: 'Finals' })).toBeVisible();

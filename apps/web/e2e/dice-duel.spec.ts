@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openSession, password, test } from './support';
+import { openSession, password, showNames, test } from './support';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -21,6 +21,7 @@ test('two players finish a staked dice duel', async ({
   const created = await ada.request.post('/api/rooms', { data: { name: 'Dice night' } });
   const room = (await created.json()) as { id: string; invite: { token: string } };
   await tunde.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
+  await showNames(pages, room.id);
   for (const page of pages) await page.goto(`/rooms/${room.id}`);
 
   await panel(ada).getByText('Dice duel').click();

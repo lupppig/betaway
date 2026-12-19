@@ -95,17 +95,19 @@ describe('rooms', () => {
       .expect(200);
     expect(roomInvitePreviewSchema.parse(preview.body)).toEqual({
       roomName: 'Friday chess',
-      host: { username: 'ada', displayName: null },
+      hostName: host.alias,
       memberCount: 1,
     });
 
     const joined = roomSchema.parse((await join(friend, room).expect(200)).body);
     expect(joined.invite).toBeNull();
-    expect(joined.members.map(({ username, role }) => [username, role])).toEqual([
-      ['ada', 'HOST'],
-      ['tunde', 'PLAYER'],
+    expect(joined.members.map(({ id, role }) => [id, role])).toEqual([
+      [host.id, 'HOST'],
+      [friend.id, 'PLAYER'],
     ]);
     expect(JSON.stringify(joined)).not.toContain('@example.com');
+    // Strangers see aliases, never usernames.
+    expect(JSON.stringify(joined)).not.toMatch(/"(ada|tunde)"/);
 
     // Joining again changes nothing.
     expect(roomSchema.parse((await join(friend, room).expect(200)).body).members).toHaveLength(2);
@@ -179,7 +181,8 @@ describe('rooms', () => {
 
     const claims = await new TokenVerifier(...keys()).verify(access.token);
     expect(claims.sub).toBe(host.id);
-    expect(claims.name).toBe('ada');
+    // The call shows the alias, like everything else.
+    expect(claims.name).toBe(host.alias);
     expect(claims.exp! - Date.now() / 1_000).toBeLessThanOrEqual(120);
     expect(claims.video).toEqual({
       room: room.id,
@@ -192,6 +195,51 @@ describe('rooms', () => {
     });
     const [created] = await livekit.listRooms([room.id]);
     expect(created?.maxParticipants).toBe(ROOM_CAPACITY);
+  });
+
+  it('shows a member by their alias, unless they show their name in this room', async () => {
+    const [host, friend] = [await signedInUser('ada'), await signedInUser('tunde')];
+    const room = await createRoom(host);
+    await join(friend, room).expect(200);
+    const named = async (viewer: SignedInUser) =>
+      Object.fromEntries(
+        roomSchema
+          .parse((await viewer.get(`/rooms/${room.id}`)).body)
+          .members.map(({ id, name, nameShown }) => [id, [name, nameShown]]),
+      );
+    expect(await named(friend)).toEqual({
+      [host.id]: [host.alias, false],
+      [friend.id]: [friend.alias, false],
+    });
+
+    const shown = await host.patch(`/rooms/${room.id}/members/me`, { showName: true }).expect(200);
+    expect(roomSchema.parse(shown.body).members[0]).toMatchObject({ name: 'ada', nameShown: true });
+    expect((await named(friend))[host.id]).toEqual(['ada', true]);
+    const token = mediaAccessSchema.parse(
+      (await host.post(`/rooms/${room.id}/media-tokens`).expect(201)).body,
+    ).token;
+    expect((await new TokenVerifier(...keys()).verify(token)).name).toBe('ada');
+    // Only in this room: another room still sees the alias.
+    const other = await createRoom(host);
+    expect(other.members[0]!.name).toBe(host.alias);
+
+    // A call in progress shows the change at once.
+    const rename = vi.spyOn(media, 'rename');
+    await host.patch(`/rooms/${room.id}/members/me`, { showName: false }).expect(200);
+    expect((await named(friend))[host.id]).toEqual([host.alias, false]);
+    expect(rename).toHaveBeenCalledWith(room.id, host.id, host.alias);
+    await host.patch(`/rooms/${room.id}/members/me`, { showName: 'yes' }).expect(400);
+  });
+
+  it('takes someone out of the call if their name cannot be hidden there', async () => {
+    const host = await signedInUser('ada');
+    const room = await createRoom(host);
+    await host.patch(`/rooms/${room.id}/members/me`, { showName: true }).expect(200);
+    vi.spyOn(media, 'rename').mockRejectedValue(new Error('LiveKit is down'));
+    const disconnect = vi.spyOn(media, 'disconnect');
+
+    await host.patch(`/rooms/${room.id}/members/me`, { showName: false }).expect(200);
+    expect(disconnect).toHaveBeenCalledWith(room.id, host.id);
   });
 
   it('ends the call when the host closes the room', async () => {

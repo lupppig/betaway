@@ -16,6 +16,10 @@ model User {
   /// Stored in lower case, enforced by a check constraint.
   username        String    @unique
   displayName     String?
+  /// What other players see instead of the username or display name, such as "Player 3FA9C1".
+  /// Players bet against strangers, so who they are stays private unless they choose to show it
+  /// in a room. Made by the database, so every way of creating a user gets one.
+  alias           String    @unique @default(dbgenerated("('Player '::text || upper(substr(md5((random())::text), 1, 6)))"))
   passwordHash    String
   emailVerifiedAt DateTime? @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
@@ -95,6 +99,8 @@ model RoomMember {
   roomId   String   @db.Uuid
   userId   String   @db.Uuid
   role     RoomRole
+  /// The member shows their display name or username in this room, instead of their alias.
+  showName Boolean  @default(false)
   joinedAt DateTime @default(now()) @db.Timestamptz(3)
 
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)

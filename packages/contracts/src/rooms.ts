@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { playerSchema } from './accounts.js';
 
 /** Everyone in a room sends and receives video, so the number of members is bounded. */
 export const ROOM_CAPACITY = 8;
@@ -10,11 +11,13 @@ export const createRoomSchema = z.object({
 });
 export const inviteTokenSchema = z.object({ token: inviteToken });
 
-export const roomMemberSchema = z.object({
-  id: z.uuid(),
-  username: z.string(),
-  displayName: z.string().nullable(),
+/** Shows the member's display name or username in this room, or goes back to their alias. */
+export const showNameSchema = z.object({ showName: z.boolean() });
+
+export const roomMemberSchema = playerSchema.extend({
   role: z.enum(['HOST', 'PLAYER']),
+  /** They show their display name or username in this room, instead of their alias. */
+  nameShown: z.boolean(),
   /** Whether they are in the call now. */
   connected: z.boolean(),
 });
@@ -28,15 +31,14 @@ export const roomSchema = z.object({
   /** Only the host receives it. */
   invite: z.object({ token: inviteToken, expiresAt: z.iso.datetime() }).nullable(),
   /** People the host removed, who cannot rejoin. Empty for everyone but the host. */
-  removed: z.array(
-    z.object({ id: z.uuid(), username: z.string(), displayName: z.string().nullable() }),
-  ),
+  removed: z.array(playerSchema),
 });
 
 /** What an invited user sees before joining. */
 export const roomInvitePreviewSchema = z.object({
   roomName: z.string(),
-  host: z.object({ username: z.string(), displayName: z.string().nullable() }),
+  /** The host's name as the room sees it: their alias unless they show their name there. */
+  hostName: z.string(),
   memberCount: z.number().int(),
 });
 
@@ -49,3 +51,4 @@ export type RoomMemberResponse = z.infer<typeof roomMemberSchema>;
 export type RoomResponse = z.infer<typeof roomSchema>;
 export type RoomInvitePreviewResponse = z.infer<typeof roomInvitePreviewSchema>;
 export type MediaAccessResponse = z.infer<typeof mediaAccessSchema>;
+export type ShowNameInput = z.infer<typeof showNameSchema>;

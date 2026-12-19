@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { playerSchema } from './accounts.js';
 import {
   CLOCK_OPTIONS,
   GAME_FORMATS,
@@ -47,10 +48,7 @@ export const postChallengeSchema = z
     { error: 'Set the clock for games with clocks, and only for them', path: ['clockMinutes'] },
   );
 
-export const lobbyPlayerSchema = z.object({
-  id: z.uuid(),
-  username: z.string(),
-  displayName: z.string().nullable(),
+export const lobbyPlayerSchema = playerSchema.extend({
   /** Over every finished match, public or not. */
   wins: z.int(),
   losses: z.int(),

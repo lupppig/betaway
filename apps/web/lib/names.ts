@@ -1,4 +1,7 @@
-/** The name to show for a user. */
-export function nameOf(user: { username: string; displayName: string | null }): string {
-  return user.displayName ?? user.username;
+/**
+ * The name to show for another player: their alias, or their own name in a room where they
+ * chose to show it. The server decides which.
+ */
+export function nameOf(player: { name: string }): string {
+  return player.name;
 }

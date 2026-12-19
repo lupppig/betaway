@@ -8,6 +8,7 @@ export function toAccountResponse(account: Account): AccountResponse {
     email: account.email,
     username: account.username,
     displayName: account.displayName,
+    alias: account.alias,
     createdAt: account.createdAt.toISOString(),
   };
 }

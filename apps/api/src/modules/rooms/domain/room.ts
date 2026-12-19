@@ -5,6 +5,8 @@ export type RoomRole = 'HOST' | 'PLAYER';
 export interface RoomMember {
   userId: string;
   role: RoomRole;
+  /** They show their name in this room instead of their alias. */
+  showName: boolean;
 }
 
 export interface Room {
@@ -32,6 +34,11 @@ export function createInvite(): Invite {
     inviteToken: randomBytes(24).toString('base64url'),
     inviteExpiresAt: new Date(Date.now() + INVITE_LIFETIME_MS),
   };
+}
+
+/** The members who show their name in this room. Everyone else appears by their alias. */
+export function namesShown(room: Room): Set<string> {
+  return new Set(room.members.filter(({ showName }) => showName).map(({ userId }) => userId));
 }
 
 export function isHost(room: Room, userId: string): boolean {

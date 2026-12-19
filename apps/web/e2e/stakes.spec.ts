@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openSession, password, test } from './support';
+import { openSession, password, showNames, test } from './support';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -24,6 +24,7 @@ test('players stake test money, and a custom split pays first and second', async
   for (const page of [tunde, chidi]) {
     await page.request.post('/api/rooms/joins', { data: { token: room.invite.token } });
   }
+  await showNames(players, room.id);
   for (const page of players) await page.goto(`/rooms/${room.id}`);
   await expect(balance(ada)).toContainText('₦10,000');
 

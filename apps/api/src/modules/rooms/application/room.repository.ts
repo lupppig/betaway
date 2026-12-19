@@ -14,6 +14,8 @@ export abstract class RoomRepository {
   abstract listOpenForMember(userId: string): Promise<Room[]>;
   /** The open room that this unexpired invite leads to. */
   abstract findByInvite(inviteToken: string): Promise<Room | null>;
+  /** Any room, open or closed, without checking who asks. */
+  abstract findById(roomId: string): Promise<Room | null>;
   /** Adds the user unless the room is full. Joining twice changes nothing. */
   abstract join(inviteToken: string, userId: string, capacity: number): Promise<JoinResult>;
   /** The same without an invite, for a game that is open to everyone. */
@@ -28,5 +30,6 @@ export abstract class RoomRepository {
   abstract ban(roomId: string, userId: string): Promise<void>;
   abstract unban(roomId: string, userId: string): Promise<void>;
   abstract removeMember(roomId: string, userId: string): Promise<void>;
+  abstract setShowName(roomId: string, userId: string, showName: boolean): Promise<void>;
   abstract close(roomId: string): Promise<void>;
 }

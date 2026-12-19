@@ -29,7 +29,7 @@ A betting exchange and a games lobby in one wallet. People bet against people, n
 
 ## Capabilities and Constraints
 
-**Working now:** registration, email confirmation, sign-in, password recovery, and a display name. Visitors can see the odds and the open challenges without an account.
+**Working now:** registration, email confirmation, sign-in, password recovery, and a display name. Other players see an alias, such as "Player 3FA9C1", never the username; a player can choose to show their name in a room. Visitors can see the odds and the open challenges without an account.
 
 **The public lobby works with test money.** A player posts a challenge with a game, a stake and its terms, or takes one from a stranger. The winner takes the pot. There are no ratings.
 

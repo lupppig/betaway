@@ -5,6 +5,7 @@ import {
   type InviteTokenInput,
   type MediaAccessResponse,
   type RoomResponse,
+  type ShowNameInput,
 } from '@betaway/contracts';
 import { apiRequest } from '@/lib/api-client';
 
@@ -16,6 +17,10 @@ export const joinRoom = (body: InviteTokenInput): Promise<RoomResponse> =>
 
 export const replaceInvite = (roomId: string): Promise<RoomResponse> =>
   apiRequest(`/rooms/${roomId}/invites`, { method: 'POST', schema: roomSchema });
+
+/** Shows your display name or username in this room, or goes back to your alias. */
+export const showName = (roomId: string, body: ShowNameInput): Promise<RoomResponse> =>
+  apiRequest(`/rooms/${roomId}/members/me`, { method: 'PATCH', body, schema: roomSchema });
 
 export const leaveRoom = (roomId: string): Promise<void> =>
   apiRequest(`/rooms/${roomId}/members/me`, { method: 'DELETE' });

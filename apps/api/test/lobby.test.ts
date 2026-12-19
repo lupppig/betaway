@@ -55,11 +55,14 @@ describe('the public lobby', () => {
     // Anyone can see it without an account.
     const [open] = (await lobby()).open;
     expect(open).toMatchObject({ game: 'CHESS', stake: 50_000, seats: 2, clockMinutes: 5 });
-    expect(open?.players).toMatchObject([{ id: ada.id, wins: 0, losses: 0 }]);
+    // Strangers see an alias and a record, never who the player is.
+    expect(open?.players).toEqual([{ id: ada.id, name: ada.alias, wins: 0, losses: 0 }]);
 
     expect((await take(tunde, open!.id).expect(200)).body).toEqual({ roomId, started: true });
     expect(await wallet(tunde)).toMatchObject({ available: START - 50_000, staked: 50_000 });
-    expect(await match(tunde, roomId)).toMatchObject({ status: 'PLAYING', pot: 100_000 });
+    const playing = await match(tunde, roomId);
+    expect(playing).toMatchObject({ status: 'PLAYING', pot: 100_000 });
+    expect(playing.players.map(({ name }) => name)).toEqual([ada.alias, tunde.alias]);
     expect(await lobby()).toMatchObject({ open: [], playing: [{ id: open!.id }] });
 
     await tunde.post(`/matches/${open!.id}/resignations`).expect(200);

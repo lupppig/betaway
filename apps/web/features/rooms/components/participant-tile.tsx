@@ -4,6 +4,7 @@ import {
   isTrackReference,
   useIsMuted,
   useIsSpeaking,
+  useParticipantInfo,
   VideoTrack,
   type TrackReferenceOrPlaceholder,
 } from '@livekit/components-react';
@@ -14,7 +15,8 @@ export function ParticipantTile({ camera }: { camera: TrackReferenceOrPlaceholde
   const speaking = useIsSpeaking(participant);
   const cameraOff = useIsMuted(camera);
   const microphoneOff = useIsMuted({ participant, source: Track.Source.Microphone });
-  const name = participant.name || 'Player';
+  // Follows a change of name during the call.
+  const name = useParticipantInfo({ participant }).name || 'Player';
 
   return (
     <li

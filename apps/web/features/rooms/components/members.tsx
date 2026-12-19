@@ -9,6 +9,7 @@ import { Notice } from '@/components/notice';
 import { nameOf } from '@/lib/names';
 import { useAction } from '@/lib/use-action';
 import { allowBack, removeMember } from '../api';
+import { ShowName } from './show-name';
 
 interface MembersProps {
   room: RoomResponse;
@@ -20,8 +21,10 @@ interface MembersProps {
 
 /** Everyone in the room and, for the host, the controls to remove them or let them back in. */
 export function Members({ room, accountId, isHost, committedIds }: MembersProps) {
+  const you = room.members.find(({ id }) => id === accountId);
   return (
     <div>
+      {you && <ShowName roomId={room.id} you={you} />}
       <ul aria-label="Members" className="divide-y divide-line rounded-lg bg-surface">
         {room.members.map((member) => (
           <Member
