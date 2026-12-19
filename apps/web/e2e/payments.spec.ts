@@ -13,8 +13,12 @@ test('a player makes simulated deposits and withdrawals', async ({
 
   await page.goto('/wallet');
   // Commas appear as the amount is typed, and the caret stays where the person is typing.
-  await amount.pressSequentially('1250000');
-  await expect(amount).toHaveValue('1,250,000');
+  // Keys pressed before React has taken over the page are lost, so type until they land.
+  await expect(async () => {
+    await amount.fill('');
+    await amount.pressSequentially('1250000');
+    await expect(amount).toHaveValue('1,250,000', { timeout: 1_000 });
+  }).toPass();
   // Backspace just after a comma takes the digit before it.
   await amount.press('Home');
   await amount.press('ArrowRight');
