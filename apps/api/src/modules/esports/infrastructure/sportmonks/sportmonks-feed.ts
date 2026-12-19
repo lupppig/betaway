@@ -15,8 +15,8 @@ const BUSY_EVERY_MS = 30_000;
 const QUIET_EVERY_MS = 5 * 60_000;
 /** A match is about to start, so the feed is read as often as during one. */
 const SOON_MS = 15 * 60_000;
-/** Fixtures older than this are not reported, so that nobody bets on old odds. */
-const MAX_AGE_MS = 2 * 60_000;
+/** Fixtures are not reported once they are this much older than the next read was due. */
+const GRACE_MS = 90_000;
 const RETRY_MS = 60_000;
 const DAYS_BACK = 1;
 const DAYS_AHEAD = 3;
@@ -37,6 +37,8 @@ type Cache = {
   fetchedAt: number;
   /** When to try again after a failed request. */
   retryAt: number;
+  /** Where the next look-up of old fixtures starts, so that each gets its turn. */
+  cursor: number;
   events: (Omit<FeedEvent, 'startsAt'> & { startsAt: string })[];
 };
 
@@ -58,35 +60,37 @@ export class SportmonksFeed extends EsportsFeed {
 
   async read(now: Date, unfinished: EsportsEvent[]): Promise<FeedEvent[]> {
     let cache = await this.load();
-    if (this.isDue(cache, now)) cache = (await this.refresh(now, unfinished, cache)) ?? cache;
+    if (this.isDue(cache, now)) cache = (await this.refresh(now, unfinished)) ?? cache;
     // Old scores are worse than none: without reports, betting stops by itself.
-    if (!cache || now.getTime() - cache.fetchedAt > MAX_AGE_MS) return [];
+    if (!cache || now.getTime() - cache.fetchedAt > everyMs(cache, now) + GRACE_MS) return [];
     return cache.events.map((event) => ({ ...event, startsAt: new Date(event.startsAt) }));
   }
 
   private isDue(cache: Cache | null, now: Date): boolean {
     if (!cache) return true;
     if (now.getTime() < cache.retryAt) return false;
-    const isBusy = cache.events.some(
-      ({ status, startsAt }) =>
-        status === 'LIVE' ||
-        (status === 'UPCOMING' && Date.parse(startsAt) - now.getTime() < SOON_MS),
-    );
-    return now.getTime() - cache.fetchedAt >= (isBusy ? BUSY_EVERY_MS : QUIET_EVERY_MS);
+    return now.getTime() - cache.fetchedAt >= everyMs(cache, now);
   }
 
   /** Asks Sportmonks, unless another server is already doing it. */
-  private async refresh(
-    now: Date,
-    unfinished: EsportsEvent[],
-    cache: Cache | null,
-  ): Promise<Cache | null> {
+  private async refresh(now: Date, unfinished: EsportsEvent[]): Promise<Cache | null> {
     const { client } = this.redis;
     const locked = await client.set(LOCK_KEY, '1', 'PX', TIMEOUT_MS * (MAX_PAGES + 2), 'NX');
     if (!locked) return null;
+    // Another server may have asked while this one waited.
+    const cache = await this.load();
+    if (!this.isDue(cache, now)) {
+      await client.del(LOCK_KEY);
+      return cache;
+    }
     try {
-      const events = await this.fetchEvents(now, unfinished);
-      const next: Cache = { fetchedAt: now.getTime(), retryAt: 0, events: events.map(serialize) };
+      const { events, cursor } = await this.fetchEvents(now, unfinished, cache?.cursor ?? 0);
+      const next: Cache = {
+        fetchedAt: now.getTime(),
+        retryAt: 0,
+        cursor,
+        events: events.map(serialize),
+      };
       await this.save(next);
       return next;
     } catch (error) {
@@ -95,6 +99,7 @@ export class SportmonksFeed extends EsportsFeed {
       const next: Cache = {
         fetchedAt: cache?.fetchedAt ?? 0,
         retryAt: now.getTime() + waitMs,
+        cursor: cache?.cursor ?? 0,
         events: cache?.events ?? [],
       };
       await this.save(next);
@@ -104,7 +109,11 @@ export class SportmonksFeed extends EsportsFeed {
     }
   }
 
-  private async fetchEvents(now: Date, unfinished: EsportsEvent[]): Promise<FeedEvent[]> {
+  private async fetchEvents(
+    now: Date,
+    unfinished: EsportsEvent[],
+    cursor: number,
+  ): Promise<{ events: FeedEvent[]; cursor: number }> {
     const day = (offset: number) =>
       new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
     const fixtures: unknown[] = [];
@@ -123,12 +132,14 @@ export class SportmonksFeed extends EsportsFeed {
       .map(({ externalId }) => externalId)
       .filter((id) => id.startsWith(SPORTMONKS_ID) && !reported.has(id))
       .map((id) => id.slice(SPORTMONKS_ID.length))
-      .slice(0, MAX_IDS);
-    if (missing.length > 0) {
-      const { data } = await this.get(`/fixtures/multi/${missing.join(',')}`);
-      events.push(...toEvents(data));
-    }
-    return events;
+      .toSorted();
+    if (missing.length === 0) return { events, cursor: 0 };
+    // A few at a time, taking turns, so that every one is looked up however many there are.
+    const start = cursor % missing.length;
+    const turn = [...missing.slice(start), ...missing.slice(0, start)].slice(0, MAX_IDS);
+    const { data } = await this.get(`/fixtures/multi/${turn.join(',')}`);
+    events.push(...toEvents(data));
+    return { events, cursor: start + turn.length };
   }
 
   private async get(path: string, page = 1): Promise<z.infer<typeof pageSchema>> {
@@ -158,6 +169,16 @@ export class SportmonksFeed extends EsportsFeed {
   private async save(cache: Cache): Promise<void> {
     await this.redis.client.set(CACHE_KEY, JSON.stringify(cache), 'PX', 24 * 3_600_000);
   }
+}
+
+/** How often to ask: often while a match is on or about to start. */
+function everyMs(cache: Cache, now: Date): number {
+  const isBusy = cache.events.some(
+    ({ status, startsAt }) =>
+      status === 'LIVE' ||
+      (status === 'UPCOMING' && Date.parse(startsAt) - now.getTime() < SOON_MS),
+  );
+  return isBusy ? BUSY_EVERY_MS : QUIET_EVERY_MS;
 }
 
 class RequestError extends Error {

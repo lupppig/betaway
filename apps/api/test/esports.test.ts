@@ -534,6 +534,10 @@ describe('esports betting', () => {
       ]) {
         expect(await report({ ...late, suspended: false })).toEqual(scored);
       }
+      // A goal taken back later in the match is a correction, not a late report.
+      const corrected = await report({ ...goals(0, 0), clock: time(34), suspended: false });
+      expect(corrected.maps).toEqual([map(0, 0)]);
+      expect(corrected.version).toBeGreaterThan(scored.version);
       const halfTime = await report({ clock: { minute: 45, added: 0, isBreak: true } });
       expect(await report({ clock: { minute: 45, added: 2, isBreak: false } })).toEqual(halfTime);
     });

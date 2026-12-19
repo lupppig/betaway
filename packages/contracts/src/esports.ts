@@ -125,6 +125,8 @@ export const betSchema = z.object({
   away: z.string(),
   kind: z.enum(MARKET_KINDS),
   map: z.int(),
+  /** Whether the match is invented. Screens must say so. */
+  simulated: z.boolean(),
   outcome: outcomeSchema,
   price: priceSchema,
   /** The stake that someone has taken the other side of, and what it pays if it wins. */

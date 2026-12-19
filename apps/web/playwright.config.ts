@@ -31,6 +31,8 @@ export default defineConfig({
   webServer: [
     {
       command: `pnpm --filter @betaway/api ${ci ? 'start' : 'dev'}`,
+      // The tests need simulated football, which a real feed replaces.
+      env: { SPORTMONKS_API_TOKEN: '' },
       url: `${process.env.API_URL}/health/ready`,
       reuseExistingServer: !ci,
     },

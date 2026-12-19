@@ -293,7 +293,9 @@ export class PrismaEsportsRepository extends EsportsRepository {
       orderBy: { id: 'desc' },
       take: limit,
       include: {
-        market: { include: { event: { select: { id: true, home: true, away: true } } } },
+        market: {
+          include: { event: { select: { id: true, externalId: true, home: true, away: true } } },
+        },
       },
     });
     return rows.map(({ market: { event, ...market }, ...order }) => ({ ...order, market, event }));

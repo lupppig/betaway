@@ -57,6 +57,7 @@ export function toBetResponse({ event, market, ...order }: OrderDetails): BetRes
     away: event.away,
     kind: market.kind,
     map: market.map,
+    simulated: isSimulated(event),
     outcome: order.outcome,
     price: order.price,
     matched: Number(order.filledCost),

@@ -26,7 +26,7 @@ export interface NewOrder {
 
 /** An order with what it was placed on. */
 export interface OrderDetails extends Order {
-  event: Pick<EsportsEvent, 'id' | 'home' | 'away'>;
+  event: Pick<EsportsEvent, 'id' | 'externalId' | 'home' | 'away'>;
   market: Market;
 }
 

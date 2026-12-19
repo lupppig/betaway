@@ -45,6 +45,8 @@ const TEAMS = [
   'Glasshouse',
 ];
 const TOURNAMENT = 'Sample Invitational';
+/** Long after any match would have ended. */
+const ORPHAN_AFTER_MS = 6 * 3_600_000;
 
 /**
  * Invents events until a data company is chosen. An event is worked out from the time and a
@@ -52,7 +54,10 @@ const TOURNAMENT = 'Sample Invitational';
  * Nobody can work out the results without the seed.
  */
 export class SimulatedEsportsFeed extends EsportsFeed {
-  /** `withFootball` is false when real football comes from another feed. */
+  /**
+   * `withFootball` is false when real football comes from another feed. When it is true, this
+   * is the only feed, and it also ends events that a feed which was removed left unfinished.
+   */
   constructor(
     private readonly redis: RedisService,
     private readonly withFootball = true,
@@ -85,7 +90,17 @@ export class SimulatedEsportsFeed extends EsportsFeed {
         }
         return again;
       });
-    return [...current, ...older];
+    // Nothing will ever report these again, so their bets would wait for ever. Every stake is
+    // returned once they would long have ended.
+    const orphans = this.withFootball
+      ? unfinished
+          .filter(
+            (event) =>
+              !isSimulated(event) && now.getTime() - event.startsAt.getTime() > ORPHAN_AFTER_MS,
+          )
+          .map((event): FeedEvent => ({ ...event, status: 'CANCELLED', suspended: false }))
+      : [];
+    return [...current, ...older, ...orphans];
   }
 
   /** It lives in Redis because losing it only changes events that are invented anyway. */

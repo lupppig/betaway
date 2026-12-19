@@ -43,7 +43,7 @@ A betting exchange and a games lobby in one wallet. People bet against people, n
 
 **Profit and loss works:** a player sees their running profit over the last day, week, month or year, with what they staked, their return on stakes, win rate, biggest win and loss, and a breakdown by game. Losses are shown as plainly as wins.
 
-**Not built:** real-money stakes, real deposits and withdrawals, betting on real matches, sports other than football, every other game, ratings, tournaments, rankings and communities. Never present these as available. Sample data must be labelled as sample data.
+**Not built:** real-money stakes, real deposits and withdrawals, real-money betting on any match (test money on real fixtures works), sports other than football, every other game, ratings, tournaments, rankings and communities. Never present these as available. Sample data must be labelled as sample data.
 
 **Betting**
 

@@ -5,6 +5,7 @@ import {
   toFeedEvent,
   type Fixture,
 } from '../src/modules/esports/infrastructure/sportmonks/fixture.js';
+import { SimulatedEsportsFeed } from '../src/modules/esports/infrastructure/simulated-esports-feed.js';
 import { SportmonksFeed } from '../src/modules/esports/infrastructure/sportmonks/sportmonks-feed.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
 
@@ -179,6 +180,44 @@ describe('the Sportmonks feed', () => {
     expect(await reader.read(at(2_900), [])).toEqual([]);
     expect(await reader.read(at(3_330), [])).toHaveLength(1);
     expect(calls).toHaveLength(3);
+  });
+
+  it('keeps reporting between quiet reads, so that pre-match betting stays open', async () => {
+    const reader = feed();
+    expect(await reader.read(at(0), [])).toHaveLength(1);
+    for (const second of [120, 200, 299]) expect(await reader.read(at(second), [])).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('looks up old unfinished matches in turns, so that none is left out', async () => {
+    const old = Array.from({ length: 30 }, (_, index) => ({
+      externalId: `sportmonks:${100 + index}`,
+      startsAt: at(0),
+    })) as never[];
+    const ids = () => calls.at(-1)!.split('/multi/')[1]!.split('?')[0]!.split(',');
+    await feed().read(at(0), old);
+    expect(ids()).toHaveLength(25);
+    await feed().read(at(300), old);
+    expect(ids()).toEqual(['125', '126', '127', '128', '129', '100', ...ids().slice(6)]);
+    expect(ids()).toHaveLength(25);
+  });
+
+  it('cancels real matches that no feed reports any more, once they would long have ended', async () => {
+    const now = new Date();
+    const event = (hoursAgo: number) =>
+      ({
+        externalId: `sportmonks:${hoursAgo}`,
+        game: 'FOOTBALL',
+        startsAt: new Date(now.getTime() - hoursAgo * 3_600_000),
+        markets: [],
+      }) as never;
+    const alone = await new SimulatedEsportsFeed(redis).read(now, [event(7), event(1)]);
+    expect(alone.filter(({ externalId }) => externalId.startsWith('sportmonks:'))).toEqual([
+      expect.objectContaining({ externalId: 'sportmonks:7', status: 'CANCELLED' }),
+    ]);
+    // Beside the Sportmonks feed, it leaves them to that feed.
+    const beside = await new SimulatedEsportsFeed(redis, false).read(now, [event(7)]);
+    expect(beside.some(({ externalId }) => externalId.startsWith('sportmonks:'))).toBe(false);
   });
 
   it('leaves out a fixture it cannot read, and keeps the others', async () => {
