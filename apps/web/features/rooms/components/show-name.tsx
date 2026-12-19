@@ -34,7 +34,7 @@ export function ShowName({ roomId, you }: { roomId: string; you: RoomMemberRespo
           <p id={`${id}-hint`} className="text-sm text-muted">
             {you.nameShown
               ? 'Everyone here sees your display name, in the list, the chat, games and the call.'
-              : 'Everyone here sees your alias. Other rooms and the lobby always do.'}
+              : 'Everyone here sees your alias. Each room keeps its own choice, and the lobby always shows your alias.'}
           </p>
         </div>
       </div>

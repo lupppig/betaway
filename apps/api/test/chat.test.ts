@@ -71,6 +71,12 @@ describe('room chat', () => {
     expect(responses.map(({ status }) => status)).toEqual([201, 201, 201, 201, 201]);
     expect(new Set(responses.map(({ body }) => messageSchema.parse(body).id)).size).toBe(1);
     expect((await list(host)).messages).toHaveLength(1);
+
+    // The same ID in another room is not a resend.
+    const other = roomSchema.parse((await host.post('/rooms', { name: 'Other' })).body);
+    const reused = await host.post(`/rooms/${other.id}/messages`, { clientId, body: 'Ready?' });
+    expect(reused.status).toBe(409);
+    expect(apiErrorSchema.parse(reused.body).code).toBe('MESSAGE_ID_USED');
   });
 
   it('lets authors delete their own messages and the host delete any', async () => {

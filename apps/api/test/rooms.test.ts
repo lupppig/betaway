@@ -223,9 +223,23 @@ describe('rooms', () => {
     const other = await createRoom(host);
     expect(other.members[0]!.name).toBe(host.alias);
 
+    // A call in progress shows the change at once.
+    const rename = vi.spyOn(media, 'rename');
     await host.patch(`/rooms/${room.id}/members/me`, { showName: false }).expect(200);
     expect((await named(friend))[host.id]).toEqual([host.alias, false]);
+    expect(rename).toHaveBeenCalledWith(room.id, host.id, host.alias);
     await host.patch(`/rooms/${room.id}/members/me`, { showName: 'yes' }).expect(400);
+  });
+
+  it('takes someone out of the call if their name cannot be hidden there', async () => {
+    const host = await signedInUser('ada');
+    const room = await createRoom(host);
+    await host.patch(`/rooms/${room.id}/members/me`, { showName: true }).expect(200);
+    vi.spyOn(media, 'rename').mockRejectedValue(new Error('LiveKit is down'));
+    const disconnect = vi.spyOn(media, 'disconnect');
+
+    await host.patch(`/rooms/${room.id}/members/me`, { showName: false }).expect(200);
+    expect(disconnect).toHaveBeenCalledWith(room.id, host.id);
   });
 
   it('ends the call when the host closes the room', async () => {

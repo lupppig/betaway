@@ -84,6 +84,8 @@ export class RoomsService {
   async showName(roomId: string, userId: string, showName: boolean): Promise<RoomView> {
     const room = await this.getOpenRoom(roomId, userId);
     await this.rooms.setShowName(roomId, userId, showName);
+    const profile = (await this.profiles.findPublic([userId])).get(userId);
+    if (profile) await this.renameInCall(roomId, userId, publicName(profile, showName), showName);
     this.channel.publish(roomId, { type: 'room.updated' });
     return this.view({
       ...room,
@@ -91,6 +93,18 @@ export class RoomsService {
         member.userId === userId ? { ...member, showName } : member,
       ),
     });
+  }
+
+  /**
+   * A call already in progress shows the new name at once. If the name cannot be hidden there,
+   * the user leaves the call, and joins again under their alias.
+   */
+  private async renameInCall(roomId: string, userId: string, name: string, showName: boolean) {
+    try {
+      await this.media.rename(roomId, userId, name);
+    } catch {
+      if (!showName) await this.media.disconnect(roomId, userId).catch(() => undefined);
+    }
   }
 
   /**

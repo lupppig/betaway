@@ -45,6 +45,9 @@ export class ChatService {
   ): Promise<MessageResponse> {
     const room = await this.rooms.getOpenRoom(roomId, author.id);
     const message = await this.messages.add({ roomId, authorId: author.id, ...input });
+    // A resend returns the first message, which must be in this room: never name its author by
+    // this room's choice in another room.
+    if (message.roomId !== roomId) throw new ChatError('MESSAGE_ID_USED');
     const response = toResponse(message, publicName(author, namesShown(room).has(author.id)));
     // Also when it was sent again, because the first push may have failed. Clients ignore repeats.
     this.channel.publish(message.roomId, { type: 'message.posted', message: response });
