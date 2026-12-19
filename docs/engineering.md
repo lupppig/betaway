@@ -21,6 +21,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | API with validated configuration and health checks                                   | Working        |
 | Accounts: registration, email confirmation, sign-in, password recovery, display name | Working        |
 | Aliases: other players see an alias, and a player may show their name in a room      | Working        |
+| Blocking and reporting players                                                       | Working        |
 | Public betting front page, navigation and bet slip                                   | Working        |
 | Public lobby: challenges that any player can take                                    | Working        |
 | Rooms: invite links, membership, host controls, audio/video calls                    | Working        |
@@ -250,6 +251,16 @@ Players bet against strangers, so who they are stays private. Every user has an 
 - **The alias is fixed.** Changing it would not hide anyone, because the account ID that responses carry links the old alias to the new one.
 - **The camera starts off** in every call, so a face is shown only by choice.
 - An alias clash is retried on registration (`PrismaAccountRepository.create`). Aliases come from 16.7 million values, so it is rare.
+
+### Blocking and reporting
+
+The `safety` module. Players meet strangers, so each can block or report another from a room's member list. Blocked players are listed on the account page, where they can be unblocked.
+
+- **A block works both ways for play.** The lobby never pairs two players when either blocked the other: `findMatching` filters them out in the same query, and taking such a challenge directly is refused with `PLAYER_BLOCKED` (`MatchesService.take`).
+- **A block hides chat one way.** The blocker stops seeing the other's messages. History is filtered by the API; messages that arrive live are filtered by the page, because the room's realtime channel is shared.
+- **A block does not remove anyone from a private room.** The host decides who is in it, and anyone can leave.
+- **Reports wait for review.** `Report` keeps who, about whom, where and why. Its user IDs are not foreign keys, so a report outlives the accounts it names. There is no review screen yet: a person reads the table.
+- Rate limits: 30 blocks a minute and 10 reports an hour for each user.
 
 ### Host controls
 

@@ -23,6 +23,7 @@ import { ZodBodyPipe } from '../../../http/zod-body.pipe.js';
 import type { Account } from '../../accounts/domain/account.js';
 import { CurrentAccount, SessionGuard } from '../../accounts/presentation/session.guard.js';
 import { RoomErrorFilter } from '../../rooms/presentation/room-error.filter.js';
+import { SafetyErrorFilter } from '../../safety/presentation/safety-error.filter.js';
 import { WalletErrorFilter } from '../../wallet/presentation/wallet-error.filter.js';
 import { LobbyService } from '../application/lobby.service.js';
 import { MatchError } from '../domain/match-error.js';
@@ -33,7 +34,7 @@ const JOIN_PER_USER: RateLimit = { name: 'lobby-user', attempts: 30, windowSecon
 
 /** Games against anyone. Reading the lobby needs no account, and staking does. */
 @Controller('lobby')
-@UseFilters(MatchErrorFilter, RoomErrorFilter, WalletErrorFilter)
+@UseFilters(MatchErrorFilter, RoomErrorFilter, SafetyErrorFilter, WalletErrorFilter)
 export class LobbyController {
   constructor(
     @Inject(LobbyService) private readonly lobby: LobbyService,

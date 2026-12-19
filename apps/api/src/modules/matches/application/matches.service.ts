@@ -11,6 +11,7 @@ import {
 import { UnitOfWork } from '../../../infrastructure/database/unit-of-work.js';
 import { RoomChannel } from '../../rooms/application/room-channel.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
+import { SafetyService } from '../../safety/application/safety.service.js';
 import { WalletService } from '../../wallet/application/wallet.service.js';
 import type { Action } from '../domain/game-engine.js';
 import { MatchError } from '../domain/match-error.js';
@@ -49,6 +50,7 @@ export class MatchesService {
     @Inject(WalletService) private readonly wallet: WalletService,
     @Inject(Dice) private readonly dice: Dice,
     @Inject(UnitOfWork) private readonly work: UnitOfWork,
+    @Inject(SafetyService) private readonly safety: SafetyService,
   ) {}
 
   async latest(roomId: string, userId: string): Promise<MatchView | null> {
@@ -114,6 +116,10 @@ export class MatchesService {
   async take(matchId: string, userId: string): Promise<MatchView> {
     const current = await this.matches.find(matchId);
     if (!current || current.seats === null) throw new MatchError('MATCH_NOT_FOUND');
+    await this.safety.refuseBlocked(
+      userId,
+      current.players.map((player) => player.userId),
+    );
     const match = await this.work.transaction(async () => {
       await this.rooms.admit(current.roomId, userId);
       return this.save(matchId, (latest) =>
