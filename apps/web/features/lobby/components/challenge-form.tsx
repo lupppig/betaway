@@ -41,7 +41,8 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
   const { length, maxPlayers } = GAME_FORMATS[game];
   const seats = Math.min(players, maxPlayers);
   const stake = Math.round(Number(stakeText) * MINOR_UNITS);
-  const validStake = stake >= MIN_STAKE && stake <= MAX_STAKE;
+  // Whole naira only, as the stake field promises.
+  const validStake = /^\d+$/.test(stakeText) && stake >= MIN_STAKE && stake <= MAX_STAKE;
   const find = useAction(async () => {
     const { roomId } = await postChallenge({
       game,
@@ -134,7 +135,6 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
         label="Stake each"
         value={stakeText}
         onChange={setStakeText}
-        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {validStake ? (
@@ -146,7 +146,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
         </p>
       ) : (
         <p role="status" className="font-semibold text-amber">
-          Stake between {formatMoney(MIN_STAKE)} and {formatMoney(MAX_STAKE)}.
+          Stake a whole amount between {formatMoney(MIN_STAKE)} and {formatMoney(MAX_STAKE)}.
         </p>
       )}
       {find.error && <Notice tone="error">{find.error.message}</Notice>}

@@ -51,7 +51,8 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
   const isTaking = mode === 'TAKE' && seen !== null;
   const price = isTaking ? seen : offerPrice;
   const stake = Math.round(Number(stakeText) * MINOR_UNITS);
-  const validStake = stake >= MIN_STAKE && stake <= MAX_STAKE;
+  // Whole naira only, as the stake field promises.
+  const validStake = /^\d+$/.test(stakeText) && stake >= MIN_STAKE && stake <= MAX_STAKE;
   const shares = validStake ? sharesFor(stake, price) : 0;
   const cost = shares * price;
   const availableShares = market.available[outcome]
@@ -167,7 +168,6 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
         label="Stake"
         value={stakeText}
         onChange={(value) => change(() => setStakeText(value))}
-        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {validStake ? (
@@ -188,7 +188,7 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
         </>
       ) : (
         <p role="status" className="font-semibold text-amber">
-          Stake between {formatMoney(MIN_STAKE)} and {formatMoney(MAX_STAKE)}.
+          Stake a whole amount between {formatMoney(MIN_STAKE)} and {formatMoney(MAX_STAKE)}.
         </p>
       )}
       {place.error && <Notice tone="error">{place.error.message}</Notice>}

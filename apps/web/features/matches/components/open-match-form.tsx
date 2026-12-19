@@ -57,7 +57,7 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
   const problem =
     players > maxPlayers
       ? `${GAME_TEXT[game].name} is for up to ${maxPlayers} players, so challenge at most ${maxPlayers - 1}.`
-      : findProblem(stake, split, players);
+      : findProblem(stakeText, stake, split, players);
   const open = useAction(async () =>
     onChange(
       await openMatch(roomId, {
@@ -149,7 +149,6 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
         hint="Leave it empty to play without a stake."
         value={stakeText}
         onChange={setStakeText}
-        min={0}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {stake > 0 && (
@@ -176,10 +175,16 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
 }
 
 /** Why these terms cannot be offered, or null. The server checks them again. */
-function findProblem(stake: number, split: number[], players: number): string | null {
+function findProblem(
+  stakeText: string,
+  stake: number,
+  split: number[],
+  players: number,
+): string | null {
   if (stake === 0) return null;
-  if (!(stake >= MIN_STAKE && stake <= MAX_STAKE)) {
-    return `Stake between ${formatMoney(MIN_STAKE)} and ${formatMoney(MAX_STAKE)}.`;
+  // Whole naira only, as the stake field promises.
+  if (!/^\d+$/.test(stakeText) || !(stake >= MIN_STAKE && stake <= MAX_STAKE)) {
+    return `Stake a whole amount between ${formatMoney(MIN_STAKE)} and ${formatMoney(MAX_STAKE)}.`;
   }
   if (split.length > players) {
     return `You pay ${split.length} places, so challenge at least ${split.length - 1} players.`;

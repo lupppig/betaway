@@ -9,6 +9,7 @@ import { TextField } from '@/components/text-field';
 import { createId } from '@/lib/create-id';
 import { formatMoney } from '@/lib/money';
 import { useAction } from '@/lib/use-action';
+import { useAmountInput } from '@/lib/use-amount-input';
 import { startPayment } from '../api';
 
 type Direction = CreatePaymentInput['direction'];
@@ -16,7 +17,9 @@ type Direction = CreatePaymentInput['direction'];
 /** One amount, to deposit or to withdraw. */
 export function PaymentForm() {
   const router = useRouter();
-  const [text, setText] = useState('');
+  /** Naira without commas, as typed. */
+  const [digits, setDigits] = useState('');
+  const amountInput = useAmountInput(digits, setDigits);
   const [problem, setProblem] = useState<string>();
   const [direction, setDirection] = useState<Direction>('DEPOSIT');
   /** The last payment tried. Trying it again keeps its ID, so it cannot be paid twice. */
@@ -32,7 +35,7 @@ export function PaymentForm() {
   });
 
   function submit(next: Direction) {
-    const amount = readNaira(text);
+    const amount = /^\d+$/.test(digits) ? Number(digits) * MINOR_UNITS : null;
     if (amount === null || amount < MIN_PAYMENT || amount > MAX_PAYMENT) {
       setProblem(
         `Enter a whole amount from ${formatMoney(MIN_PAYMENT)} to ${formatMoney(MAX_PAYMENT)}.`,
@@ -54,14 +57,7 @@ export function PaymentForm() {
         if (!start.pending) submit('DEPOSIT');
       }}
     >
-      <TextField
-        label="Amount, in naira"
-        inputMode="numeric"
-        autoComplete="off"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        error={problem}
-      />
+      <TextField label="Amount, in naira" {...amountInput} error={problem} />
       <div className="grid grid-cols-2 gap-3">
         <Button
           type="submit"
@@ -82,11 +78,4 @@ export function PaymentForm() {
       {start.error && <Notice tone="error">{start.error.message}</Notice>}
     </form>
   );
-}
-
-/** Whole naira as kobo, such as 5000 or 5,000. Null for anything else. */
-function readNaira(text: string): number | null {
-  const digits = text.trim();
-  if (!/^(\d{1,9}|\d{1,3}(,\d{3}){1,2})$/.test(digits)) return null;
-  return Number(digits.replaceAll(',', '')) * MINOR_UNITS;
 }

@@ -1,14 +1,15 @@
 'use client';
 
 import { useId } from 'react';
+import { useAmountInput } from '@/lib/use-amount-input';
 
 interface StakeFieldProps {
   label: string;
   hint?: string;
-  /** Whole naira, as typed. */
+  /** Naira without commas, as typed. The field shows them with commas. Callers accept whole naira only. */
   value: string;
   onChange: (value: string) => void;
-  min: number;
+  /** The most the add buttons go up to, in whole naira. */
   max: number;
 }
 
@@ -16,8 +17,9 @@ const STEPS = [100, 500, 1_000, 5_000];
 const count = new Intl.NumberFormat('en-NG');
 
 /** An amount of whole naira, with buttons that add the usual ones. */
-export function StakeField({ label, hint, value, onChange, min, max }: StakeFieldProps) {
+export function StakeField({ label, hint, value, onChange, max }: StakeFieldProps) {
   const id = useId();
+  const amount = useAmountInput(value, onChange);
   const add = (step: number) => {
     const current = Number(value);
     onChange(String(Math.min(max, (Number.isFinite(current) ? current : 0) + step)));
@@ -41,14 +43,8 @@ export function StakeField({ label, hint, value, onChange, min, max }: StakeFiel
         </span>
         <input
           id={id}
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={1}
+          {...amount}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
           className="h-12 w-full rounded-md border border-control bg-ground pr-3.5 pl-8 font-display text-lg font-bold tabular-nums caret-brand hover:border-ink"
         />
       </div>
