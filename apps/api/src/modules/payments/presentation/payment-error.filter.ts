@@ -9,6 +9,10 @@ const RESPONSES: Record<PaymentErrorCode, { status: HttpStatus; message: string 
     status: HttpStatus.CONFLICT,
     message: 'This payment was already started with other details. Start a new one.',
   },
+  PAYMENT_NOT_SIMULATED: {
+    status: HttpStatus.CONFLICT,
+    message: 'Paystack handles this payment, so its result comes from Paystack.',
+  },
 };
 
 @Catch(PaymentError)

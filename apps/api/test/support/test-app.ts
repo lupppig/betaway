@@ -5,6 +5,8 @@ import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
 import { EsportsFeed } from '../../src/modules/esports/application/esports-feed.js';
 import type { FeedEvent } from '../../src/modules/esports/domain/event.js';
+import { PaymentProvider } from '../../src/modules/payments/application/payment-provider.js';
+import { MockPaymentProvider } from '../../src/modules/payments/infrastructure/mock-payment-provider.js';
 import { DatabaseService } from '../../src/infrastructure/database/database.service.js';
 import { Mailer, type Mail } from '../../src/infrastructure/mail/mailer.js';
 import { RedisService } from '../../src/infrastructure/redis/redis.service.js';
@@ -27,8 +29,13 @@ export class FakeFeed extends EsportsFeed {
   }
 }
 
-/** The whole application on real PostgreSQL, Redis and LiveKit. Only email and the feed are faked. */
-export async function startTestApp() {
+/**
+ * The whole application on real PostgreSQL, Redis and LiveKit. Email and the feed are faked, and
+ * payments are simulated unless a test brings its own provider, whatever `.env` says.
+ */
+export async function startTestApp({
+  payments = new MockPaymentProvider(),
+}: { payments?: PaymentProvider } = {}) {
   const mailer = new FakeMailer();
   const feed = new FakeFeed();
   const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -36,8 +43,13 @@ export async function startTestApp() {
     .useValue(mailer)
     .overrideProvider(EsportsFeed)
     .useValue(feed)
+    .overrideProvider(PaymentProvider)
+    .useValue(payments)
     .compile();
-  const app = module.createNestApplication<NestExpressApplication>({ logger: false });
+  const app = module.createNestApplication<NestExpressApplication>({
+    logger: false,
+    rawBody: true,
+  });
   configureApp(app);
   // One listening server for the whole file, so simultaneous requests really overlap.
   await app.listen(0, '127.0.0.1');

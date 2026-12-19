@@ -78,9 +78,9 @@ model Room {
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   closedAt        DateTime? @db.Timestamptz(3)
 
-  members RoomMember[]
-  bans RoomBan[]
-  matches Match[]
+  members  RoomMember[]
+  bans     RoomBan[]
+  matches  Match[]
   messages Message[]
 }
 
@@ -136,35 +136,35 @@ enum MatchStatus {
 /// Reason: a competition with its own lifecycle and result. A room hosts many, one at a time.
 /// The state of play is not stored here: it is rebuilt from the match's events.
 model Match {
-  id         String      @id @default(uuid(7)) @db.Uuid
-  roomId     String      @db.Uuid
+  id           String      @id @default(uuid(7)) @db.Uuid
+  roomId       String      @db.Uuid
   /// Equal to roomId while the match is open and null afterwards. Being unique, it stops two
   /// simultaneous requests from opening two matches in one room.
-  openRoomId String?     @unique @db.Uuid
-  openedById String      @db.Uuid
-  status     MatchStatus @default(INVITING)
+  openRoomId   String?     @unique @db.Uuid
+  openedById   String      @db.Uuid
+  status       MatchStatus @default(INVITING)
   /// The default is the game of every match from before there was a second one.
-  game       Game        @default(ROCK_PAPER_SCISSORS)
+  game         Game        @default(ROCK_PAPER_SCISSORS)
   /// Null for games that are not played in rounds.
-  rounds     Int?
+  rounds       Int?
   /// Each player's thinking time. Null for games without clocks.
   clockMinutes Int?
   /// What each player pays into the pot, in kobo of test money. 0 for a match without a stake.
-  stake      BigInt      @default(0)
+  stake        BigInt      @default(0)
   /// Each place's percentage of the pot, first place first.
-  prizeSplit Int[]       @default([100])
+  prizeSplit   Int[]       @default([100])
   /// How many players a public challenge needs. It starts by itself once they have joined.
   /// Null for a match between the members of a private room.
-  seats      Int?
+  seats        Int?
   /// Whether the public lobby shows it. A challenge that is not listed is for people with its link.
-  listed     Boolean     @default(true)
+  listed       Boolean     @default(true)
   /// Null until the match finishes, and after a draw.
-  winnerId   String?     @db.Uuid
+  winnerId     String?     @db.Uuid
   /// Grows with every change. Orders events, and lets clients ignore late updates.
-  version    Int         @default(1)
+  version      Int         @default(1)
   /// When the current stage ends by itself: the invitations or the round. Null once over.
-  dueAt      DateTime?   @db.Timestamptz(3)
-  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  dueAt        DateTime?   @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
 
   room     Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
   openedBy User          @relation("opener", fields: [openedById], references: [id], onDelete: Cascade)
@@ -332,18 +332,26 @@ enum PaymentStatus {
 /// that has moved. `userId` is not a foreign key, because financial records outlive users.
 model Payment {
   /// Made by the client, so that a repeated request cannot start a second payment.
-  id         String           @id @db.Uuid
-  userId     String           @db.Uuid
-  direction  PaymentDirection
+  id          String           @id @db.Uuid
+  userId      String           @db.Uuid
+  direction   PaymentDirection
   /// In kobo.
-  amount     BigInt
-  currency   Currency
-  status     PaymentStatus    @default(PENDING)
-  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
-  finishedAt DateTime?        @db.Timestamptz(3)
+  amount      BigInt
+  currency    Currency
+  status      PaymentStatus    @default(PENDING)
+  /// The payment company's page for this payment, kept so that a retry reopens the same one.
+  /// The company refuses a second checkout with the same reference.
+  checkoutUrl String?
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  /// When Betaway last asked the payment company for the result. Webhooks can be lost, so
+  /// pending payments are asked about in turns, the least recently asked first.
+  checkedAt   DateTime?        @db.Timestamptz(3)
+  finishedAt  DateTime?        @db.Timestamptz(3)
 
   /// A player's payments that wait for a result.
   @@index([userId, status, createdAt])
+  /// Pending payments to ask the payment company about.
+  @@index([status, direction, checkedAt])
 }
 
 /// What an event is played in. Football came after the table had its name.
@@ -436,23 +444,23 @@ model Market {
 /// unmatched part can be cancelled. `userId` is not a foreign key, because financial records
 /// outlive users.
 model BetOrder {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  marketId    String   @db.Uuid
-  userId      String   @db.Uuid
+  id         String   @id @default(uuid(7)) @db.Uuid
+  marketId   String   @db.Uuid
+  userId     String   @db.Uuid
   /// Made by the client, so that a repeated request cannot place a second bet.
-  clientId    String   @db.Uuid
-  outcome     Outcome
+  clientId   String   @db.Uuid
+  outcome    Outcome
   /// The most the player pays for a share, in kobo from 1 to 99. A winning share pays 100.
-  price       Int
+  price      Int
   /// Shares that wait for someone to take the other side.
-  open        Int
+  open       Int
   /// Shares that are matched. These are bets.
-  filled      Int
+  filled     Int
   /// What the matched shares cost, in kobo. A copy of the sum over its fills.
-  filledCost  BigInt
+  filledCost BigInt
   /// The place in the queue among orders at the same price.
-  priority    BigInt   @default(autoincrement())
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  priority   BigInt   @default(autoincrement())
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
   market    Market    @relation(fields: [marketId], references: [id], onDelete: Restrict)
   homeFills BetFill[] @relation("home")
