@@ -52,8 +52,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <p className="border-b border-line bg-ground px-4 py-1.5 text-center text-xs text-muted sm:px-6">
-          <strong className="text-amber">Test money.</strong> Football and esports matches are
-          simulated. Real-money betting opens at launch.
+          <strong className="text-amber">Test money.</strong> Football matches are simulated.
+          Real-money betting opens at launch.
         </p>
         <div className="mx-auto flex max-w-[100rem] items-start">
           <div className="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r border-line px-3 py-5 lg:block lg:min-h-[calc(100dvh-3.5rem)]">

@@ -538,6 +538,15 @@ describe('esports betting', () => {
       expect(await report({ clock: { minute: 45, added: 2, isBreak: false } })).toEqual(halfTime);
     });
 
+    it('leaves matches that start much later to players', async () => {
+      await report({ ...football, startsAt: new Date(Date.now() + 30 * 60_000) });
+      await app.get(SimulatedTraders).trade();
+      const { markets } = await event();
+      expect(
+        markets.every(({ available }) => available.HOME.length + available.AWAY.length === 0),
+      ).toBe(true);
+    });
+
     it('has simulated traders whose odds follow the score and the time', async () => {
       const traders = app.get(SimulatedTraders);
       const price = (event: EsportsEventResponse, kind: MarketKind) =>

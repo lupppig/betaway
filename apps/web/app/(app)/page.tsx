@@ -1,4 +1,4 @@
-import { EVENT_GAMES, type EsportsEventResponse } from '@betaway/contracts';
+import { EVENT_GAMES, OFFERED_GAMES, type EsportsEventResponse } from '@betaway/contracts';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/button-link';
 import { RefreshEvery } from '@/components/refresh-every';
@@ -20,8 +20,10 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
   const { game: asked } = await searchParams;
   const game = EVENT_GAMES.find((option) => option === asked) ?? null;
   const [account, events, lobby] = await Promise.all([getAccount(), getEvents(), getLobby()]);
+  // A game that is switched off can still have events that were made before. Their bets stay
+  // in My bets.
   const shown = (list: EsportsEventResponse[]) =>
-    game ? list.filter((event) => event.game === game) : list;
+    list.filter((event) => (game ? event.game === game : OFFERED_GAMES.includes(event.game)));
   const live = shown(events.live);
   const featured = live.toSorted((a, b) => moneyOn(b) - moneyOn(a))[0];
 
@@ -29,7 +31,7 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
     <main className="space-y-7 px-4 py-5 sm:px-6">
       <RefreshEvery seconds={5} />
       {account ? (
-        <h1 className="sr-only">Sports and esports betting</h1>
+        <h1 className="sr-only">Football betting</h1>
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
           <div>

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { ESPORTS_GAMES, type EsportsGame, type Outcome } from '@betaway/contracts';
+import { ESPORTS_GAMES, OFFERED_GAMES, type EsportsGame, type Outcome } from '@betaway/contracts';
 import { RedisService } from '../../../infrastructure/redis/redis.service.js';
 import { EsportsFeed } from '../application/esports-feed.js';
 import { winnerOf, type EsportsEvent, type FeedEvent, type MapScore } from '../domain/event.js';
@@ -40,6 +40,7 @@ const TEAMS = [
   'Glasshouse',
 ];
 const TOURNAMENT = 'Sample Invitational';
+const OFFERED_ESPORTS = ESPORTS_GAMES.filter((game) => OFFERED_GAMES.includes(game));
 
 /**
  * Invents events until a data company is chosen. An event is worked out from the time and a
@@ -62,7 +63,7 @@ export class SimulatedEsportsFeed extends EsportsFeed {
       (_, index) => slot - PAST_SLOTS + index,
     );
     const current = slots.flatMap((each) => [
-      simulate(seed, each, now),
+      ...(OFFERED_ESPORTS.length > 0 ? [simulate(seed, each, now)] : []),
       simulateFootball(seed, each, now),
     ]);
     const reported = new Set(current.map(({ externalId }) => externalId));
@@ -88,7 +89,10 @@ export class SimulatedEsportsFeed extends EsportsFeed {
   }
 }
 
-/** The esports event that starts in this slot, as it is at `now`. */
+/**
+ * The esports event that starts in this slot, as it is at `now`. Its game is the same whichever
+ * games are offered, so that an event already known stays the same.
+ */
 export function simulate(seed: string, slot: number, now: Date): FeedEvent {
   const chance = chances(seed, String(slot));
 
