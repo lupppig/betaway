@@ -12,6 +12,7 @@ import { MatchesModule } from './modules/matches/matches.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ProfitModule } from './modules/profit/profit.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
+import { SafetyModule } from './modules/safety/safety.module.js';
 import { WalletModule } from './modules/wallet/wallet.module.js';
 
 @Module({
@@ -28,6 +29,7 @@ import { WalletModule } from './modules/wallet/wallet.module.js';
     HostControlsModule,
     EsportsModule,
     ProfitModule,
+    SafetyModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],
 })

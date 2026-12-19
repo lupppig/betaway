@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { PlayerSafety } from '@/features/safety/components/player-safety';
 import { nameOf } from '@/lib/names';
 import { useAction } from '@/lib/use-action';
 import { allowBack, removeMember } from '../api';
@@ -17,10 +18,12 @@ interface MembersProps {
   isHost: boolean;
   /** Players the host cannot remove until the match ends. */
   committedIds: string[];
+  /** Players this user blocked. */
+  blockedIds: string[];
 }
 
 /** Everyone in the room and, for the host, the controls to remove them or let them back in. */
-export function Members({ room, accountId, isHost, committedIds }: MembersProps) {
+export function Members({ room, accountId, isHost, committedIds, blockedIds }: MembersProps) {
   const you = room.members.find(({ id }) => id === accountId);
   return (
     <div>
@@ -32,6 +35,7 @@ export function Members({ room, accountId, isHost, committedIds }: MembersProps)
             roomId={room.id}
             member={member}
             isYou={member.id === accountId}
+            isBlocked={blockedIds.includes(member.id)}
             removal={
               !isHost || member.id === accountId
                 ? 'hidden'
@@ -63,10 +67,11 @@ interface MemberProps {
   roomId: string;
   member: RoomMemberResponse;
   isYou: boolean;
+  isBlocked: boolean;
   removal: 'hidden' | 'locked' | 'allowed';
 }
 
-function Member({ roomId, member, isYou, removal }: MemberProps) {
+function Member({ roomId, member, isYou, isBlocked, removal }: MemberProps) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const remove = useAction(async () => {
@@ -83,6 +88,7 @@ function Member({ roomId, member, isYou, removal }: MemberProps) {
           <p className="font-bold wrap-anywhere">
             {name}
             {isYou && <span className="font-normal text-muted"> (you)</span>}
+            {isBlocked && <span className="font-normal text-muted"> (blocked)</span>}
           </p>
           <p className="text-sm text-muted first-letter:uppercase">
             {member.role === 'HOST' && 'Host, '}
@@ -105,6 +111,9 @@ function Member({ roomId, member, isYou, removal }: MemberProps) {
           </Button>
         )}
       </div>
+      {!isYou && !isBlocked && !confirming && (
+        <PlayerSafety player={{ id: member.id, name }} roomId={roomId} />
+      )}
       {/* Stays open if they accept a match meanwhile, so that the refusal can be read. */}
       {confirming && removal !== 'hidden' && (
         <div className="mt-4 space-y-4">

@@ -9,6 +9,7 @@ import { publicName, type PublicProfile } from '../../accounts/domain/account.js
 import { RoomChannel } from '../../rooms/application/room-channel.js';
 import { RoomsService } from '../../rooms/application/rooms.service.js';
 import { isHost, namesShown } from '../../rooms/domain/room.js';
+import { SafetyService } from '../../safety/application/safety.service.js';
 import { ChatError } from '../domain/chat-error.js';
 import { canDelete, type Message } from '../domain/message.js';
 import { MessageRepository } from './message.repository.js';
@@ -20,6 +21,7 @@ export class ChatService {
     @Inject(MessageRepository) private readonly messages: MessageRepository,
     @Inject(RoomsService) private readonly rooms: RoomsService,
     @Inject(RoomChannel) private readonly channel: RoomChannel,
+    @Inject(SafetyService) private readonly safety: SafetyService,
   ) {}
 
   async list(roomId: string, userId: string, before?: string): Promise<MessagePageResponse> {
@@ -28,11 +30,17 @@ export class ChatService {
     const found = await this.messages.list(roomId, before, MESSAGE_PAGE_SIZE + 1);
     const page = found.slice(0, MESSAGE_PAGE_SIZE);
     const authorIds = new Set(page.map(({ authorId }) => authorId));
-    const names = await this.rooms.namesIn(roomId, [...authorIds]);
+    const [names, blocked] = await Promise.all([
+      this.rooms.namesIn(roomId, [...authorIds]),
+      this.safety.blockedIds(userId),
+    ]);
     return {
+      // Without what people this user blocked wrote. The page may then be short.
       messages: page.toReversed().flatMap((message) => {
         const name = names.get(message.authorId);
-        return name === undefined ? [] : [toResponse(message, name)];
+        return name === undefined || blocked.has(message.authorId)
+          ? []
+          : [toResponse(message, name)];
       }),
       next: found.length > page.length ? (page.at(-1)?.id ?? null) : null,
     };

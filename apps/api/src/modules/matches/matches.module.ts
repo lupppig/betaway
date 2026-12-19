@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { RoomsModule } from '../rooms/rooms.module.js';
+import { SafetyModule } from '../safety/safety.module.js';
 import { WalletModule } from '../wallet/wallet.module.js';
 import { Dice } from './application/dice.js';
 import { LobbyRepository } from './application/lobby.repository.js';
@@ -18,7 +19,7 @@ import { MatchesController } from './presentation/matches.controller.js';
 import { RecordsController } from './presentation/records.controller.js';
 
 @Module({
-  imports: [AccountsModule, RoomsModule, WalletModule],
+  imports: [AccountsModule, RoomsModule, SafetyModule, WalletModule],
   controllers: [LobbyController, MatchesController, RecordsController],
   providers: [
     { provide: MatchRepository, useClass: PrismaMatchRepository },

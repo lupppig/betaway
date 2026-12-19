@@ -33,6 +33,47 @@ model User {
   matchesWon         Match[]             @relation("winner")
   matchPlayers       MatchPlayer[]
   messages           Message[]
+  blocksMade         UserBlock[]         @relation("blocker")
+  blocksReceived     UserBlock[]         @relation("blocked")
+}
+
+/// Reason: a player blocks a stranger once, and it holds in every room and the lobby: the two
+/// are never paired, neither takes the other's challenge, and the blocker stops seeing the
+/// other's chat. Not a column on User, because a user blocks many people.
+model UserBlock {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  blocker User @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  /// Who has blocked a user, for checks that run both ways.
+  @@index([blockedId])
+}
+
+enum ReportReason {
+  ABUSE
+  CHEATING
+  SPAM
+  OTHER
+}
+
+/// Reason: a player reports a stranger they know only by alias, and a person at Betaway reviews
+/// it. The IDs are not foreign keys, because a report must outlive the accounts it names.
+model Report {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  reporterId String       @db.Uuid
+  reportedId String       @db.Uuid
+  /// Where it happened, when it was in a room.
+  roomId     String?      @db.Uuid
+  reason     ReportReason
+  note       String?
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+
+  /// The reports about one user, newest first, for review.
+  @@index([reportedId, createdAt])
 }
 
 /// Reason: a user has many, and each one expires or is revoked separately.

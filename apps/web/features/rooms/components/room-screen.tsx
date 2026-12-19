@@ -40,6 +40,8 @@ interface RoomScreenProps {
   accountId: string;
   initialMatch: MatchViewResponse;
   initialMessages: MessagePageResponse;
+  /** Players this user blocked: their chat is hidden. */
+  blockedIds: string[];
   pastMatches: ReactNode;
 }
 
@@ -54,6 +56,7 @@ export function RoomScreen({
   accountId,
   initialMatch,
   initialMessages,
+  blockedIds,
   pastMatches,
 }: RoomScreenProps) {
   const router = useRouter();
@@ -113,7 +116,13 @@ export function RoomScreen({
 
   const isHost = invite !== null;
   const chatPanel = (
-    <ChatPanel roomId={room.id} accountId={accountId} isHost={isHost} chat={chat} />
+    <ChatPanel
+      roomId={room.id}
+      accountId={accountId}
+      isHost={isHost}
+      chat={chat}
+      hiddenAuthorIds={blockedIds}
+    />
   );
   const members = (
     <Members
@@ -121,6 +130,7 @@ export function RoomScreen({
       accountId={accountId}
       isHost={isHost}
       committedIds={committedPlayerIds(match.view.match)}
+      blockedIds={blockedIds}
     />
   );
 
