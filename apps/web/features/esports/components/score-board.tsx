@@ -1,7 +1,7 @@
 import { OUTCOMES, type EsportsEventResponse, type Outcome } from '@betaway/contracts';
 import { GAME_NAMES, isLoser, scoreOf, teamOf } from '../text';
 import { EventStatus } from './event-status';
-import { ScoreBug } from './featured-event';
+import { ScoreBug, ScoreLine } from './featured-event';
 import { TeamBadge } from './team-badge';
 
 /** The two teams with their goals, or with the maps each has won and the score of every map. */
@@ -17,7 +17,7 @@ export function ScoreBoard({ event }: { event: EsportsEventResponse }) {
           {event.simulated && <span className="shrink-0 text-amber">Simulated</span>}
         </p>
         <h1 className="sr-only">
-          {event.home} {scoreOf(event, 'HOME')}, {event.away} {scoreOf(event, 'AWAY')}
+          <ScoreLine event={event} />
         </h1>
         <ScoreBug event={event} />
       </header>
