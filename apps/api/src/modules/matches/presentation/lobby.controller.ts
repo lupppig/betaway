@@ -21,7 +21,11 @@ import { RateLimiter, type RateLimit } from '../../../http/rate-limiter.js';
 import { UuidPipe } from '../../../http/uuid.pipe.js';
 import { ZodBodyPipe } from '../../../http/zod-body.pipe.js';
 import type { Account } from '../../accounts/domain/account.js';
-import { CurrentAccount, SessionGuard } from '../../accounts/presentation/session.guard.js';
+import {
+  CurrentAccount,
+  OptionalSessionGuard,
+  SessionGuard,
+} from '../../accounts/presentation/session.guard.js';
 import { RoomErrorFilter } from '../../rooms/presentation/room-error.filter.js';
 import { SafetyErrorFilter } from '../../safety/presentation/safety-error.filter.js';
 import { WalletErrorFilter } from '../../wallet/presentation/wallet-error.filter.js';
@@ -42,8 +46,9 @@ export class LobbyController {
   ) {}
 
   @Get()
-  list(): Promise<LobbyResponse> {
-    return this.lobby.list();
+  @UseGuards(OptionalSessionGuard)
+  list(@CurrentAccount() account: Account | undefined): Promise<LobbyResponse> {
+    return this.lobby.list(account?.id);
   }
 
   /** Open to visitors, because a shared link must show the terms before anyone signs up. */

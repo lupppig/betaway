@@ -2,7 +2,7 @@
 
 import type { RoomMemberResponse } from '@betaway/contracts';
 import { useRouter } from 'next/navigation';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Notice } from '@/components/notice';
 import { useAction } from '@/lib/use-action';
 import { showName } from '../api';
@@ -11,8 +11,17 @@ import { showName } from '../api';
 export function ShowName({ roomId, you }: { roomId: string; you: RoomMemberResponse }) {
   const router = useRouter();
   const id = useId();
-  const change = useAction(async (shown: boolean) => {
-    await showName(roomId, { showName: shown });
+  // The box changes at once, and goes back if the change fails.
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const shown = asked ?? you.nameShown;
+  const change = useAction(async (next: boolean) => {
+    setAsked(next);
+    try {
+      await showName(roomId, { showName: next });
+    } catch (error) {
+      setAsked(null);
+      throw error;
+    }
     router.refresh();
   });
   return (
@@ -21,7 +30,7 @@ export function ShowName({ roomId, you }: { roomId: string; you: RoomMemberRespo
         <input
           id={id}
           type="checkbox"
-          checked={you.nameShown}
+          checked={shown}
           disabled={change.pending}
           onChange={(event) => change.run(event.target.checked)}
           aria-describedby={`${id}-hint`}
@@ -32,7 +41,7 @@ export function ShowName({ roomId, you }: { roomId: string; you: RoomMemberRespo
             Show my name in this room
           </label>
           <p id={`${id}-hint`} className="text-sm text-muted">
-            {you.nameShown
+            {shown
               ? 'Everyone here sees your display name, in the list, the chat, games and the call.'
               : 'Everyone here sees your alias. Each room keeps its own choice, and the lobby always shows your alias.'}
           </p>

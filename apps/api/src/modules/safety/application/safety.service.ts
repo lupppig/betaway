@@ -42,6 +42,11 @@ export class SafetyService {
     return new Set(await this.safety.blockedBy(blockerId, BLOCK_LIMIT));
   }
 
+  /** Those of the others that this user has blocked or been blocked by. */
+  blockedAmong(userId: string, otherIds: string[]): Promise<Set<string>> {
+    return this.safety.blockedAmong(userId, otherIds);
+  }
+
   /** Refuses when this user and any of the others have blocked each other, either way. */
   async refuseBlocked(userId: string, otherIds: string[]): Promise<void> {
     if (await this.safety.blockedBetween(userId, otherIds)) {

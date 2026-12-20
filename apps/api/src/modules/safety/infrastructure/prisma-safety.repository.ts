@@ -46,6 +46,20 @@ export class PrismaSafetyRepository extends SafetyRepository {
     return found > 0;
   }
 
+  async blockedAmong(userId: string, otherIds: string[]): Promise<Set<string>> {
+    if (otherIds.length === 0) return new Set();
+    const rows = await this.db.userBlock.findMany({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: { in: otherIds } },
+          { blockerId: { in: otherIds }, blockedId: userId },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    });
+    return new Set(rows.map((row) => (row.blockerId === userId ? row.blockedId : row.blockerId)));
+  }
+
   async report(report: NewReport): Promise<boolean> {
     if ((await this.db.user.count({ where: { id: report.reportedId } })) === 0) return false;
     await this.db.report.create({ data: report });

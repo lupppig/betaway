@@ -3,6 +3,7 @@ import {
   apiErrorSchema,
   blockedPlayersSchema,
   joinedGameSchema,
+  lobbySchema,
   messagePageSchema,
   roomSchema,
   type ErrorCode,
@@ -73,6 +74,23 @@ describe('blocking and reporting players', () => {
     // Someone else still gets it.
     const kemi = await createSignedInUser(app, 'kemi');
     expect(await post(kemi)).toEqual({ roomId, started: true });
+  });
+
+  it("leaves a blocked player's open challenges out of the lobby, both ways", async () => {
+    await post(ada);
+    await tunde.post('/blocks', { userId: ada.id }).expect(204);
+    const openTo = async (user: SignedInUser) =>
+      lobbySchema.parse((await user.get('/lobby').expect(200)).body).open.length;
+
+    expect(await openTo(tunde)).toBe(0);
+    // Ada did not block Tunde, but was blocked, so Tunde's challenges are left out for her too.
+    await post(tunde);
+    expect(await openTo(ada)).toBe(1);
+    // Someone else, and a visitor, see both.
+    expect(await openTo(chidi)).toBe(2);
+    expect(lobbySchema.parse((await app.http().get('/lobby').expect(200)).body).open).toHaveLength(
+      2,
+    );
   });
 
   it("hides a blocked player's chat from the one who blocked them", async () => {
