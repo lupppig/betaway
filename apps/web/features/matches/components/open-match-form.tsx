@@ -49,7 +49,7 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
   const isChosen = (id: string) => (isDuel ? id === rival?.id : !excluded.includes(id));
   const playerIds = opponents.map(({ id }) => id).filter(isChosen);
   /** In whole naira, as typed. Empty means no stake. */
-  const [stakeText, setStakeText] = useState('500');
+  const [stakeText, setStakeText] = useState(String(MIN_STAKE / MINOR_UNITS));
   const stake = Math.round(Number(stakeText) * MINOR_UNITS);
   const [split, setSplit] = useState([100]);
   // Someone may have left, or been unticked, since the split was chosen.
@@ -149,6 +149,7 @@ export function OpenMatchForm({ roomId, opponents, lastGame, onChange }: OpenMat
         hint="Leave it empty to play without a stake."
         value={stakeText}
         onChange={setStakeText}
+        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {stake > 0 && (

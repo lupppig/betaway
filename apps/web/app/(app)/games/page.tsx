@@ -27,7 +27,7 @@ export default async function GamesPage({ searchParams }: PageProps<'/games'>) {
   return (
     <main className="px-4 py-5 sm:px-6">
       <RefreshEvery seconds={5} />
-      <h1 className="text-2xl font-extrabold tracking-tight">
+      <h1 className="text-2xl font-extrabold">
         {game ? `${GAME_TEXT[game].name} for stakes` : 'Games for stakes'}
       </h1>
       <p className="mt-1 mb-4 max-w-2xl text-muted">

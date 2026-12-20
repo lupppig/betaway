@@ -14,7 +14,7 @@ export default async function RecordPage({ searchParams }: PageProps<'/record'>)
   return (
     <main className="grid max-w-6xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
       <div className="lg:col-span-2">
-        <h1 className="text-2xl font-extrabold tracking-tight">Your record</h1>
+        <h1 className="text-2xl font-extrabold">Your record</h1>
         <p className="mt-1 mb-4 text-muted">
           Finished matches in every game. Cancelled matches do not count.
         </p>

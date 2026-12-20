@@ -4,26 +4,29 @@
 /* Design tokens. Components use these names, never raw colours. */
 @theme {
   --color-*: initial;
-  --color-ground: #0d1014;
-  --color-surface: #151a21;
-  --color-surface-raised: #202732;
-  --color-line: #29313d;
-  --color-control: #66758a;
-  --color-ink: #f2f5f9;
-  --color-muted: #9ba8b9;
-  /* Actions and selected options only. */
-  --color-brand: #ffd21f;
-  --color-brand-bright: #ffe066;
-  /* The two sides of every market. */
-  --color-home: #63adff;
-  --color-away: #ff85a5;
-  --color-live: #ff6257;
-  --color-amber: #ffad5c;
-  --color-danger: #ff8f85;
-  --color-positive: #43d98a;
+  /* A floodlit pitch: the page is the grass, panels are its darker cut, plates are the
+     near-black of a broadcast graphic. */
+  --color-ground: #0a3528;
+  --color-surface: #0d4334;
+  --color-surface-raised: #125240;
+  --color-plate: #05211a;
+  --color-line: #1d5f4b;
+  --color-control: #5f9583;
+  --color-ink: #f7f7f2;
+  --color-muted: #a9cabd;
+  /* Broadcast yellow: the clock, the main action and what you selected. Nothing else. */
+  --color-brand: #ffd400;
+  --color-brand-bright: #ffe352;
+  /* The two sides of every contest, like the kit strips on a score bug. */
+  --color-home: #7fb0ff;
+  --color-away: #ff8a8a;
+  --color-live: #ff5147;
+  --color-amber: #ffb547;
+  --color-danger: #ff9a8f;
+  --color-positive: #7cf0b5;
   /* Lines of a graph. Unlike positive and danger, they differ for colour-blind readers too. */
-  --color-profit: #17b890;
-  --color-loss: #d9382e;
+  --color-profit: #ffd400;
+  --color-loss: #ff6b8a;
 
   /* Boards and pieces look like the real things. */
   --color-board-light: #ecd3a8;
@@ -38,8 +41,17 @@
   --color-seat-yellow: #f2b90c;
   --color-seat-blue: #2672d9;
 
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --font-display: var(--font-archivo), system-ui, sans-serif;
+  /* Broadcast graphics have hard corners. */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -49,7 +61,15 @@
   }
 
   body {
-    background: var(--color-ground);
+    /* Mown stripes, faint enough to stay behind the text. */
+    background:
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--color-ink) 2.5%, transparent) 0 3rem,
+        transparent 3rem 6rem
+      ),
+      var(--color-ground);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -58,6 +78,20 @@
   h1,
   h2 {
     text-wrap: balance;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
   }
 
   ::selection {
@@ -77,11 +111,21 @@
 }
 
 @layer components {
-  /* Scores, odds and headings: narrower letters, as on a scoreboard. */
-  h1,
-  h2,
-  .font-display {
-    font-stretch: 86%;
+  /*
+   * A plate: the slanted shape of a broadcast graphic. The text stays upright; only the
+   * outline leans. `--slant` is how far each end leans.
+   */
+  .plate {
+    --slant: 0.55rem;
+    clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+  .plate-start {
+    --slant: 0.55rem;
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  }
+  .plate-end {
+    --slant: 0.55rem;
+    clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%);
   }
 
   /* The whole board fits on the screen, with both players beside it. */
@@ -91,12 +135,12 @@
     margin-inline: auto;
   }
 
-  /* A contest: one side's colour against the other's, divided by a diagonal. */
+  /* A contest: one side's colour against the other's, divided by a slant. */
   .versus {
     background: linear-gradient(
-      105deg,
-      color-mix(in oklab, var(--color-home) 20%, var(--color-surface)) 50%,
-      color-mix(in oklab, var(--color-away) 18%, var(--color-surface)) 50%
+      100deg,
+      color-mix(in oklab, var(--color-home) 16%, var(--color-plate)) 50%,
+      color-mix(in oklab, var(--color-away) 14%, var(--color-plate)) 50%
     );
   }
 }

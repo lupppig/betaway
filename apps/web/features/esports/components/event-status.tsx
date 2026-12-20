@@ -10,10 +10,10 @@ export function EventStatus({ event }: { event: EsportsEventResponse }) {
   if (status !== 'LIVE') return status === 'FINISHED' ? 'Finished' : 'Cancelled';
   const map = maps.at(-1);
   return (
-    <span className="inline-flex items-center gap-1.5 font-bold whitespace-nowrap text-live">
+    <span className="inline-flex items-center gap-1.5 font-display font-bold tracking-wider whitespace-nowrap text-live uppercase">
       <span aria-hidden className="live-dot size-2 rounded-full bg-live" />
       Live
-      <span className="text-ink">
+      <span className="bg-brand px-1.5 text-plate">
         {event.game === 'FOOTBALL'
           ? clockText(event)
           : !map

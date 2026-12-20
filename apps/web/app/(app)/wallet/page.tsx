@@ -24,7 +24,7 @@ export default async function WalletPage({ searchParams }: PageProps<'/wallet'>)
 
   return (
     <main className="max-w-6xl px-4 py-5 sm:px-6">
-      <h1 className="text-2xl font-extrabold tracking-tight">Wallet</h1>
+      <h1 className="text-2xl font-extrabold">Wallet</h1>
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="space-y-6">
           <section aria-label="Balance" className="rounded-lg bg-surface p-5">

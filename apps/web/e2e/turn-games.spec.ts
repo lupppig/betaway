@@ -10,10 +10,10 @@ async function open(pages: Page[], game: string) {
   const [host, ...guests] = pages as [Page, ...Page[]];
   await panel(host).getByText(game, { exact: true }).click();
   await panel(host)
-    .getByRole('button', { name: /^Challenge \d players? for ₦500$/ })
+    .getByRole('button', { name: /^Challenge \d players? for ₦100$/ })
     .click();
   for (const guest of guests) {
-    await panel(guest).getByRole('button', { name: 'Accept and stake ₦500' }).click();
+    await panel(guest).getByRole('button', { name: 'Accept and stake ₦100' }).click();
   }
   await panel(host)
     .getByRole('button', { name: `Start with ${pages.length} players` })
@@ -69,7 +69,7 @@ test('two players finish a staked game of chess', async ({
 
   await expect(panel(black).getByRole('heading', { name: 'You win.' })).toBeVisible();
   await expect(panel(white)).toContainText('By checkmate.');
-  await expect(panel(black).getByRole('list', { name: 'Scores' })).toContainText('Wins ₦1,000');
+  await expect(panel(black).getByRole('list', { name: 'Scores' })).toContainText('Wins ₦200');
   await expect(white.getByRole('list', { name: 'Past matches' })).toContainText('Chess: ');
 });
 
@@ -100,7 +100,7 @@ test('a draw in checkers returns both stakes', async ({
   await panel(dark).getByRole('button', { name: 'Accept draw' }).click();
   for (const page of pages) {
     await expect(panel(page).getByRole('heading', { name: 'Draw.' })).toBeVisible();
-    await expect(panel(page)).toContainText('Gets ₦500 back');
+    await expect(panel(page)).toContainText('Gets ₦100 back');
     await expect(page.getByRole('list', { name: 'Past matches' })).toContainText('½');
   }
 });
@@ -141,5 +141,5 @@ test('three players play Ludo until two resign', async ({
     await panel(page).getByRole('button', { name: 'Confirm resignation' }).click();
   }
   await expect(panel(pages[0]!).getByRole('heading', { name: 'You win.' })).toBeVisible();
-  await expect(panel(pages[0]!).getByRole('list', { name: 'Scores' })).toContainText('Wins ₦1,500');
+  await expect(panel(pages[0]!).getByRole('list', { name: 'Scores' })).toContainText('Wins ₦300');
 });

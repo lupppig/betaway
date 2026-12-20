@@ -44,7 +44,7 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
   const [mode, setMode] = useState<'TAKE' | 'OFFER'>(best ? 'TAKE' : 'OFFER');
   const [seen, setSeen] = useState(best?.price ?? null);
   const [offerPrice, setOfferPrice] = useState(best?.price ?? SHARE_PAYOUT / 2);
-  const [stakeText, setStakeText] = useState('500');
+  const [stakeText, setStakeText] = useState(String(MIN_STAKE / MINOR_UNITS));
   /** Kept until the bet is placed, so that trying again cannot place it twice. */
   const clientId = useRef(createId());
 
@@ -88,8 +88,10 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
         if (signedIn && !place.pending && isOpen && validStake && !oddsMoved) place.run();
       }}
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Bet slip</h2>
+      <div className="-mx-5 -mt-5 flex items-center justify-between pr-3">
+        <h2 className="plate-start bg-brand py-1.5 pr-8 pl-5 text-xl font-bold text-plate">
+          Bet slip
+        </h2>
         <button
           type="button"
           aria-label="Remove from slip"
@@ -99,10 +101,11 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
           <XIcon aria-hidden weight="bold" className="size-5" />
         </button>
       </div>
-      <div className="flex items-center gap-3">
-        {side && <TeamBadge team={teamOf(event, side)} side={side} className="size-11 text-lg" />}
+      {/* The selection arrives as a lower third, as a caption does on air. */}
+      <div className="lower-third flex items-center gap-3">
+        {side && <TeamBadge team={teamOf(event, side)} side={side} className="h-9 w-14 text-lg" />}
         <div className="min-w-0 flex-1">
-          <p className="text-lg leading-tight font-extrabold break-words">
+          <p className="font-display text-2xl leading-tight font-bold break-words uppercase">
             {selectionName(event, market, outcome)}
           </p>
           <p className="text-sm text-muted">
@@ -112,7 +115,8 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
           </p>
         </div>
         <p
-          className={`font-display text-3xl font-extrabold tabular-nums ${outcome === 'HOME' ? 'text-home' : 'text-away'}`}
+          key={price}
+          className="plate wipe bg-brand px-4 py-1 font-display text-3xl font-bold text-plate tabular-nums"
         >
           <span className="sr-only">Odds </span>
           {oddsOf(price)}
@@ -127,7 +131,7 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
           {(['TAKE', 'OFFER'] as const).map((option) => (
             <label
               key={option}
-              className="grid min-h-10 cursor-pointer place-items-center rounded px-2 text-center text-sm font-bold text-muted has-checked:bg-surface-raised has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-brand"
+              className="grid min-h-10 cursor-pointer place-items-center rounded px-2 text-center text-sm font-bold text-muted has-checked:bg-brand has-checked:text-plate has-focus-visible:outline-2 has-focus-visible:outline-brand"
             >
               <input
                 type="radio"
@@ -168,6 +172,7 @@ export function BetSlip({ selection, signedIn, onClose, onPlaced }: BetSlipProps
         label="Stake"
         value={stakeText}
         onChange={(value) => change(() => setStakeText(value))}
+        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {validStake ? (

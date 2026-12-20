@@ -38,7 +38,7 @@ export function SlipDock({ signedIn }: { signedIn: boolean }) {
       ref={panel}
       tabIndex={-1}
       aria-label="Bet slip"
-      className={`z-30 border-line bg-surface focus:outline-none xl:sticky xl:top-14 xl:max-h-[calc(100dvh-3.5rem)] xl:min-h-[calc(100dvh-3.5rem)] xl:w-80 xl:shrink-0 xl:overflow-y-auto xl:border-l max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:max-h-[85dvh] max-xl:overflow-y-auto max-xl:rounded-t-2xl max-xl:border-t max-xl:pb-[env(safe-area-inset-bottom)] max-xl:shadow-[0_-1rem_3rem_var(--color-ground)] sm:max-xl:right-6 sm:max-xl:left-auto sm:max-xl:w-96 sm:max-xl:border-x ${isOpen ? 'max-xl:sheet-up' : 'max-xl:hidden'}`}
+      className={`z-30 border-line bg-plate focus:outline-none xl:sticky xl:top-14 xl:max-h-[calc(100dvh-3.5rem)] xl:min-h-[calc(100dvh-3.5rem)] xl:w-80 xl:shrink-0 xl:overflow-y-auto xl:border-l max-xl:fixed max-xl:inset-x-0 max-xl:bottom-0 max-xl:max-h-[85dvh] max-xl:overflow-y-auto max-xl:rounded-t-md max-xl:border-t-4 max-xl:border-t-brand max-xl:pb-[env(safe-area-inset-bottom)] max-xl:shadow-[0_-1rem_3rem_var(--color-ground)] sm:max-xl:right-6 sm:max-xl:left-auto sm:max-xl:w-96 sm:max-xl:border-x ${isOpen ? 'max-xl:sheet-up' : 'max-xl:hidden'}`}
     >
       {selection ? (
         <BetSlip
@@ -57,7 +57,9 @@ export function SlipDock({ signedIn }: { signedIn: boolean }) {
         <Receipt bet={placed} onClose={() => setPlaced(null)} />
       ) : (
         <div className="px-5 py-6">
-          <h2 className="text-lg font-bold">Bet slip</h2>
+          <h2 className="plate-start inline-block bg-brand py-1 pr-6 pl-3 text-xl font-bold text-plate">
+            Bet slip
+          </h2>
           <div className="mt-10 text-center">
             <ReceiptIcon aria-hidden className="mx-auto size-12 text-control" />
             <p className="mt-4 font-bold">Your slip is empty</p>
@@ -77,7 +79,7 @@ function Receipt({ bet, onClose }: { bet: BetResponse; onClose: () => void }) {
     <div className="p-5">
       <div role="status">
         <CheckCircleIcon aria-hidden weight="fill" className="size-10 text-positive" />
-        <p className="mt-2 text-xl font-extrabold">
+        <p className="mt-2 font-display text-3xl font-bold uppercase">
           {bet.matched > 0 ? 'Bet placed' : 'Offer placed'}
         </p>
         <p className="text-muted">

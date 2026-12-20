@@ -37,7 +37,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
   const [clockMinutes, setClockMinutes] = useState<(typeof CLOCK_OPTIONS)[number]>(5);
   const [players, setPlayers] = useState(2);
   const [audience, setAudience] = useState<'EVERYONE' | 'LINK'>('EVERYONE');
-  const [stakeText, setStakeText] = useState('500');
+  const [stakeText, setStakeText] = useState(String(MIN_STAKE / MINOR_UNITS));
   const { length, maxPlayers } = GAME_FORMATS[game];
   const seats = Math.min(players, maxPlayers);
   const stake = Math.round(Number(stakeText) * MINOR_UNITS);
@@ -74,7 +74,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
             return (
               <label
                 key={option}
-                className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md bg-surface-raised px-3 py-2 text-sm leading-tight font-bold hover:bg-line has-checked:bg-brand has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand"
+                className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md bg-surface-raised px-3 py-2 text-sm leading-tight font-bold hover:bg-line has-checked:bg-brand has-checked:text-plate has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand"
               >
                 <input
                   type="radio"
@@ -135,6 +135,7 @@ export function ChallengeForm({ initialGame, signedIn }: ChallengeFormProps) {
         label="Stake each"
         value={stakeText}
         onChange={setStakeText}
+        min={MIN_STAKE / MINOR_UNITS}
         max={MAX_STAKE / MINOR_UNITS}
       />
       {validStake ? (

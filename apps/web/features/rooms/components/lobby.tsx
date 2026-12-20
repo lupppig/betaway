@@ -41,7 +41,7 @@ export function Lobby({
     <main className="grid max-w-6xl *:min-w-0 gap-6 px-4 py-5 sm:px-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h1 className="text-2xl font-extrabold tracking-tight break-words">{room.name}</h1>
+          <h1 className="text-2xl font-extrabold break-words">{room.name}</h1>
           <Seats taken={room.members.length} />
         </div>
         {match}

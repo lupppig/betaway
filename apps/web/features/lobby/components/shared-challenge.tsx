@@ -46,7 +46,7 @@ export function SharedChallenge({ challenge, accountId }: SharedChallengeProps) 
       <div className="flex items-center gap-4">
         <Avatar name={name} className="size-14 text-xl" />
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-tight break-words">
+          <h1 className="text-2xl font-extrabold break-words">
             {name} challenges you to {game.name.toLowerCase()}
           </h1>
           {poster && (

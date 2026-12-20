@@ -13,13 +13,13 @@ interface FilterBarProps {
 export function FilterBar({ label, all, items, selected }: FilterBarProps) {
   return (
     <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:hidden">
-      <ul className="flex w-max gap-2">
+      <ul className="flex w-max gap-1">
         {[{ href: all, label: 'All', game: null }, ...items].map(({ href, label, game }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={selected === game ? 'page' : undefined}
-              className="flex min-h-11 items-center rounded-full bg-surface-raised px-4 text-sm font-bold whitespace-nowrap aria-[current=page]:bg-brand aria-[current=page]:text-ground"
+              className="plate flex min-h-10 items-center bg-plate px-5 font-display text-base font-bold tracking-wider whitespace-nowrap uppercase transition-colors duration-150 hover:bg-surface-raised aria-[current=page]:bg-brand aria-[current=page]:text-plate"
             >
               {label}
             </Link>

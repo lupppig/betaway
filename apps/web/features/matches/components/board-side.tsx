@@ -29,8 +29,8 @@ export function BoardSide({ match, play, side, accountId }: BoardSideProps) {
   const tone = !running
     ? 'bg-surface-raised text-muted'
     : left < URGENT_MS
-      ? 'bg-live text-ground'
-      : 'bg-ink text-ground';
+      ? 'bg-live text-plate'
+      : 'bg-ink text-plate';
   return (
     <div className="flex items-center justify-between gap-4">
       <p className="flex min-w-0 items-center gap-2">

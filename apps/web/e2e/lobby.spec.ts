@@ -67,7 +67,7 @@ test('a player sends a challenge by link, and only someone with the link can tak
   const name = await aliasOf(ada);
   await ada.goto('/games?game=CHESS');
   await ada.getByText('People I invite').click();
-  await ada.getByRole('button', { name: 'Stake ₦500 and get a link' }).click();
+  await ada.getByRole('button', { name: 'Stake ₦100 and get a link' }).click();
 
   const link = await matchPanel(ada).getByLabel('Challenge link').inputValue();
   expect(link).toMatch(/^http.*\/challenge\/[0-9a-f-]{36}$/);
@@ -96,7 +96,7 @@ test('a player sends a challenge by link, and only someone with the link can tak
   );
   const tag = (property: string) =>
     visitor.locator(`meta[property="${property}"]`).getAttribute('content');
-  expect(await tag('og:description')).toContain('winner takes ₦1,000');
+  expect(await tag('og:description')).toContain('winner takes ₦200');
   const image = await visitor.request.get((await tag('og:image'))!);
   expect(image.headers()['content-type']).toBe('image/png');
   await expect(visitor.getByRole('link', { name: 'Sign in to play' })).toHaveAttribute(
@@ -105,7 +105,7 @@ test('a player sends a challenge by link, and only someone with the link can tak
   );
 
   await tunde.goto(link);
-  await tunde.getByRole('button', { name: 'Stake ₦500 and play' }).click();
+  await tunde.getByRole('button', { name: 'Stake ₦100 and play' }).click();
   for (const page of [ada, tunde]) {
     await expect(matchPanel(page).getByRole('group', { name: 'Board' })).toBeVisible();
   }

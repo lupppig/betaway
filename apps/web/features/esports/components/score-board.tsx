@@ -1,13 +1,30 @@
 import { OUTCOMES, type EsportsEventResponse, type Outcome } from '@betaway/contracts';
 import { GAME_NAMES, isLoser, scoreOf, teamOf } from '../text';
 import { EventStatus } from './event-status';
+import { ScoreBug } from './featured-event';
 import { TeamBadge } from './team-badge';
 
 /** The two teams with their goals, or with the maps each has won and the score of every map. */
 export function ScoreBoard({ event }: { event: EsportsEventResponse }) {
   const maps = mapsOf(event);
+  // Football is drawn as the broadcast score bug. Games with maps need the table.
+  if (event.game === 'FOOTBALL') {
+    return (
+      <header>
+        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+          <EventStatus event={event} />
+          <span>{event.tournament}</span>
+          {event.simulated && <span className="shrink-0 text-amber">Simulated</span>}
+        </p>
+        <h1 className="sr-only">
+          {event.home} {scoreOf(event, 'HOME')}, {event.away} {scoreOf(event, 'AWAY')}
+        </h1>
+        <ScoreBug event={event} />
+      </header>
+    );
+  }
   return (
-    <header className="versus rounded-lg p-4 sm:p-6">
+    <header className="versus rounded-sm p-4 sm:p-6">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <EventStatus event={event} />
         <span>
@@ -29,9 +46,7 @@ export function ScoreBoard({ event }: { event: EsportsEventResponse }) {
                 <span className="hidden sm:inline">Map {index + 1}</span>
               </th>
             ))}
-            <th className="w-12 text-right font-normal sm:w-20">
-              {event.game === 'FOOTBALL' ? 'Goals' : 'Maps'}
-            </th>
+            <th className="w-12 text-right font-normal sm:w-20">Maps</th>
           </tr>
         </thead>
         <tbody>
@@ -54,9 +69,7 @@ function TeamRow({ event, side }: { event: EsportsEventResponse; side: Outcome }
       <th scope="row" className="max-w-0 py-3 text-left">
         <span className="flex items-center gap-3">
           <TeamBadge team={team} side={side} className="size-9 text-base" />
-          <span className="truncate font-display text-xl font-extrabold tracking-tight sm:text-3xl">
-            {team}
-          </span>
+          <span className="truncate font-display text-xl font-extrabold sm:text-3xl">{team}</span>
         </span>
       </th>
       {mapsOf(event).map((map, index) => (

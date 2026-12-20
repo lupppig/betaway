@@ -24,8 +24,22 @@
   .die:nth-child(2) .die-cube {
     animation-duration: 1150ms;
   }
-  .odds-change {
-    animation: odds-change 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* A broadcast graphic updating: the new value wipes in behind a slanted edge. */
+  /* A mask, not a clip-path, so that it works on slanted plates too. */
+  .odds-change,
+  .wipe,
+  .wipe-late {
+    mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+    mask-size: 300% 100%;
+    mask-repeat: no-repeat;
+    animation: wipe 420ms var(--ease-out) both;
+  }
+  .wipe-late {
+    animation-delay: 120ms;
+  }
+  /* A lower third arrives from the side, as captions do on air. */
+  .lower-third {
+    animation: lower-third 380ms var(--ease-out) both;
   }
   .piece-land {
     animation: piece-land 220ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -79,10 +93,21 @@
   }
 }
 
-/* New odds flash once, so that a change is noticed without moving the layout. */
-@keyframes odds-change {
+/* New odds and scores wipe in once, so that a change is noticed without moving the layout. */
+@keyframes wipe {
   from {
-    opacity: 0.2;
-    translate: 0 4px;
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes lower-third {
+  from {
+    clip-path: inset(0 100% 0 0);
+    translate: -0.75rem 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }

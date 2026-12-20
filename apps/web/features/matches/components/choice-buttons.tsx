@@ -28,8 +28,8 @@ export function ChoiceButtons({ yourChoice, locked, pending, onChoose }: ChoiceB
               locked && !chosen
                 ? 'bg-surface-raised text-muted'
                 : chosen
-                  ? 'bg-brand text-ground'
-                  : 'bg-surface-raised hover:bg-brand hover:text-ground'
+                  ? 'bg-brand text-plate'
+                  : 'bg-surface-raised hover:bg-brand hover:text-plate'
             }`}
           >
             <ChoiceSymbol choice={choice} className="size-16" />

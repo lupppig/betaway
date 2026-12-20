@@ -17,7 +17,7 @@ export function RollButton({ locked, pending, onRoll }: RollButtonProps) {
       aria-disabled={unavailable}
       onClick={() => !unavailable && onRoll()}
       className={`press flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-md text-lg font-bold aria-disabled:cursor-default ${
-        locked ? 'bg-surface-raised text-muted' : 'bg-brand text-ground hover:bg-brand-bright'
+        locked ? 'bg-surface-raised text-muted' : 'bg-brand text-plate hover:bg-brand-bright'
       }`}
     >
       {!locked && <DicePair dice={[6, 5]} size="3rem" />}

@@ -20,7 +20,7 @@ export default async function AnalysisPage({ searchParams }: PageProps<'/analysi
     <main className="max-w-5xl space-y-6 px-4 py-5 sm:px-6">
       <RefreshEvery seconds={15} />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight">Profit and loss</h1>
+        <h1 className="text-2xl font-extrabold">Profit and loss</h1>
         <PeriodTabs selected={period} />
       </div>
       <section aria-label={PERIOD_TEXT[period].name} className="rounded-lg bg-surface p-4 sm:p-6">

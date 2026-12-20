@@ -1,49 +1,49 @@
 import type { EsportsEventResponse, Outcome } from '@betaway/contracts';
 import Link from 'next/link';
 import { formatMoney } from '@/lib/money';
-import { GAME_NAMES, scoreOf, teamOf } from '../text';
-import { EventStatus } from './event-status';
+import { GAME_NAMES, clockText, scoreOf, teamCode, teamOf } from '../text';
 import { MainOdds } from './main-odds';
-import { TeamBadge } from './team-badge';
 
-/** The live event with the most money on it, shown large. */
+/**
+ * The live event with the most money on it, drawn as a broadcast score bug: each side's kit
+ * colour, the score on a white plate and the clock in yellow, with the prices beneath it as a
+ * lower third.
+ */
 export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
   const map = event.game === 'FOOTBALL' ? undefined : event.maps.at(-1);
   const matched = event.markets.reduce((sum, { matched }) => sum + matched, 0);
+  const clock = bugClock(event);
   return (
-    <section aria-label="Featured match" className="versus rounded-lg p-4 sm:p-6">
-      <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
+    <section aria-label="Featured match">
+      <p className="mb-2 flex items-center justify-between gap-4 text-sm text-muted tabular-nums">
         <span className="flex min-w-0 items-center gap-2">
-          <EventStatus event={event} />
+          <span className="inline-flex items-center gap-1.5 font-display font-bold tracking-wider text-live uppercase">
+            <span aria-hidden className="live-dot size-2 rounded-full bg-live" />
+            Live
+          </span>
           <span className="truncate">
             {GAME_NAMES[event.game]}, {event.tournament}
           </span>
         </span>
-        <span>{formatMoney(matched)} matched</span>
+        <span className="shrink-0">{formatMoney(matched)} matched</span>
       </p>
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
-        <Team event={event} side="HOME" />
-        <p className="text-center font-display font-extrabold tabular-nums">
-          <span className="block text-4xl leading-none sm:text-6xl">
-            {scoreOf(event, 'HOME')}
-            <span className="px-1.5 text-muted sm:px-3">:</span>
-            {scoreOf(event, 'AWAY')}
-          </span>
-          {map && (
-            <span className="mt-2 block text-sm font-semibold">
-              Map {event.maps.length}: {map.home}–{map.away}
-            </span>
-          )}
+      <h2 className="sr-only">
+        {event.home} {scoreOf(event, 'HOME')}, {event.away} {scoreOf(event, 'AWAY')}
+        {clock && `, ${clock}`}
+      </h2>
+      <ScoreBug event={event} />
+      {map && (
+        <p className="mt-1 text-sm font-semibold text-muted tabular-nums">
+          Map {event.maps.length}: {map.home}–{map.away}
         </p>
-        <Team event={event} side="AWAY" />
-      </div>
-      <div className="mt-5 rounded-lg bg-ground p-2">
+      )}
+      <div className="lower-third mt-1.5">
         <MainOdds event={event} />
       </div>
-      <p className="mt-3 text-sm">
+      <p className="mt-2 text-right text-sm">
         <Link
           href={`/live/${event.id}`}
-          className="inline-flex min-h-8 items-center font-bold underline underline-offset-4 hover:text-brand"
+          className="inline-flex min-h-10 items-center font-display text-base font-bold tracking-wide uppercase underline-offset-4 hover:text-brand hover:underline"
         >
           All {event.markets.length} markets
         </Link>
@@ -52,16 +52,56 @@ export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
   );
 }
 
-function Team({ event, side }: { event: EsportsEventResponse; side: Outcome }) {
+/** What the yellow plate shows: the minute, the map, or nothing before and after. */
+export function bugClock(event: EsportsEventResponse): string | null {
+  if (event.status !== 'LIVE') return null;
+  if (event.game === 'FOOTBALL') return clockText(event);
+  return event.maps.length > 0 ? `Map ${event.maps.length}` : 'Starting';
+}
+
+/** Each side's kit colour and name, the score on a white plate, and the clock in yellow. */
+export function ScoreBug({ event }: { event: EsportsEventResponse }) {
+  const clock = bugClock(event);
+  return (
+    <>
+      {/* The score bug. Each part wipes in, as the graphic does when it comes on air. */}
+      <div aria-hidden className="flex h-14 items-stretch sm:h-16">
+        <Kit side="HOME" />
+        <Name event={event} side="HOME" />
+        <p
+          key={`${scoreOf(event, 'HOME')}-${scoreOf(event, 'AWAY')}`}
+          className="wipe flex w-24 shrink-0 items-center justify-center bg-ink font-display text-4xl font-extrabold text-plate tabular-nums sm:w-32 sm:text-5xl"
+        >
+          {scoreOf(event, 'HOME')}
+          <span className="px-1 text-2xl text-plate/50 sm:text-3xl">–</span>
+          {scoreOf(event, 'AWAY')}
+        </p>
+        <Name event={event} side="AWAY" />
+        <Kit side="AWAY" />
+        {clock && (
+          <p className="plate-end wipe-late ml-1 flex w-18 shrink-0 items-center justify-center bg-brand font-display text-xl font-bold text-plate tabular-nums sm:w-24 sm:text-2xl">
+            {clock}
+          </p>
+        )}
+      </div>
+      <p aria-hidden className="mt-1 truncate text-sm font-semibold sm:hidden">
+        {event.home} <span className="text-muted">v</span> {event.away}
+      </p>
+    </>
+  );
+}
+
+function Kit({ side }: { side: Outcome }) {
+  return <span className={`w-2 shrink-0 ${side === 'HOME' ? 'bg-home' : 'bg-away'}`} />;
+}
+
+/** The code on a phone, the whole name where there is room. */
+function Name({ event, side }: { event: EsportsEventResponse; side: Outcome }) {
   const team = teamOf(event, side);
   return (
-    <div
-      className={`flex min-w-0 flex-col items-center gap-2 text-center sm:gap-3 ${side === 'HOME' ? 'sm:flex-row sm:text-left' : 'sm:flex-row-reverse sm:text-right'}`}
-    >
-      <TeamBadge team={team} side={side} className="size-12 text-xl sm:size-14" />
-      <span className="max-w-full min-w-0 font-display text-base leading-tight font-extrabold text-balance break-words hyphens-auto sm:text-2xl">
-        {team}
-      </span>
-    </div>
+    <p className="flex min-w-0 flex-1 items-center justify-center bg-plate px-2 font-display text-2xl font-bold tracking-wide uppercase sm:text-3xl">
+      <span className="sm:hidden">{teamCode(team)}</span>
+      <span className="hidden truncate sm:inline">{team}</span>
+    </p>
   );
 }

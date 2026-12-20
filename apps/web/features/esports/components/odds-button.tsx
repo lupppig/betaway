@@ -19,16 +19,26 @@ interface OddsButtonProps {
   showAnswer?: boolean;
   /** Stands for a whole question, as "Draw" does among the three results of a match. */
   label?: string;
+  /** Only the price, for rows under a 1 X 2 heading. */
+  compact?: boolean;
 }
 
+// A strip of the side's kit colour along the bottom; the draw has none.
 const TONES = {
-  HOME: 'bg-home/14 text-home hover:bg-home/24 aria-pressed:bg-home',
-  AWAY: 'bg-away/14 text-away hover:bg-away/24 aria-pressed:bg-away',
-  NONE: 'bg-surface-raised text-ink hover:bg-line aria-pressed:bg-ink',
+  HOME: 'shadow-[inset_0_-3px_var(--color-home)]',
+  AWAY: 'shadow-[inset_0_-3px_var(--color-away)]',
+  NONE: '',
 };
 
 /** The best odds on one side of a market. Pressing it puts that side on the bet slip. */
-export function OddsButton({ event, market, outcome, showAnswer = false, label }: OddsButtonProps) {
+export function OddsButton({
+  event,
+  market,
+  outcome,
+  showAnswer = false,
+  label,
+  compact = false,
+}: OddsButtonProps) {
   const { selection, select } = useSlip();
   const chosen = selection?.marketId === market.id && selection.outcome === outcome;
   const best = market.available[outcome][0];
@@ -45,28 +55,38 @@ export function OddsButton({ event, market, outcome, showAnswer = false, label }
         !isOpen ? 'suspended' : best ? `odds ${oddsOf(best.price)}` : 'no offers, set your own odds'
       }`}
       onClick={() => select(chosen ? null : { event, marketId: market.id, outcome })}
-      className={`press relative z-1 flex min-h-13 w-full min-w-0 cursor-pointer flex-col items-center justify-center rounded-md px-2 py-1.5 tabular-nums disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-muted aria-pressed:text-ground ${TONES[tone]}`}
+      className={`press relative z-1 flex w-full min-w-0 cursor-pointer flex-col justify-center rounded-sm bg-plate tabular-nums transition-colors duration-150 hover:bg-surface-raised disabled:cursor-not-allowed disabled:text-muted aria-pressed:bg-brand aria-pressed:text-plate aria-pressed:shadow-none ${compact ? 'min-h-11 items-center px-1' : 'min-h-15 items-start px-3 py-1.5'} ${TONES[tone]}`}
     >
-      {(showAnswer || label !== undefined) && (
-        <span className="w-full truncate text-center text-sm font-semibold">{answer}</span>
+      {!compact && (showAnswer || label !== undefined) && (
+        <span
+          className={`w-full truncate text-left text-xs font-semibold tracking-wider uppercase ${chosen ? '' : 'text-muted'}`}
+        >
+          {answer}
+        </span>
       )}
       {!isOpen ? (
         <LockSimpleIcon aria-hidden weight="fill" className="size-5" />
       ) : best ? (
-        <>
-          {/* The key replays the animation when the best odds change. */}
+        <span className="flex w-full items-baseline justify-between gap-2">
+          {/* The key wipes the new price in when the best odds change. */}
           <span
             key={best.price}
-            className="odds-change font-display text-xl leading-tight font-extrabold"
+            className={`odds-change font-display leading-tight font-bold ${compact ? 'w-full text-center text-xl' : 'text-[1.7rem]'}`}
           >
             {oddsOf(best.price)}
           </span>
-          <span className={`text-xs ${chosen ? '' : 'text-ink/75'}`}>
-            {formatMoney(Math.floor((best.price * best.shares) / 100) * 100)}
-          </span>
-        </>
+          {!compact && (
+            <span className={`text-xs ${chosen ? '' : 'text-muted'}`}>
+              {formatMoney(Math.floor((best.price * best.shares) / 100) * 100)}
+            </span>
+          )}
+        </span>
       ) : (
-        <span className="text-sm font-bold">Set odds</span>
+        <span
+          className={`font-display font-bold tracking-wide uppercase ${compact ? 'text-sm' : 'text-lg'}`}
+        >
+          {compact ? 'Set' : 'Set odds'}
+        </span>
       )}
     </button>
   );

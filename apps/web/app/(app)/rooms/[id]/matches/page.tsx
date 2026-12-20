@@ -20,7 +20,7 @@ export default async function RoomMatchesPage({
   return (
     <main className="max-w-3xl px-4 py-5 sm:px-6">
       <TextLink href={`/rooms/${room.id}`}>Back to {room.name}</TextLink>
-      <h1 className="mt-6 mb-8 text-2xl font-extrabold tracking-tight">Past matches</h1>
+      <h1 className="mt-6 mb-8 text-2xl font-extrabold">Past matches</h1>
       <MatchPages
         page={page}
         isFirst={before === undefined}

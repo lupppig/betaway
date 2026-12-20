@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <SlipProvider>
       <div className="pb-20 sm:pb-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-6 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-plate px-4 sm:gap-6 sm:px-6">
           <Wordmark />
           <div className="sm:h-full">
             <AppNavigation />
@@ -51,11 +51,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
-        <p className="border-b border-line bg-ground px-4 py-1.5 text-center text-xs text-muted sm:px-6">
-          <strong className="text-amber">Test money.</strong> Real-money betting opens at launch.
+        <p className="border-b border-line bg-plate/70 px-4 py-1 text-center text-xs text-muted sm:px-6">
+          <strong className="font-display text-sm tracking-wider text-amber uppercase">
+            Test money.
+          </strong>{' '}
+          Real-money betting opens at launch.
         </p>
         <div className="mx-auto flex max-w-[100rem] items-start">
-          <div className="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r border-line px-3 py-5 lg:block lg:min-h-[calc(100dvh-3.5rem)]">
+          <div className="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r border-line bg-plate/40 px-3 py-5 lg:block lg:min-h-[calc(100dvh-3.5rem)]">
             <Suspense>
               <Sidebar signedIn={account !== null} />
             </Suspense>

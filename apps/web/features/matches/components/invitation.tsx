@@ -52,7 +52,7 @@ function PublicChallenge({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-extrabold tracking-tight">
+        <h2 className="text-2xl font-extrabold">
           Waiting for {missing === 1 ? 'an opponent' : `${missing} opponents`}
         </h2>
         <p role="status" className="mt-1 text-muted">
@@ -121,7 +121,7 @@ function PrivateInvitation({ match, accountId, onChange }: InvitationProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-extrabold tracking-tight">{GAME_TEXT[match.game].name}</h2>
+        <h2 className="text-2xl font-extrabold">{GAME_TEXT[match.game].name}</h2>
         <p className="mt-1 text-muted">
           {isOpener ? 'You' : opener ? nameOf(opener) : 'A member'} opened a match
           {lengthText(match)}. {GAME_TEXT[match.game].rules}

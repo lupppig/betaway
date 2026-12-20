@@ -49,7 +49,7 @@ export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-extrabold tracking-tight">
+        <h2 className="text-2xl font-extrabold">
           {yourTurn ? 'Your turn' : `${playerName(play.activeId)} to play`}
         </h2>
         <p role="status" className="mt-1 text-muted">
@@ -80,7 +80,7 @@ export function PlayLudo({ match, play, accountId, onChange }: PlayLudoProps) {
             type="button"
             aria-disabled={roll.pending}
             onClick={() => !roll.pending && roll.run()}
-            className="press min-h-14 flex-1 cursor-pointer rounded-md bg-brand px-5 text-lg font-semibold text-ground hover:bg-brand-bright aria-disabled:cursor-progress"
+            className="press min-h-14 flex-1 cursor-pointer rounded-md bg-brand px-5 text-lg font-semibold text-plate hover:bg-brand-bright aria-disabled:cursor-progress"
           >
             {roll.pending ? 'Rolling…' : 'Roll'}
           </button>

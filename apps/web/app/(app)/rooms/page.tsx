@@ -12,7 +12,7 @@ export default async function RoomsPage() {
   return (
     <main className="grid max-w-6xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[1.4fr_1fr]">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Rooms</h1>
+        <h1 className="text-2xl font-extrabold">Rooms</h1>
         <p className="mt-1 mb-4 text-muted">
           Every game has a room with chat and calls. Open your own to choose who plays and how the
           prize is split.

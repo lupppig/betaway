@@ -1,23 +1,25 @@
 import type { Outcome } from '@betaway/contracts';
+import { teamCode } from '../text';
 
-/** A team's initials in the colour of its side. Decorative: always beside the team's name. */
+/**
+ * A team's kit strip: its short code on a slanted plate in the colour of its side, as on a
+ * score graphic. Decorative: always beside the team's name.
+ */
 export function TeamBadge({
   team,
   side,
-  className = 'size-6 text-[0.65rem]',
+  className = 'h-5 w-9 text-xs',
 }: {
   team: string;
   side: Outcome;
   className?: string;
 }) {
-  const words = team.split(/\s+/);
-  const initials = words.length > 1 ? words.map((word) => word[0]).join('') : team;
   return (
     <span
       aria-hidden
-      className={`grid shrink-0 place-items-center rounded-[22%] font-display font-extrabold text-ground uppercase ${side === 'HOME' ? 'bg-home' : 'bg-away'} ${className}`}
+      className={`plate grid shrink-0 place-items-center font-display font-bold tracking-wide text-plate uppercase [--slant:0.3rem] ${side === 'HOME' ? 'bg-home' : 'bg-away'} ${className}`}
     >
-      {initials.slice(0, 2)}
+      {teamCode(team)}
     </span>
   );
 }

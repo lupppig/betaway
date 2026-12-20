@@ -5,7 +5,7 @@ export function Wordmark() {
   return (
     <Link
       href="/"
-      className="flex shrink-0 items-center gap-2 rounded-sm font-display text-xl font-extrabold tracking-tight"
+      className="flex shrink-0 items-center gap-2 rounded-sm font-display text-2xl font-extrabold tracking-wide uppercase"
     >
       <LogoMark className="size-7" />
       Betaway

@@ -26,9 +26,9 @@ test('two players finish a staked dice duel', async ({
 
   await panel(ada).getByText('Dice duel').click();
   await expect(panel(ada)).toContainText('Everyone rolls two dice.');
-  await panel(ada).getByRole('button', { name: 'Challenge 1 player for ₦500' }).click();
+  await panel(ada).getByRole('button', { name: 'Challenge 1 player for ₦100' }).click();
   await expect(panel(tunde).getByRole('heading', { name: 'Dice duel' })).toBeVisible();
-  await panel(tunde).getByRole('button', { name: 'Accept and stake ₦500' }).click();
+  await panel(tunde).getByRole('button', { name: 'Accept and stake ₦100' }).click();
   await panel(ada).getByRole('button', { name: 'Start with 2 players' }).click();
 
   const roll = (page: Page) => panel(page).getByRole('button', { name: 'Roll', exact: true });
@@ -52,7 +52,7 @@ test('two players finish a staked dice duel', async ({
     await expect(winner).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 90_000 });
   await expect(ada.getByRole('list', { name: 'Past matches' })).toContainText('Dice duel: ');
-  await expect(panel(ada).getByRole('list', { name: 'Scores' })).toContainText('Wins ₦1,000');
+  await expect(panel(ada).getByRole('list', { name: 'Scores' })).toContainText('Wins ₦200');
   const width = ada.viewportSize()!.width;
   expect(await ada.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
