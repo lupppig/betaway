@@ -14,8 +14,8 @@ const fields = z.object({
   /** `off` lets people sign in without confirming their email. For local development only. */
   EMAIL_VERIFICATION: z.enum(['required', 'off']).default('required'),
   /**
-   * Football fixtures, live scores and results from Sportmonks. Without it there is no football
-   * at all. Its terms decide whether it may be used for betting with real money.
+   * Football fixtures, live scores and results from Sportmonks. Without it no new matches arrive,
+   * and saved ones get no more scores. Its terms decide whether it may be used for betting with real money.
    */
   SPORTMONKS_API_TOKEN: z
     .string()

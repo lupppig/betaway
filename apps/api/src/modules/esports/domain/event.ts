@@ -107,6 +107,13 @@ export function nextMarket(market: Market, report: FeedEvent): Market {
 }
 
 /**
+ * Whether an earlier version invented the event during development. None are made any more,
+ * but saved ones and their bets can still be reached, and screens must say what they are.
+ */
+export const isSimulated = ({ externalId }: Pick<FeedEvent, 'externalId'>) =>
+  externalId.startsWith('simulated:');
+
+/**
  * Whether a report is older than what is known. Events only move forwards in status and in
  * time. Several servers read the feed, so an old report can arrive late. A score can go down
  * when a goal is taken back, but only in a report from later in the match.

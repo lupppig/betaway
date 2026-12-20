@@ -53,6 +53,7 @@ export function BetList({ bets, showEvent = false, onChange }: BetListProps) {
                 >
                   {bet.home} against {bet.away}
                 </Link>
+                {bet.simulated && <span className="text-amber"> Simulated</span>}
               </p>
             )}
             {bet.matched > 0 && <p className="text-sm text-muted">{describe(bet)}</p>}

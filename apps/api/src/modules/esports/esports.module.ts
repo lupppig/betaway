@@ -24,7 +24,7 @@ import { EsportsGateway } from './presentation/esports.gateway.js';
   imports: [AccountsModule, RoomsModule, WalletModule],
   controllers: [EsportsController],
   providers: [
-    // Football comes only from Sportmonks. Without a token there is none: nothing is invented.
+    // Football comes only from Sportmonks. Without a token nothing new arrives: nothing is invented.
     // See "Betting exchange" in docs/engineering.md.
     {
       provide: EsportsFeed,
@@ -32,7 +32,7 @@ import { EsportsGateway } from './presentation/esports.gateway.js';
       useFactory: ({ SPORTMONKS_API_TOKEN: token }: Env, redis: RedisService) => {
         if (!token) {
           new Logger(EsportsModule.name).warn(
-            'Football is off: SPORTMONKS_API_TOKEN is not set, so there are no matches.',
+            'Football is off: SPORTMONKS_API_TOKEN is not set, so no new matches or scores arrive.',
           );
           return new UnclaimedEvents(() => false);
         }

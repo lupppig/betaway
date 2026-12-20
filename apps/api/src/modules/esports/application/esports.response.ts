@@ -6,7 +6,7 @@ import {
   type MarketResponse,
   type Outcome,
 } from '@betaway/contracts';
-import { acceptsBets, type EsportsEvent, type Market } from '../domain/event.js';
+import { acceptsBets, isSimulated, type EsportsEvent, type Market } from '../domain/event.js';
 import { opposite, otherSide } from '../domain/order-book.js';
 import type { Book, OrderDetails } from './esports.repository.js';
 
@@ -24,6 +24,7 @@ export function toEventResponse(event: EsportsEvent, book: Book, now: Date): Esp
     maps: event.maps,
     clock: event.clock,
     version: event.version,
+    simulated: isSimulated(event),
     markets: event.markets.map((market) => toMarketResponse(market, book, accepting)),
   };
 }
@@ -56,6 +57,7 @@ export function toBetResponse({ event, market, ...order }: OrderDetails): BetRes
     away: event.away,
     kind: market.kind,
     map: market.map,
+    simulated: isSimulated(event),
     outcome: order.outcome,
     price: order.price,
     matched: Number(order.filledCost),

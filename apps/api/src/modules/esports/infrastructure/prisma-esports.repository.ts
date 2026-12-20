@@ -31,7 +31,8 @@ const WITH_MARKETS = {
 const SEEN_EVERY_MS = 4_000;
 /**
  * Events that an earlier version invented during development may still be saved. They are
- * never listed. Their bets are returned once they are cancelled, see UnclaimedEvents.
+ * never listed. Their bets are returned once they are cancelled, see UnclaimedEvents, and
+ * stay in My bets marked as simulated.
  */
 const RETIRED_ID = 'simulated:';
 

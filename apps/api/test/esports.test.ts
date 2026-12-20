@@ -451,10 +451,25 @@ describe('esports betting', () => {
     });
   });
 
-  it('never lists events that an earlier version invented', async () => {
+  it('never lists events that an earlier version invented, and marks their bets', async () => {
     await report({ externalId: 'simulated:old:1' });
     const lists = esportsEventsSchema.parse((await ada.get('/esports/events').expect(200)).body);
     expect([...lists.live, ...lists.upcoming, ...lists.finished]).toEqual([]);
+    // Bets placed on one before stay reachable, and say what it is.
+    const { id } = await app.database.esportsEvent.findFirstOrThrow();
+    const saved = esportsEventSchema.parse(
+      (await ada.get(`/esports/events/${id}`).expect(200)).body,
+    );
+    expect(saved.simulated).toBe(true);
+    await bet(ada, saved.markets[0]!.id, 'HOME', 50, 10_000).expect(201);
+    expect((await betsOf(ada))[0]?.simulated).toBe(true);
+  });
+
+  it('never marks events from a feed in use as simulated', async () => {
+    const { simulated, markets } = await report();
+    expect(simulated).toBe(false);
+    await bet(ada, markets[0]!.id, 'HOME', 50, 10_000).expect(201);
+    expect((await betsOf(ada))[0]?.simulated).toBe(false);
   });
 
   it('checks every input, and needs an account', async () => {

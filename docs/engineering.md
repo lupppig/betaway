@@ -35,7 +35,7 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Deposits and withdrawals                                                             | Simulated      |
 | Betting exchange: offers, matching, live odds, settlement, with test money           | Working        |
 | Football fixtures, live scores and results from Sportmonks, when a key is set        | Working        |
-| Football without a Sportmonks key                                                    | None shown     |
+| Football without a Sportmonks key                                                    | No new matches |
 | Esports betting                                                                      | Switched off   |
 | Other games, matchmaking, tournaments, real money, real data                         | Planned, later |
 
@@ -124,7 +124,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
 - **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. There is no animation library.
-- **Say it is test money.** The bar under the header says that money is test money. Keep it on every screen until that changes. Football is never invented: without a Sportmonks key the front page says there are no matches.
+- **Say it is test money.** The bar under the header says that money is test money. Keep it on every screen until that changes. Football is never invented. Without a Sportmonks key no new matches arrive, and the front page says there are no football matches once no saved ones are left to show. Bets on the matches that an earlier version invented are marked Simulated.
 - **Visitors can look around.** `/`, `/live/[id]` and `/games` need no account. Every other page in `app/(app)` calls `requireAccount`.
 - **The bet slip outlives the page.** `SlipProvider` is in the layout, and `SlipDock` shows the slip beside the odds, or as a sheet on small screens.
 - **The design is described in** [DESIGN.md](../apps/web/DESIGN.md).
@@ -330,8 +330,8 @@ We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their res
 Football comes only from Sportmonks, and needs `SPORTMONKS_API_TOKEN`. Nothing is invented:
 
 - **With it**, football is real. `SportmonksFeed` reads fixtures, live scores and results from [Sportmonks](https://www.sportmonks.com/football-api/). The free plan covers the Premier League, the Bundesliga, the Danish Superliga and the Scottish Premiership, and allows about 180 requests an hour. One request covers yesterday to three days ahead. It is sent every 30 seconds while a match is live or starts within 15 minutes, and every 5 minutes otherwise. The answer is kept in Redis, and a lock lets only one server ask at a time, so the limit holds however many servers run. The token goes in a header, never in an address or a log.
-- **Without it**, there is no football. The API logs once at startup that football is off, its lists of events are empty, and the front page says there are no football matches.
-- `UnclaimedEvents` cancels unfinished events that no feed in use reports, once they would long have ended (six hours after the start), and every stake is returned. These are Sportmonks matches after the token is removed, and the invented matches of an earlier version, whose IDs start with `simulated:`. Those are never listed, but their bets still appear in My bets. `CombinedFeed` runs it beside `SportmonksFeed`, which reports the events whose IDs start with `sportmonks:`.
+- **Without it**, no new matches arrive, and saved ones get no more scores or results. The API logs once at startup that football is off. Matches already saved from Sportmonks stay in the lists: finished and cancelled ones under results, and unfinished ones until `UnclaimedEvents` cancels them. The lists are empty only when nothing is saved, and the front page then says there are no football matches.
+- `UnclaimedEvents` cancels unfinished events that no feed in use reports, once they would long have ended (six hours after the start), and every stake is returned. These are Sportmonks matches after the token is removed, and the invented matches of an earlier version, whose IDs start with `simulated:`. Those are never listed. Their bets still appear in My bets, and the API marks them and their event `simulated`, so the screens label them Simulated. Nothing new is ever marked. `CombinedFeed` runs it beside `SportmonksFeed`, which reports the events whose IDs start with `sportmonks:`.
 - Tests never call Sportmonks. API tests replace the feed with `FakeFeed` in `test/support/test-app.ts`, and report the test fixtures that each test needs. Browser tests run the API from `apps/api/e2e/server.mjs`, which reports a few upcoming test-fixture matches instead of Sportmonks, on its own database, `betaway_e2e`, and Redis index 2.
 - `fixture.ts` maps Sportmonks states to Betaway's. Postponed, abandoned and awarded matches are cancelled and every bet is returned. Every market is about regular time, so the score after the second half is used even when a match goes to extra time. A state it does not know stops betting.
 - When the feed cannot be reached for two minutes, it reports nothing, and betting stops by itself.
