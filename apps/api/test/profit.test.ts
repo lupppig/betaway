@@ -143,11 +143,11 @@ describe('profit and loss', () => {
 
   it('counts a market once, however many bets a player has in it', async () => {
     const event: FeedEvent = {
-      externalId: 'event-1',
+      externalId: 'test:event-1',
       game: 'CS2',
-      tournament: 'Sample Cup',
-      home: 'Ember',
-      away: 'Static',
+      tournament: 'Test Fixture Cup',
+      home: 'Test Fixture Ember',
+      away: 'Test Fixture Static',
       bestOf: 3,
       startsAt: new Date(Date.now() + 60_000),
       status: 'UPCOMING',

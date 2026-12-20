@@ -20,9 +20,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EventsService } from '../src/modules/esports/application/events.service.js';
 import type { FeedEvent, MapScore } from '../src/modules/esports/domain/event.js';
 import { matchOffers } from '../src/modules/esports/domain/order-book.js';
-import { SimulatedTraders } from '../src/modules/esports/infrastructure/simulated-traders.js';
-import { simulateFootball } from '../src/modules/esports/infrastructure/simulated-football.js';
-import { simulate } from '../src/modules/esports/infrastructure/simulated-esports-feed.js';
 import { createSignedInUser, type SignedInUser } from './support/signed-in-user.js';
 import { startTestApp, type TestApp } from './support/test-app.js';
 
@@ -47,66 +44,6 @@ describe('matching offers', () => {
     });
     expect(matchOffers({ price: 45, shares: 500 }, offers).left).toBe(350);
     expect(matchOffers({ price: 39, shares: 500 }, offers).fills).toEqual([]);
-  });
-});
-
-describe('the simulated feed', () => {
-  const slot = 14_000_000;
-  const at = (seconds: number) => new Date(slot * 120_000 + seconds * 1_000);
-
-  it('plays every event to a result, and never changes what it has reported', () => {
-    for (let index = 0; index < 40; index++) {
-      let before = simulate('seed', slot + index, at(index * 120 - 1));
-      expect(before).toMatchObject({ status: 'UPCOMING', maps: [] });
-      for (let second = 0; before.status !== 'FINISHED'; second += 3) {
-        // Must be shorter than the time the feed goes on reporting an event.
-        expect(second).toBeLessThan(20 * 60);
-        const next = simulate('seed', slot + index, at(index * 120 + second));
-        const points = ({ maps }: FeedEvent) =>
-          maps.reduce((sum, { home, away }) => sum + home + away, 0);
-        expect(points(next)).toBeGreaterThanOrEqual(points(before));
-        // Nobody could bet in the moment before a map was decided.
-        const decided = ({ maps }: FeedEvent) => maps.filter(({ winner }) => winner).length;
-        if (decided(next) > decided(before)) expect(before.suspended).toBe(true);
-        before = next;
-      }
-      const wins = before.maps.map(({ winner }) => winner);
-      const winner = wins.at(-1);
-      expect(wins.filter((side) => side === winner)).toHaveLength(2);
-    }
-  });
-
-  it('plays football to full time, and stops betting after each goal', () => {
-    let goals = 0;
-    for (let index = 0; index < 40; index++) {
-      const kickOff = index * 120 + 60;
-      let before = simulateFootball('seed', slot + index, at(kickOff - 1));
-      expect(before).toMatchObject({ status: 'UPCOMING', maps: [], clock: null });
-      let sawHalfTime = false;
-      for (let second = 0; before.status !== 'FINISHED'; second += 1) {
-        expect(second).toBeLessThan(20 * 60);
-        const next = simulateFootball('seed', slot + index, at(kickOff + second));
-        const total = ({ maps }: FeedEvent) => (maps[0]?.home ?? 0) + (maps[0]?.away ?? 0);
-        expect(total(next)).toBeGreaterThanOrEqual(total(before));
-        if (total(next) > total(before) && next.status === 'LIVE') {
-          goals++;
-          expect(next.suspended).toBe(true);
-        }
-        sawHalfTime ||= next.clock!.isBreak;
-        before = next;
-      }
-      expect(sawHalfTime).toBe(true);
-    }
-    // About 2.7 in each match, as in real football.
-    expect(goals).toBeGreaterThan(40 * 1.8);
-    expect(goals).toBeLessThan(40 * 3.6);
-  });
-
-  it('gives another result for another seed', () => {
-    const results = (seed: string) =>
-      Array.from({ length: 20 }, (_, index) => simulate(seed, slot + index, at(10_000)).maps);
-    expect(results('a')).toEqual(results('a'));
-    expect(results('a')).not.toEqual(results('b'));
   });
 });
 
@@ -141,11 +78,11 @@ describe('esports betting', () => {
     const [current] = app.feed.events;
     app.feed.events = [
       {
-        externalId: 'simulated:event-1',
+        externalId: 'test:event-1',
         game: 'CS2',
-        tournament: 'Sample Cup',
-        home: 'Ember',
-        away: 'Static',
+        tournament: 'Test Fixture Cup',
+        home: 'Test Fixture Ember',
+        away: 'Test Fixture Static',
         bestOf: 3,
         startsAt: current?.startsAt ?? new Date(Date.now() + 60_000),
         status: 'UPCOMING',
@@ -196,7 +133,7 @@ describe('esports betting', () => {
     expect(markets.map(({ map: number }) => number)).toEqual([0, 1, 2, 3]);
     const winner = markets[0]!.id;
 
-    // Ada backs Ember at 60, so anyone can have Static at 40.
+    // Ada backs the home side at 60, so anyone can have the away side at 40.
     await bet(ada, winner, 'HOME', 60, 60_000).expect(201);
     expect((await event()).markets[0]!.available).toEqual({
       HOME: [],
@@ -434,39 +371,10 @@ describe('esports betting', () => {
     expect(balances.every(({ staked }) => staked === 0)).toBe(true);
   });
 
-  it('has simulated traders that keep fair offers up to date, and can be bet against', async () => {
-    const traders = app.get(SimulatedTraders);
-    await report();
-    await traders.trade();
-    const [winner, first, second] = (await event()).markets;
-    for (const market of [winner!, first!]) {
-      const [home, away] = [market.available.HOME, market.available.AWAY];
-      expect([home.length, away.length]).toEqual([2, 2]);
-      // Both sides together cost a little more than they pay, so nobody has a sure win.
-      expect(home[0]!.price + away[0]!.price).toBe(104);
-    }
-    expect(second!.available).toEqual({ HOME: [], AWAY: [] });
-
-    // Nothing has changed, so nothing is placed again.
-    const { version } = await event();
-    await traders.trade();
-    expect((await event()).version).toBe(version);
-
-    const { price } = winner!.available.HOME[0]!;
-    await bet(ada, winner!.id, 'HOME', price, 50_000, { keepOffer: false }).expect(201);
-    await report({ status: 'LIVE', maps: [map(9, 1)] });
-    await traders.trade();
-    // The leader costs more now.
-    expect((await event()).markets[0]!.available.HOME[0]!.price).toBeGreaterThan(price + 5);
-    await report({ status: 'FINISHED', maps: [map(13, 1, 'HOME'), map(13, 1, 'HOME')] });
-    expect((await betsOf(ada))[0]?.status).toBe('WON');
-    await expectSoundLedger([winner!.id, first!.id]);
-  });
-
   describe('on football', () => {
     const goals = (home: number, away: number) => ({ maps: [map(home, away)] });
     const time = (minute: number) => ({ minute, added: 0, isBreak: false });
-    const football = { externalId: 'simulated:match-1', game: 'FOOTBALL', bestOf: 1 } as const;
+    const football = { externalId: 'test:match-1', game: 'FOOTBALL', bestOf: 1 } as const;
     const marketOf = ({ markets }: EsportsEventResponse, kind: MarketKind) =>
       markets.find((market) => market.kind === kind)!;
 
@@ -541,53 +449,12 @@ describe('esports betting', () => {
       const halfTime = await report({ clock: { minute: 45, added: 0, isBreak: true } });
       expect(await report({ clock: { minute: 45, added: 2, isBreak: false } })).toEqual(halfTime);
     });
+  });
 
-    it('leaves matches that start much later to players', async () => {
-      const later = new Date(Date.now() + 30 * 60_000);
-      await report({ ...football, startsAt: new Date(Date.now() + 5 * 60_000) });
-      const traders = app.get(SimulatedTraders);
-      await traders.trade();
-      expect(marketOf(await event(), 'DRAW').available.HOME).not.toEqual([]);
-      // The match moved, and offers from before are withdrawn.
-      await app.database.esportsEvent.updateMany({ data: { startsAt: later } });
-      await traders.trade();
-      const { markets } = await event();
-      expect(
-        markets.every(({ available }) => available.HOME.length + available.AWAY.length === 0),
-      ).toBe(true);
-    });
-
-    it('leaves real matches to players', async () => {
-      await report({ ...football, externalId: 'sportmonks:1' });
-      await app.get(SimulatedTraders).trade();
-      const { markets } = await event();
-      expect(
-        markets.every(({ available }) => available.HOME.length + available.AWAY.length === 0),
-      ).toBe(true);
-    });
-
-    it('has simulated traders whose odds follow the score and the time', async () => {
-      const traders = app.get(SimulatedTraders);
-      const price = (event: EsportsEventResponse, kind: MarketKind) =>
-        marketOf(event, kind).available.HOME[0]?.price;
-      await report(football);
-      await traders.trade();
-      const before = await event();
-      const [home, draw, away] = (['HOME_WIN', 'DRAW', 'AWAY_WIN'] as const).map((kind) =>
-        price(before, kind)!,
-      );
-      // The three results together cost a little more than they pay.
-      expect(home! + draw! + away!).toBeGreaterThan(100);
-      expect(home! + draw! + away!).toBeLessThan(112);
-
-      await report({ status: 'LIVE', ...goals(1, 0), clock: time(70) });
-      await traders.trade();
-      const leading = await event();
-      expect(price(leading, 'HOME_WIN')).toBeGreaterThan(home! + 15);
-      expect(price(leading, 'AWAY_WIN')).toBeUndefined();
-      await report({ status: 'FINISHED', ...goals(1, 0), clock: time(90) });
-      await expectSoundLedger(before.markets.map(({ id }) => id));
-    });
+  it('never lists events that an earlier version invented', async () => {
+    await report({ externalId: 'simulated:old:1' });
+    const lists = esportsEventsSchema.parse((await ada.get('/esports/events').expect(200)).body);
+    expect([...lists.live, ...lists.upcoming, ...lists.finished]).toEqual([]);
   });
 
   it('checks every input, and needs an account', async () => {

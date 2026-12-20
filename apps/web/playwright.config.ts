@@ -30,11 +30,14 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm --filter @betaway/api ${ci ? 'start' : 'dev'}`,
-      // The tests need simulated football, which a real feed replaces, and choose payment
-      // results on the simulated checkout, which Paystack replaces.
-      env: { SPORTMONKS_API_TOKEN: '', PAYSTACK_SECRET_KEY: '' },
+      // The API with football from test fixtures instead of Sportmonks, on its own database.
+      // See apps/api/e2e/server.mjs. A running `pnpm dev` API is used instead, and has no
+      // fixtures. The tests choose payment results on the simulated checkout, which Paystack
+      // replaces.
+      command: 'pnpm --filter @betaway/api e2e:server',
+      env: { PAYSTACK_SECRET_KEY: '' },
       url: `${process.env.API_URL}/health/ready`,
+      timeout: 180_000,
       reuseExistingServer: !ci,
     },
     {

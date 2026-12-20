@@ -29,6 +29,11 @@ const WITH_MARKETS = {
 
 /** Often enough for MAX_SILENCE_MS in domain/event.ts, without a write for each read. */
 const SEEN_EVERY_MS = 4_000;
+/**
+ * Events that an earlier version invented during development may still be saved. They are
+ * never listed. Their bets are returned once they are cancelled, see UnclaimedEvents.
+ */
+const RETIRED_ID = 'simulated:';
 
 type EventRow = Prisma.EsportsEventGetPayload<{ include: typeof WITH_MARKETS }>;
 
@@ -54,7 +59,7 @@ export class PrismaEsportsRepository extends EsportsRepository {
       take?: number,
     ) => {
       const rows = await this.db.esportsEvent.findMany({
-        where: { status: status! },
+        where: { status: status!, NOT: { externalId: { startsWith: RETIRED_ID } } },
         orderBy: { startsAt: order },
         ...(take && { take }),
         include: WITH_MARKETS,

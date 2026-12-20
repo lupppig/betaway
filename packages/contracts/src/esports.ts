@@ -102,8 +102,6 @@ export const esportsEventSchema = z.object({
     })
     .nullable(),
   version: z.int(),
-  /** The event comes from a simulation and is not played by real teams. */
-  simulated: z.boolean(),
   /** The main market or markets first. */
   markets: z.array(marketSchema),
 });
@@ -125,8 +123,6 @@ export const betSchema = z.object({
   away: z.string(),
   kind: z.enum(MARKET_KINDS),
   map: z.int(),
-  /** Whether the match is invented. Screens must say so. */
-  simulated: z.boolean(),
   outcome: outcomeSchema,
   price: priceSchema,
   /** The stake that someone has taken the other side of, and what it pays if it wins. */

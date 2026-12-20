@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ENV, type Env } from '../../config/env.js';
 import { RedisService } from '../../infrastructure/redis/redis.service.js';
 import { AccountsModule } from '../accounts/accounts.module.js';
@@ -12,10 +12,10 @@ import { EventsService } from './application/events.service.js';
 import { FeedClock } from './application/feed-clock.js';
 import { PrismaEsportsRepository } from './infrastructure/prisma-esports.repository.js';
 import { CombinedFeed } from './infrastructure/combined-feed.js';
+import { SPORTMONKS_ID } from './infrastructure/sportmonks/fixture.js';
 import { SportmonksFeed } from './infrastructure/sportmonks/sportmonks-feed.js';
-import { SimulatedEsportsFeed } from './infrastructure/simulated-esports-feed.js';
-import { SimulatedTraders } from './infrastructure/simulated-traders.js';
 import { SocketEsportsChannel } from './infrastructure/socket-esports-channel.js';
+import { UnclaimedEvents } from './infrastructure/unclaimed-events.js';
 import { EsportsController } from './presentation/esports.controller.js';
 import { EsportsGateway } from './presentation/esports.gateway.js';
 
@@ -24,18 +24,23 @@ import { EsportsGateway } from './presentation/esports.gateway.js';
   imports: [AccountsModule, RoomsModule, WalletModule],
   controllers: [EsportsController],
   providers: [
-    // Real football with a Sportmonks token, and simulated without. See "Betting exchange" in
-    // docs/engineering.md.
+    // Football comes only from Sportmonks. Without a token there is none: nothing is invented.
+    // See "Betting exchange" in docs/engineering.md.
     {
       provide: EsportsFeed,
       inject: [ENV, RedisService],
-      useFactory: ({ SPORTMONKS_API_TOKEN: token }: Env, redis: RedisService) =>
-        token
-          ? new CombinedFeed([
-              new SportmonksFeed(token, redis),
-              new SimulatedEsportsFeed(redis, false),
-            ])
-          : new SimulatedEsportsFeed(redis),
+      useFactory: ({ SPORTMONKS_API_TOKEN: token }: Env, redis: RedisService) => {
+        if (!token) {
+          new Logger(EsportsModule.name).warn(
+            'Football is off: SPORTMONKS_API_TOKEN is not set, so there are no matches.',
+          );
+          return new UnclaimedEvents(() => false);
+        }
+        return new CombinedFeed([
+          new SportmonksFeed(token, redis),
+          new UnclaimedEvents((externalId) => externalId.startsWith(SPORTMONKS_ID)),
+        ]);
+      },
     },
     { provide: EsportsRepository, useClass: PrismaEsportsRepository },
     { provide: EsportsChannel, useExisting: SocketEsportsChannel },
@@ -43,7 +48,6 @@ import { EsportsGateway } from './presentation/esports.gateway.js';
     EsportsGateway,
     EventsService,
     FeedClock,
-    SimulatedTraders,
     SocketEsportsChannel,
   ],
 })

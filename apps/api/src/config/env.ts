@@ -13,11 +13,9 @@ const fields = z.object({
     .refine((value) => URL.canParse(value) && new URL(value).origin === value),
   /** `off` lets people sign in without confirming their email. For local development only. */
   EMAIL_VERIFICATION: z.enum(['required', 'off']).default('required'),
-  /** `on` offers odds with test money on simulated events. For local development only. */
-  SIMULATED_TRADERS: z.enum(['on', 'off']).default('off'),
   /**
-   * Real football from Sportmonks. Without it, the football is simulated. Its terms decide
-   * whether it may be used for betting with real money.
+   * Football fixtures, live scores and results from Sportmonks. Without it there is no football
+   * at all. Its terms decide whether it may be used for betting with real money.
    */
   SPORTMONKS_API_TOKEN: z
     .string()
@@ -41,13 +39,9 @@ const fields = z.object({
 });
 
 const isLocal = (env: z.infer<typeof fields>) => new URL(env.WEB_ORIGIN).hostname === 'localhost';
-const envSchema = fields
-  .refine((env) => env.EMAIL_VERIFICATION === 'required' || isLocal(env), {
-    path: ['EMAIL_VERIFICATION'],
-  })
-  .refine((env) => env.SIMULATED_TRADERS === 'off' || isLocal(env), {
-    path: ['SIMULATED_TRADERS'],
-  });
+const envSchema = fields.refine((env) => env.EMAIL_VERIFICATION === 'required' || isLocal(env), {
+  path: ['EMAIL_VERIFICATION'],
+});
 
 export type Env = z.infer<typeof envSchema>;
 
