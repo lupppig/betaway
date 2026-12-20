@@ -37,6 +37,23 @@ export class SessionGuard implements CanActivate {
   }
 }
 
+/** Like SessionGuard, but lets visitors through. `@CurrentAccount()` is then undefined. */
+@Injectable()
+export class OptionalSessionGuard implements CanActivate {
+  constructor(
+    @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(SessionCookie) private readonly cookie: SessionCookie,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const token = this.cookie.read(request);
+    const account = token && (await this.sessions.authenticate(token));
+    if (account) request.account = account;
+    return true;
+  }
+}
+
 export const CurrentAccount = createParamDecorator(
   (_data: unknown, context: ExecutionContext): Account =>
     context.switchToHttp().getRequest<AuthenticatedRequest>().account,

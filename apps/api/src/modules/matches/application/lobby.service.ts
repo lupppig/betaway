@@ -9,6 +9,7 @@ import type {
 import { ProfileService } from '../../accounts/application/profile.service.js';
 import { publicName } from '../../accounts/domain/account.js';
 import { RoomError } from '../../rooms/domain/room-error.js';
+import { SafetyService } from '../../safety/application/safety.service.js';
 import { MatchError } from '../domain/match-error.js';
 import { LobbyRepository, type LobbyGame } from './lobby.repository.js';
 import { MatchesService, type MatchView } from './matches.service.js';
@@ -32,15 +33,21 @@ export class LobbyService {
     @Inject(LobbyRepository) private readonly lobby: LobbyRepository,
     @Inject(MatchesService) private readonly matches: MatchesService,
     @Inject(ProfileService) private readonly profiles: ProfileService,
+    @Inject(SafetyService) private readonly safety: SafetyService,
   ) {}
 
-  async list(): Promise<LobbyResponse> {
+  /** A signed-in viewer does not see open challenges from players with a block either way. */
+  async list(viewerId?: string): Promise<LobbyResponse> {
     const now = new Date();
-    const [open, playing, settled] = await Promise.all([
+    const [listed, playing, settled] = await Promise.all([
       this.lobby.list('INVITING', LIMITS.open, now),
       this.lobby.list('PLAYING', LIMITS.playing, now),
       this.lobby.list('FINISHED', LIMITS.settled, now),
     ]);
+    const blocked = viewerId
+      ? await this.safety.blockedAmong(viewerId, [...new Set(listed.flatMap((g) => g.playerIds))])
+      : new Set<string>();
+    const open = listed.filter(({ playerIds }) => !playerIds.some((id) => blocked.has(id)));
     const respond = await this.responder([...open, ...playing, ...settled], now);
     return {
       open: open.map((game) => respond(game, true)),
