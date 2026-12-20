@@ -211,6 +211,17 @@ describe('esports betting', () => {
     expect((await betsOf(tunde))[0]).toMatchObject({ matched: 10_000, offered: 20_000 });
   });
 
+  it('never holds less than the minimum stake when the shares do not divide it', async () => {
+    const winner = (await report()).markets[0]!.id;
+    // ₦100 at a price of 90 buys 111 shares for ₦99.90, so it buys 112 for ₦100.80.
+    await bet(ada, winner, 'HOME', 90, 10_000).expect(201);
+    expect(await wallet(ada)).toMatchObject({ staked: 10_080 });
+    // A larger stake keeps what is left over.
+    await bet(tunde, winner, 'HOME', 90, 50_000).expect(201);
+    expect(await wallet(tunde)).toMatchObject({ staked: 49_950 });
+    await expectSoundLedger();
+  });
+
   it('returns only the unmatched part of a cancelled bet, and only to its owner', async () => {
     const winner = (await report()).markets[0]!.id;
     await bet(ada, winner, 'HOME', 50, 20_000).expect(201);

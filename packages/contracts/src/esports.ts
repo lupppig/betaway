@@ -39,8 +39,15 @@ export const priceSchema = z
 /** Decimal odds, rounded for display. The price is what counts. */
 export const oddsOf = (price: number): string => (SHARE_PAYOUT / price).toFixed(2);
 
-/** The shares that a stake buys at a price. What is left over is not staked. */
-export const sharesFor = (stake: number, price: number): number => Math.floor(stake / price);
+/**
+ * The shares that a stake buys at a price. What is left over is not staked, unless that would
+ * put less than the minimum stake at risk: then it buys one more share, so a ₦100 stake never
+ * becomes ₦99.90.
+ */
+export const sharesFor = (stake: number, price: number): number => {
+  const shares = Math.floor(stake / price);
+  return shares * price >= MIN_STAKE ? shares : Math.ceil(MIN_STAKE / price);
+};
 
 export const placeBetSchema = z.object({
   /** Made by the client. Sending the same one again does not place another bet. */
