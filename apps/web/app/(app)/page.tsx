@@ -35,7 +35,7 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
       ) : (
         <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
           <div>
-            <h1 className="text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+            <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl">
               Bet against people, not the house
             </h1>
             <p className="mt-1 max-w-2xl text-muted">
@@ -91,7 +91,7 @@ function Section({ title, action, children }: SectionProps) {
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-bold">{title}</h2>
+        <h2 className="text-2xl font-bold">{title}</h2>
         {action}
       </div>
       {children}

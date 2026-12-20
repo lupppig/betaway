@@ -95,3 +95,21 @@ export function clockText({ clock }: EsportsEventResponse): string {
 }
 
 export const opposite = (outcome: Outcome): Outcome => (outcome === 'HOME' ? 'AWAY' : 'HOME');
+
+/** Three letters for a team, as a score graphic shows it. The full name is always given too. */
+export function teamCode(team: string): string {
+  const words = team.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
+  const letters = (word: string) => word.replace(/[^\p{L}\p{N}]/gu, '');
+  if (words.length >= 3)
+    return words
+      .slice(0, 3)
+      .map((word) => letters(word)[0])
+      .join('')
+      .toUpperCase();
+  if (words.length === 2) {
+    return (letters(words[0]!).slice(0, 2) + letters(words[1]!)[0]).toUpperCase();
+  }
+  return letters(words[0] ?? team)
+    .slice(0, 3)
+    .toUpperCase();
+}

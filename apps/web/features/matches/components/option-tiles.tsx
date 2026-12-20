@@ -28,7 +28,7 @@ export function OptionTiles<Value extends string | number>({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`grid min-h-11 cursor-pointer place-items-center rounded-md bg-surface-raised px-3 py-2 text-center hover:bg-line has-checked:bg-brand has-checked:text-ground has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand ${columns === 2 ? 'text-sm font-bold' : 'font-display text-lg font-bold'}`}
+            className={`grid min-h-11 cursor-pointer place-items-center rounded-md bg-surface-raised px-3 py-2 text-center hover:bg-line has-checked:bg-brand has-checked:text-plate has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand ${columns === 2 ? 'text-sm font-bold' : 'font-display text-lg font-bold'}`}
           >
             <input
               type="radio"

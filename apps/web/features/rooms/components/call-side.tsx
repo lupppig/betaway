@@ -70,7 +70,7 @@ function ViewButton({ selected, onClick, children }: ViewButtonProps) {
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className="press min-h-12 cursor-pointer rounded-md bg-surface-raised font-bold hover:bg-line aria-pressed:bg-ink aria-pressed:text-ground"
+      className="press min-h-12 cursor-pointer rounded-md bg-surface-raised font-bold hover:bg-line aria-pressed:bg-ink aria-pressed:text-plate"
     >
       {children}
     </button>

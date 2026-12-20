@@ -27,22 +27,30 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <Wordmark />
         <main className="mx-auto w-full max-w-sm py-12 lg:my-auto">{children}</main>
       </div>
-      <aside className="versus hidden p-16 lg:flex lg:flex-col lg:justify-center">
-        <p className="max-w-lg font-display text-5xl leading-none font-extrabold tracking-tight text-balance">
-          Bet against people, not the house
+      <aside className="hidden border-l border-line bg-plate p-16 lg:flex lg:flex-col lg:justify-center">
+        <p className="max-w-lg font-display text-7xl leading-[0.9] font-extrabold uppercase">
+          Bet against people,{' '}
+          <span className="plate mt-2 inline-block bg-brand px-4 text-plate">not the house</span>
         </p>
-        <ul className="mt-12 max-w-md space-y-7">
-          {FACTS.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="flex gap-4">
-              <Icon aria-hidden weight="fill" className="mt-0.5 size-7 shrink-0 text-brand" />
-              <div>
-                <p className="text-lg font-bold">{title}</p>
-                <p className="mt-0.5">{text}</p>
-              </div>
+        {/* Each fact arrives as a lower third, as captions do on air. */}
+        <ul className="mt-14 max-w-md space-y-6">
+          {FACTS.map(({ icon: Icon, title, text }, index) => (
+            <li
+              key={title}
+              className="lower-third"
+              style={{ animationDelay: `${150 + index * 120}ms` }}
+            >
+              <p className="flex items-center gap-3 font-display text-2xl font-bold uppercase">
+                <span className="plate-start grid h-9 w-12 shrink-0 place-items-center bg-brand">
+                  <Icon aria-hidden weight="fill" className="size-6 text-plate" />
+                </span>
+                {title}
+              </p>
+              <p className="mt-1.5 pl-15 text-muted">{text}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-12 text-sm text-ink/80">
+        <p className="mt-14 text-sm text-muted">
           Betaway runs on test money today. Real-money betting opens at launch.
         </p>
       </aside>

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 const TONES = {
-  error: 'border-danger text-danger',
-  success: 'border-positive text-positive',
+  error: 'border-danger/60 bg-danger/10 text-danger',
+  success: 'border-positive/60 bg-positive/10 text-positive',
 };
 
 interface NoticeProps {
@@ -15,7 +15,7 @@ export function Notice({ tone, children }: NoticeProps) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`rounded-md border px-4 py-3 ${TONES[tone]}`}
+      className={`rounded-sm border px-4 py-3 ${TONES[tone]}`}
     >
       {children}
     </div>

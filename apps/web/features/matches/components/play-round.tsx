@@ -41,7 +41,7 @@ export function PlayRound({ match, play, yourChoice, accountId, onChange }: Play
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-extrabold tracking-tight">{title}</h2>
+        <h2 className="text-2xl font-extrabold">{title}</h2>
         <p role="status" className="mt-1 text-muted">
           {describe({ game: match.game, playing, locked, yourChoice, tieBreak: play.tieBreak })}
         </p>

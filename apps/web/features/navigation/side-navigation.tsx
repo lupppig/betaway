@@ -67,7 +67,7 @@ export function SideNavigation({ counts, signedIn }: { counts: Counts; signedIn:
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="px-3 pb-1 text-sm font-bold text-muted">{title}</h2>
+      <h2 className="px-3 pb-1 text-sm font-bold tracking-widest text-muted">{title}</h2>
       <ul>{children}</ul>
     </section>
   );
@@ -86,7 +86,7 @@ function Item({ item: { href, label, icon: Icon }, current, count, countLabel }:
       <Link
         href={href}
         aria-current={current ? 'page' : undefined}
-        className="flex min-h-10 items-center gap-3 rounded-md px-3 font-semibold -outline-offset-2 transition-colors duration-150 hover:bg-surface aria-[current=page]:bg-surface-raised aria-[current=page]:text-brand"
+        className="flex min-h-10 items-center gap-3 rounded-sm px-3 font-semibold -outline-offset-2 transition-colors duration-150 hover:bg-surface aria-[current=page]:bg-brand aria-[current=page]:text-plate [&[aria-current=page]_svg]:text-plate"
       >
         <Icon aria-hidden weight="fill" className="size-5 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">{label}</span>

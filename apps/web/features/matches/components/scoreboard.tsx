@@ -12,10 +12,21 @@ import { roundText, scoreText } from '../games';
 export function Scoreboard({ match, accountId }: { match: MatchResponse; accountId: string }) {
   const players = playersIn(match).toSorted((a, b) => b.score - a.score);
   return (
-    <ol aria-label="Scores" className="divide-y divide-line border-y border-line">
-      {players.map((player) => (
-        <li key={player.id} className="flex items-center justify-between gap-4 py-2.5">
-          <p className="min-w-0 break-words">
+    // A broadcast standings table: place, name, and the score on a white plate.
+    <ol aria-label="Scores" className="space-y-1">
+      {players.map((player, index) => (
+        <li
+          key={player.id}
+          className="lower-third flex items-stretch gap-3 bg-plate/70"
+          style={{ animationDelay: `${index * 70}ms` }}
+        >
+          <span
+            aria-hidden
+            className={`plate-start grid w-10 shrink-0 place-items-center font-display text-xl font-bold ${index === 0 && player.score > (players[1]?.score ?? -1) ? 'bg-brand text-plate' : 'bg-surface-raised'}`}
+          >
+            {index + 1}
+          </span>
+          <p className="min-w-0 flex-1 py-2 break-words">
             <span className="font-semibold">{nameOf(player)}</span>
             {player.id === accountId && <span className="text-muted"> (you)</span>}
             {match.status === 'PLAYING' && match.play?.kind === 'ROUNDS' && (
@@ -31,7 +42,10 @@ export function Scoreboard({ match, accountId }: { match: MatchResponse; account
               </span>
             )}
           </p>
-          <p className="font-display text-3xl font-bold tabular-nums">
+          <p
+            key={player.score}
+            className="wipe grid min-w-14 place-items-center bg-ink px-3 font-display text-3xl font-bold text-plate tabular-nums"
+          >
             {scoreText(match.game, player.score, match.drawn)}
             {match.game !== 'LUDO' && (
               <span className="sr-only"> {player.score === 1 ? 'point' : 'points'}</span>

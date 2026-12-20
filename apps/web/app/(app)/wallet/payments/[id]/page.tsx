@@ -13,7 +13,7 @@ export default async function PaymentPage({ params }: PageProps<'/wallet/payment
   if (!payment) notFound();
   return (
     <main className="max-w-lg px-4 py-5 sm:px-6">
-      <h1 className="mb-8 text-2xl font-extrabold tracking-tight">
+      <h1 className="mb-8 text-2xl font-extrabold">
         {payment.simulated ? 'Simulated payment' : 'Paystack deposit'}
       </h1>
       {payment.simulated ? (

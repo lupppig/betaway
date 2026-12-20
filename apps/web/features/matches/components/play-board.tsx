@@ -48,7 +48,7 @@ export function PlayBoard({ match, play, accountId, onChange }: PlayBoardProps) 
     <div className="space-y-5">
       <div>
         <h2 className="sr-only">{GAME_TEXT[match.game].name}</h2>
-        <p role="status" className="text-xl font-extrabold tracking-tight">
+        <p role="status" className="text-xl font-extrabold">
           {describe(match, play, accountId)}
         </p>
       </div>

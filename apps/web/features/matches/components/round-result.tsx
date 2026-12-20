@@ -30,7 +30,7 @@ export function RoundResult({ result, match }: RoundResultProps) {
           return (
             <li
               key={playerId}
-              className={`reveal flex flex-col items-center gap-1 rounded-md p-3 text-center ${points > 0 ? 'bg-positive text-ground' : 'bg-surface-raised text-ink'}`}
+              className={`reveal flex flex-col items-center gap-1 rounded-md p-3 text-center ${points > 0 ? 'bg-positive text-plate' : 'bg-surface-raised text-ink'}`}
             >
               {typeof move === 'string' ? (
                 <ChoiceSymbol choice={move} className="size-12" />

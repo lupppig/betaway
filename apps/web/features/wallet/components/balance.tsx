@@ -36,11 +36,13 @@ export function Balance({ wallet }: { wallet: WalletResponse }) {
   return (
     <Link
       href="/wallet"
-      className="flex min-h-10 items-center gap-2 rounded-md bg-surface-raised px-3 font-display text-lg font-extrabold tabular-nums transition-colors duration-150 hover:bg-line"
+      // The key wipes the plate in again when the balance changes.
+      key={shown.wallet.available}
+      className="plate wipe flex min-h-10 items-center gap-2 bg-brand px-4 font-display text-xl font-bold text-plate tabular-nums transition-colors duration-150 hover:bg-brand-bright"
     >
       <span className="sr-only">Wallet: </span>
       {formatMoney(shown.wallet.available)}
-      <span className="font-sans text-xs font-bold text-amber">test</span>
+      <span className="text-xs font-bold tracking-wider uppercase opacity-70">test</span>
     </Link>
   );
 }

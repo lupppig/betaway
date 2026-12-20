@@ -24,7 +24,7 @@ export function MatchResult({ match, accountId }: { match: MatchResponse; accoun
   const { play } = match;
   if (match.status === 'CANCELLED') {
     return (
-      <p role="status" className="rounded-md bg-surface-raised px-4 py-3">
+      <p role="status" className="rounded-sm bg-plate px-4 py-3">
         {play
           ? `The match was cancelled because ${play.kind === 'LUDO' ? 'every player stopped playing' : 'nobody played for two rounds in a row'}.`
           : 'The match was cancelled before it started.'}
@@ -43,7 +43,7 @@ export function MatchResult({ match, accountId }: { match: MatchResponse; accoun
     <div className="space-y-5">
       <div role="status" className="space-y-3">
         <h2
-          className={`reveal rounded-md px-5 py-6 text-4xl leading-none font-extrabold tracking-tight break-words ${youWon ? 'bg-positive text-ground' : 'bg-surface-raised'}`}
+          className={`wipe plate-start px-5 py-6 text-5xl leading-none font-extrabold break-words ${youWon ? 'bg-brand text-plate' : 'bg-plate'}`}
         >
           {title}
         </h2>

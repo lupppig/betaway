@@ -5,9 +5,9 @@
 export function LogoMark({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden>
-      <rect width="100" height="100" rx="22" className="fill-brand" />
-      <path className="fill-ground" d="M18 22H56L40 78H18Z" />
-      <path className="fill-ground" d="M82 78H48L64 22H82Z" opacity="0.45" />
+      <path d="M14 0H100L86 100H0Z" className="fill-brand" />
+      <path className="fill-plate" d="M26 22H58L44 78H14Z" />
+      <path className="fill-plate" d="M74 78H44L58 22H88Z" opacity="0.45" />
     </svg>
   );
 }

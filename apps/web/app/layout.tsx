@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
-import { Archivo } from 'next/font/google';
+import { Barlow, Barlow_Condensed } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 
-// latin-ext has the naira sign.
-const archivo = Archivo({
+// latin-ext has the naira sign. Condensed for scores, odds, names and headings, as on air.
+const barlow = Barlow({
   subsets: ['latin', 'latin-ext'],
-  axes: ['wdth'],
-  variable: '--font-archivo',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-barlow',
+});
+const condensed = Barlow_Condensed({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-barlow-condensed',
 });
 
 export const metadata: Metadata = {
@@ -18,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={`${barlow.variable} ${condensed.variable}`}>
       <body>{children}</body>
     </html>
   );
