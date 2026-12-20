@@ -1,5 +1,6 @@
 import type { EsportsEventResponse, Outcome } from '@betaway/contracts';
 import Link from 'next/link';
+import { LocalTime } from '@/components/local-time';
 import { formatMoney } from '@/lib/money';
 import { GAME_NAMES, clockText, scoreOf, teamCode, teamOf } from '../text';
 import { MainOdds } from './main-odds';
@@ -28,7 +29,7 @@ export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
         <span className="shrink-0">{formatMoney(matched)} matched</span>
       </p>
       <h2 className="sr-only">
-        {event.home} {scoreOf(event, 'HOME')}, {event.away} {scoreOf(event, 'AWAY')}
+        <ScoreLine event={event} />
         {clock && `, ${clock}`}
       </h2>
       <ScoreBug event={event} />
@@ -52,6 +53,23 @@ export function FeaturedEvent({ event }: { event: EsportsEventResponse }) {
   );
 }
 
+/** The score for screen readers, or the teams before kick-off. */
+export function ScoreLine({ event }: { event: EsportsEventResponse }) {
+  if (event.status === 'UPCOMING') {
+    return (
+      <>
+        {event.home} against {event.away}, kick-off{' '}
+        <LocalTime value={event.startsAt} show="date-time" />
+      </>
+    );
+  }
+  return (
+    <>
+      {event.home} {scoreOf(event, 'HOME')}, {event.away} {scoreOf(event, 'AWAY')}
+    </>
+  );
+}
+
 /** What the yellow plate shows: the minute, the map, or nothing before and after. */
 export function bugClock(event: EsportsEventResponse): string | null {
   if (event.status !== 'LIVE') return null;
@@ -72,9 +90,16 @@ export function ScoreBug({ event }: { event: EsportsEventResponse }) {
           key={`${scoreOf(event, 'HOME')}-${scoreOf(event, 'AWAY')}`}
           className="wipe flex w-24 shrink-0 items-center justify-center bg-ink font-display text-4xl font-extrabold text-plate tabular-nums sm:w-32 sm:text-5xl"
         >
-          {scoreOf(event, 'HOME')}
-          <span className="px-1 text-2xl text-plate/50 sm:text-3xl">–</span>
-          {scoreOf(event, 'AWAY')}
+          {/* Before kick-off there is no score, so the plate shows the kick-off time. */}
+          {event.status === 'UPCOMING' ? (
+            <LocalTime value={event.startsAt} show="time" className="text-3xl sm:text-4xl" />
+          ) : (
+            <>
+              {scoreOf(event, 'HOME')}
+              <span className="px-1 text-2xl text-plate/50 sm:text-3xl">–</span>
+              {scoreOf(event, 'AWAY')}
+            </>
+          )}
         </p>
         <Name event={event} side="AWAY" />
         <Kit side="AWAY" />
