@@ -401,6 +401,66 @@ model Payment {
   @@index([status, direction, checkedAt])
 }
 
+/// Reason: a crypto provider gives each player one deposit address per coin and network, and
+/// the player reuses it for every deposit. Kept so that the same address is shown each time, and
+/// so that a deposit the provider reports can be traced to the player it belongs to. `provider`
+/// names the company, so that another one can be added beside it. `userId` is not a foreign key,
+/// because financial records outlive users.
+model CryptoAddress {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  userId        String          @db.Uuid
+  /// Such as `breet` or `simulated`.
+  provider      String
+  /// Betaway's name for the coin and network, such as `USDT_TRON`.
+  asset         String
+  address       String
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  /// When the provider stopped crediting it. The player then gets a new one.
+  deactivatedAt DateTime?       @db.Timestamptz(3)
+  deposits      CryptoDeposit[]
+
+  @@unique([provider, userId, asset])
+  /// The deposit the provider reports names the address it arrived at.
+  @@unique([provider, asset, address])
+}
+
+/// Reason: coins arrive at a player's address in their own time, and the provider reports them
+/// in steps (seen, confirmed, held for review). The wallet is credited once, when the provider
+/// confirms a deposit, and this row is what makes that happen only once.
+model CryptoDeposit {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  addressId    String              @db.Uuid
+  address      CryptoAddress       @relation(fields: [addressId], references: [id])
+  /// Copied from the address, so that a player's deposits can be listed without a join.
+  userId       String              @db.Uuid
+  provider     String
+  /// The provider's ID for the deposit.
+  providerRef  String
+  /// The coins received, exactly as the provider reported them.
+  cryptoAmount Decimal             @db.Decimal(38, 18)
+  status       CryptoDepositStatus @default(PENDING)
+  /// In kobo, once credited.
+  credited     BigInt?
+  txHash       String?
+  /// The time of the newest report applied, so that an older one arriving late is ignored.
+  reportedAt   DateTime            @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  creditedAt   DateTime?           @db.Timestamptz(3)
+
+  @@unique([provider, providerRef])
+  /// A player's deposits, the newest first.
+  @@index([userId, createdAt])
+}
+
+/// PENDING and HELD can still change. CREDITED and FAILED are final.
+enum CryptoDepositStatus {
+  PENDING
+  /// Below the minimum, or under the provider's review. Not credited unless it is cleared.
+  HELD
+  CREDITED
+  FAILED
+}
+
 /// What an event is played in. Football came after the table had its name.
 enum EsportsGame {
   FOOTBALL

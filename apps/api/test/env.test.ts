@@ -20,7 +20,17 @@ describe('parseEnv', () => {
       API_PORT: 4100,
       TRUSTED_PROXIES: 'loopback',
       EMAIL_VERIFICATION: 'required',
+      CRYPTO_PROVIDER: 'simulated',
     });
+  });
+
+  it('needs all three Breet keys when Breet is the crypto provider', () => {
+    const keys = { BREET_APP_ID: 'id', BREET_APP_SECRET: 'secret', BREET_WEBHOOK_SECRET: 'hook' };
+    expect(parseEnv({ ...valid, CRYPTO_PROVIDER: 'breet', ...keys }).CRYPTO_PROVIDER).toBe('breet');
+    expect(() =>
+      parseEnv({ ...valid, CRYPTO_PROVIDER: 'breet', ...keys, BREET_WEBHOOK_SECRET: '' }),
+    ).toThrow('Missing or invalid environment variables: CRYPTO_PROVIDER');
+    expect(() => parseEnv({ ...valid, CRYPTO_PROVIDER: 'coinbase' })).toThrow('CRYPTO_PROVIDER');
   });
 
   it('names every bad variable', () => {

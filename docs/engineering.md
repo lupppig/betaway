@@ -230,6 +230,31 @@ Before real money:
 2. Delete `MockPaymentProvider` and `MockPaymentsController`. A player must never be able to decide the result of a real payment.
 3. Add a real `Currency`, accept live keys only for it, and meet every condition in section 21 of `skills.md`. Paystack requires a licence before a business takes payments for betting.
 
+#### Crypto deposits (Breet sandbox, or simulated)
+
+`modules/crypto` gives each player a deposit address per coin and network, and credits the wallet in naira when a deposit is confirmed. Betaway names the assets (`USDT_TRON`, `USDT_BSC`, `USDC_SOLANA` in `packages/contracts/src/crypto.ts`), and each provider maps them to its own names.
+
+**Adding a provider.** Everything outside `infrastructure/` talks to `CryptoProvider`. A new provider is an adapter class there, which turns the company's names, amounts and statuses into Betaway's, and one `case` in `crypto.module.ts`, chosen by `CRYPTO_PROVIDER`. The tables keep a `provider` column, so addresses and deposits from different providers never mix.
+
+- **`simulated`** (the default) makes up addresses that cannot receive coins, and the wallet page has a labelled "Simulate a deposit" form that credits test money at a sample rate of ₦1,500 to the dollar. `POST /crypto/deposits/simulation` refuses with `CRYPTO_NOT_SIMULATED` for any real provider.
+- **`breet`** uses Breet's sandbox and needs `BREET_APP_ID`, `BREET_APP_SECRET` and `BREET_WEBHOOK_SECRET`. Point Breet's webhook at `<API URL>/crypto/webhooks/breet`. Production is not offered, because balances are `TEST_NGN`.
+- **`off`** hides crypto deposits.
+
+How a deposit is credited, for every provider:
+
+- **One address per player and asset, kept forever.** `CryptoAddress` is unique on `(provider, userId, asset)`. The provider must return the same address when asked again, because an earlier answer may have been lost: Breet refuses a second address for the same label, so the adapter finds the first one in Breet's wallet list.
+- **Reports move a deposit forward, never back.** `CryptoDeposit` goes from PENDING or HELD to CREDITED or FAILED. A report older than the last one applied, or about a final deposit, changes nothing. The update that makes a deposit CREDITED is the one that credits the wallet, in the same transaction, so a report delivered twice or at the same moment credits once.
+- **Amounts are exact.** Providers send JSON numbers. `domain/decimal.ts` turns each into its decimal text and works in whole units, rounding down to the kobo.
+- **A deposit to an unknown address is logged as an error** and not credited. Only a person can sort it out.
+
+Breet specifically:
+
+- **Its webhooks carry a shared secret, not a signature.** The adapter checks `x-webhook-secret` in constant time, and before crediting asks Breet (`GET /trades/transactions/{id}`) whether the deposit is completed, to the address named. If Breet does not confirm it, the webhook fails and Breet sends it again: it retries for about 25 hours. Breet also publishes the addresses its webhooks come from, which a proxy can allow.
+- **The amount credited is Breet's `amountCredited`**, in the currency set in Breet's dashboard: naira as is, dollars at the `rate` Breet reports. Cedis are refused. Set the dashboard's crypto wallet currency to NGN.
+- **A deactivated address is not shown again.** Breet deactivates addresses it judges risky, and stops crediting them. The player then gets an error, and support must issue a new one.
+
+Not done yet: withdrawals to a player's own wallet (`POST /payments/withdraw/address` at Breet), asking Breet about deposits whose webhooks were all lost, and a screen for deposits that need a person.
+
 #### Rules
 
 These rules apply to all money code:

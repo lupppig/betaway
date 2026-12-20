@@ -5,6 +5,8 @@ import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/configure-app.js';
 import { EsportsFeed } from '../../src/modules/esports/application/esports-feed.js';
 import type { FeedEvent } from '../../src/modules/esports/domain/event.js';
+import { CryptoProvider } from '../../src/modules/crypto/application/crypto-provider.js';
+import { SimulatedCryptoProvider } from '../../src/modules/crypto/infrastructure/simulated-crypto-provider.js';
 import { PaymentProvider } from '../../src/modules/payments/application/payment-provider.js';
 import { MockPaymentProvider } from '../../src/modules/payments/infrastructure/mock-payment-provider.js';
 import { DatabaseService } from '../../src/infrastructure/database/database.service.js';
@@ -31,11 +33,12 @@ export class FakeFeed extends EsportsFeed {
 
 /**
  * The whole application on real PostgreSQL, Redis and LiveKit. Email and the feed are faked, and
- * payments are simulated unless a test brings its own provider, whatever `.env` says.
+ * payments and crypto deposits are simulated unless a test brings its own provider, whatever `.env` says.
  */
 export async function startTestApp({
   payments = new MockPaymentProvider(),
-}: { payments?: PaymentProvider } = {}) {
+  crypto = new SimulatedCryptoProvider(),
+}: { payments?: PaymentProvider; crypto?: CryptoProvider } = {}) {
   const mailer = new FakeMailer();
   const feed = new FakeFeed();
   const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -45,6 +48,8 @@ export async function startTestApp({
     .useValue(feed)
     .overrideProvider(PaymentProvider)
     .useValue(payments)
+    .overrideProvider(CryptoProvider)
+    .useValue(crypto)
     .compile();
   const app = module.createNestApplication<NestExpressApplication>({
     logger: false,
@@ -78,6 +83,8 @@ export async function startTestApp({
       await database.user.deleteMany();
       await database.report.deleteMany();
       await database.payment.deleteMany();
+      await database.cryptoDeposit.deleteMany();
+      await database.cryptoAddress.deleteMany();
       await database.ledgerEntry.deleteMany();
       await database.ledgerTransaction.deleteMany();
       await database.ledgerAccount.deleteMany();

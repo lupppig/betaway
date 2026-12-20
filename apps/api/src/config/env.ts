@@ -34,14 +34,38 @@ const fields = z.object({
     .optional()
     .transform((value) => value || undefined)
     .refine((value) => value === undefined || /^[sr]k_test_[\w-]+$/.test(value)),
+  /**
+   * Who receives crypto deposits. `simulated` makes up addresses and lets players make deposits
+   * arrive, `breet` uses Breet's sandbox, and `off` hides crypto deposits. Breet's production is
+   * not offered: balances are test money, so no real coins may be credited.
+   */
+  CRYPTO_PROVIDER: z.enum(['off', 'simulated', 'breet']).default('simulated'),
+  /** Breet's keys, from its dashboard: Developer, then Integration. Needed when it is the provider. */
+  BREET_APP_ID: optionalText(),
+  BREET_APP_SECRET: optionalText(),
+  /** The webhook secret Breet sends with every webhook. */
+  BREET_WEBHOOK_SECRET: optionalText(),
   /** Proxies whose X-Forwarded-For header is believed, in Express `trust proxy` format. */
   TRUSTED_PROXIES: z.string().min(1).default('loopback'),
 });
 
+function optionalText() {
+  return z
+    .string()
+    .optional()
+    .transform((value) => value || undefined);
+}
+
 const isLocal = (env: z.infer<typeof fields>) => new URL(env.WEB_ORIGIN).hostname === 'localhost';
-const envSchema = fields.refine((env) => env.EMAIL_VERIFICATION === 'required' || isLocal(env), {
-  path: ['EMAIL_VERIFICATION'],
-});
+const hasBreetKeys = (env: z.infer<typeof fields>) =>
+  Boolean(env.BREET_APP_ID && env.BREET_APP_SECRET && env.BREET_WEBHOOK_SECRET);
+const envSchema = fields
+  .refine((env) => env.EMAIL_VERIFICATION === 'required' || isLocal(env), {
+    path: ['EMAIL_VERIFICATION'],
+  })
+  .refine((env) => env.CRYPTO_PROVIDER !== 'breet' || hasBreetKeys(env), {
+    path: ['CRYPTO_PROVIDER'],
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

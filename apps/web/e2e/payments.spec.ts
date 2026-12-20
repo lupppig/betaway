@@ -45,13 +45,13 @@ test('a player makes simulated deposits and withdrawals', async ({
   await amount.fill('');
   for (const refused of ['50', '128.02', '1e3', '250000']) {
     await amount.fill(refused);
-    await page.getByRole('button', { name: 'Deposit' }).click();
+    await page.getByRole('button', { name: 'Deposit', exact: true }).click();
     await expect(page.getByText('Enter a whole amount from ₦100 to ₦100,000.')).toBeVisible();
     await amount.fill('');
   }
 
   await amount.fill('5,000');
-  await page.getByRole('button', { name: 'Deposit' }).click();
+  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Simulated payment' })).toBeVisible();
   await expect(page.getByText('No real money moves.')).toBeVisible();
   // Leaving the page keeps the payment waiting.
@@ -81,10 +81,10 @@ test('a player makes simulated deposits and withdrawals', async ({
 
   await page.getByRole('link', { name: 'Back to wallet' }).click();
   await amount.fill('90000');
-  await page.getByRole('button', { name: 'Withdraw' }).click();
+  await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
   await expect(page.getByText('You do not have enough test money.')).toBeVisible();
   await amount.fill('2000');
-  await page.getByRole('button', { name: 'Withdraw' }).click();
+  await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
   await expect(balance).toContainText('₦13,000');
   await page.getByRole('button', { name: 'Decline' }).click();
   await expect(page.getByText('Withdrawal declined.')).toBeVisible();
