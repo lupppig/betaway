@@ -102,7 +102,10 @@ export const esportsEventSchema = z.object({
     })
     .nullable(),
   version: z.int(),
-  /** The event comes from a simulation and is not played by real teams. */
+  /**
+   * Invented by an earlier version during development. None are made any more, but saved
+   * ones can still be opened from a bet. Screens must say so.
+   */
   simulated: z.boolean(),
   /** The main market or markets first. */
   markets: z.array(marketSchema),
@@ -125,7 +128,7 @@ export const betSchema = z.object({
   away: z.string(),
   kind: z.enum(MARKET_KINDS),
   map: z.int(),
-  /** Whether the match is invented. Screens must say so. */
+  /** Placed on an event that an earlier version invented. Screens must say so. */
   simulated: z.boolean(),
   outcome: outcomeSchema,
   price: priceSchema,

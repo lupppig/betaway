@@ -30,12 +30,12 @@ Betaway accepts real-money bets. Betting is released one jurisdiction at a time,
 | Player records: wins, losses, head-to-head, past matches                             | Working        |
 | Profit and loss by day, week, month and year, and by game                            | Working        |
 | Challenges shared by link, with a preview for other apps                             | Working        |
-| Football betting on simulated matches: result, total goals, both teams to score      | Working        |
+| Football betting: result, total goals, both teams to score                           | Working        |
 | Test-money wallet, stakes and prize splits                                           | Working        |
 | Deposits and withdrawals                                                             | Simulated      |
 | Betting exchange: offers, matching, live odds, settlement, with test money           | Working        |
 | Football fixtures, live scores and results from Sportmonks, when a key is set        | Working        |
-| Football without a Sportmonks key                                                    | Simulated      |
+| Football without a Sportmonks key                                                    | No new matches |
 | Esports betting                                                                      | Switched off   |
 | Other games, matchmaking, tournaments, real money, real data                         | Planned, later |
 
@@ -124,7 +124,7 @@ Imports go in one direction: `app` uses `features`, and both use `components` an
 - **Use the design tokens** in `app/globals.css`. Do not write raw colours in components.
 - **Handle every state:** loading, empty, error and success.
 - **Put motion in `app/motion.css`,** inside its `prefers-reduced-motion` query. Content must be readable when no animation runs. There is no animation library.
-- **Label simulated data.** Each simulated match says so, and the bar under the header says that matches marked simulated are invented and money is test money. Keep it on every screen until that changes.
+- **Say it is test money.** The bar under the header says that money is test money. Keep it on every screen until that changes. Football is never invented. Without a Sportmonks key no new matches arrive, and the front page says there are no football matches once no saved ones are left to show. Bets on the matches that an earlier version invented are marked Simulated.
 - **Visitors can look around.** `/`, `/live/[id]` and `/games` need no account. Every other page in `app/(app)` calls `requireAccount`.
 - **The bet slip outlives the page.** `SlipProvider` is in the layout, and `SlipDock` shows the slip beside the odds, or as a sheet on small screens.
 - **The design is described in** [DESIGN.md](../apps/web/DESIGN.md).
@@ -143,8 +143,6 @@ Anything sent between the API and web app is defined once, as a Zod schema in `p
 The API validates its environment at startup and refuses to start if a value is missing or malformed. The error names the variables but never prints values, which may be secrets. To add a variable, update `apps/api/src/config/env.ts` and `.env.example`.
 
 To register without opening the confirmation email, set `EMAIL_VERIFICATION=off` in your `.env` and restart `pnpm dev`. It only works on localhost. CI keeps verification on, so run the browser tests with `required` before you change registration or sign-in.
-
-`SIMULATED_TRADERS=on` also works only on localhost. An account called `simulated_traders` then offers odds with test money on the simulated matches, so that you can place bets without a second player. It never sees results. Never use it with real money: Betaway would be taking bets itself.
 
 ### Health checks
 
@@ -329,11 +327,12 @@ We cannot run commercial titles such as CS2 or EA Sports FC ourselves. Their res
 - **Visitors can read events** but have no live connection, so their page asks again every 5 seconds.
 - **Live updates** go through `EsportsChannel`. An event is public and never says who bets. Only the players concerned are told that their bets changed.
 
-Where the matches come from depends on `SPORTMONKS_API_TOKEN`:
+Football comes only from Sportmonks, and needs `SPORTMONKS_API_TOKEN`. Nothing is invented:
 
 - **With it**, football is real. `SportmonksFeed` reads fixtures, live scores and results from [Sportmonks](https://www.sportmonks.com/football-api/). The free plan covers the Premier League, the Bundesliga, the Danish Superliga and the Scottish Premiership, and allows about 180 requests an hour. One request covers yesterday to three days ahead. It is sent every 30 seconds while a match is live or starts within 15 minutes, and every 5 minutes otherwise. The answer is kept in Redis, and a lock lets only one server ask at a time, so the limit holds however many servers run. The token goes in a header, never in an address or a log.
-- **Without it**, `SimulatedEsportsFeed` invents football from the time and a random seed in Redis. CI and new contributors use this.
-- `CombinedFeed` runs both, so that esports can be simulated beside real football. Each feed reports only its own events: IDs start with `sportmonks:` or `simulated:`, and `isSimulated` tells screens which ones to mark.
+- **Without it**, no new matches arrive, and saved ones get no more scores or results. The API logs once at startup that football is off. Matches already saved from Sportmonks stay in the lists: finished and cancelled ones under results, and unfinished ones until `UnclaimedEvents` cancels them. The lists are empty only when nothing is saved, and the front page then says there are no football matches.
+- `UnclaimedEvents` cancels unfinished events that no feed in use reports, once they would long have ended (six hours after the start), and every stake is returned. These are Sportmonks matches after the token is removed, and the invented matches of an earlier version, whose IDs start with `simulated:`. Those are never listed. Their bets still appear in My bets, and the API marks them and their event `simulated`, so the screens label them Simulated. Nothing new is ever marked. `CombinedFeed` runs it beside `SportmonksFeed`, which reports the events whose IDs start with `sportmonks:`.
+- Tests never call Sportmonks. API tests replace the feed with `FakeFeed` in `test/support/test-app.ts`, and report the test fixtures that each test needs. Browser tests run the API from `apps/api/e2e/server.mjs`, which reports a few upcoming test-fixture matches instead of Sportmonks, on its own database, `betaway_e2e`, and Redis index 2.
 - `fixture.ts` maps Sportmonks states to Betaway's. Postponed, abandoned and awarded matches are cancelled and every bet is returned. Every market is about regular time, so the score after the second half is used even when a match goes to extra time. A state it does not know stops betting.
 - When the feed cannot be reached for two minutes, it reports nothing, and betting stops by itself.
 
@@ -410,9 +409,9 @@ CI runs all of these on every pull request and every push to `dev`.
 | Frontend   | Desktop and mobile, with loading, empty and error states |
 | Permission | That users without access are refused                    |
 
-API tests run the whole application against real PostgreSQL and Redis, so start the infrastructure first. They use a separate database, `betaway_test`, and Redis index 1, and clear both. Only email is faked. A fake database could not show that transactions, locks and constraints are safe.
+API tests run the whole application against real PostgreSQL and Redis, so start the infrastructure first. They use a separate database, `betaway_test`, and Redis index 1, and clear both. Only email and the football feed are faked. A fake database could not show that transactions, locks and constraints are safe.
 
-Browser tests use the development database and read emails from the local inbox.
+Browser tests start the API from `apps/api/e2e/server.mjs`, with test-fixture football on its own database, `betaway_e2e`. They read emails from the local inbox. If the API of `pnpm dev` is already running, Playwright uses it instead, with the development database and no fixtures, and the football tests fail: stop it first.
 
 ### Adding a dependency
 

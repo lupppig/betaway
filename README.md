@@ -20,7 +20,7 @@ pnpm dev
 - API health: http://localhost:4100/health/ready
 - Emails sent in development: http://localhost:58025
 
-Without `SPORTMONKS_API_TOKEN` in `.env`, the football matches are simulated. Without `PAYSTACK_SECRET_KEY`, so are deposits; with a test key, they go through Paystack's test checkout.
+Football needs `SPORTMONKS_API_TOKEN` in `.env`: the fixtures, live scores and results all come from Sportmonks, and without the token no new matches arrive. Matches saved before, such as finished ones, still show. Without `PAYSTACK_SECRET_KEY`, deposits are simulated; with a test key, they go through Paystack's test checkout.
 
 ## Before you push
 

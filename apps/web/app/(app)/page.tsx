@@ -25,6 +25,9 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
   const shown = (list: EsportsEventResponse[]) =>
     list.filter((event) => (game ? event.game === game : OFFERED_GAMES.includes(event.game)));
   const live = shown(events.live);
+  const upcoming = shown(events.upcoming);
+  const finished = shown(events.finished);
+  const none = live.length + upcoming.length + finished.length === 0;
   const featured = live.toSorted((a, b) => moneyOn(b) - moneyOn(a))[0];
 
   return (
@@ -51,18 +54,22 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
         items={[...SPORT_EVENTS, ...ESPORT_EVENTS]}
         selected={game}
       />
-      {featured && <FeaturedEvent event={featured} />}
-      <Section title={game ? `${GAME_NAMES[game]}, live now` : 'Live now'}>
-        <EventList
-          events={live.filter(({ id }) => id !== featured?.id)}
-          empty={
-            featured ? 'No other match is live.' : 'No match is live. The next ones are below.'
-          }
-        />
-      </Section>
-      <Section title="Upcoming">
-        <EventList events={shown(events.upcoming)} empty="No match is scheduled." />
-      </Section>
+      {none ? (
+        <p className="rounded-lg bg-surface px-4 py-5 text-muted">No football matches right now.</p>
+      ) : (
+        <>
+          {featured && <FeaturedEvent event={featured} />}
+          <Section title={game ? `${GAME_NAMES[game]}, live now` : 'Live now'}>
+            <EventList
+              events={live.filter(({ id }) => id !== featured?.id)}
+              empty={featured ? 'No other match is live.' : 'No match is live.'}
+            />
+          </Section>
+          <Section title="Upcoming">
+            <EventList events={upcoming} empty="No match is scheduled." />
+          </Section>
+        </>
+      )}
       {!game && (
         <Section title="Open challenges" action={<TextLink href="/games">All games</TextLink>}>
           <OpenChallenges
@@ -71,9 +78,11 @@ export default async function SportsbookPage({ searchParams }: PageProps<'/'>) {
           />
         </Section>
       )}
-      <Section title="Results">
-        <EventList events={shown(events.finished)} empty="No results yet." />
-      </Section>
+      {!none && (
+        <Section title="Results">
+          <EventList events={finished} empty="No results yet." />
+        </Section>
+      )}
     </main>
   );
 }
