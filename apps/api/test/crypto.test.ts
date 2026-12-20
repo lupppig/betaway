@@ -48,8 +48,9 @@ describe('crypto deposits, simulated', () => {
       .address;
 
   it('lists the coins it takes, and says they are simulated', async () => {
-    const { body } = await app.http().get('/crypto/assets').expect(200);
-    const assets = cryptoAssetsSchema.parse(body);
+    const assets = cryptoAssetsSchema.parse(
+      (await app.http().get('/crypto/assets').expect(200)).body,
+    );
     expect(assets).toMatchObject({ enabled: true, simulated: true });
     expect(assets.assets.map(({ asset }) => asset)).toEqual([
       'USDT_TRON',
