@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <strong className="font-display text-sm tracking-wider text-amber uppercase">
             Test money.
           </strong>{' '}
-          Matches marked simulated are invented. Real-money betting opens at launch.
+          Real-money betting opens at launch.
         </p>
         <div className="mx-auto flex max-w-[100rem] items-start">
           <div className="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r border-line bg-plate/40 px-3 py-5 lg:block lg:min-h-[calc(100dvh-3.5rem)]">

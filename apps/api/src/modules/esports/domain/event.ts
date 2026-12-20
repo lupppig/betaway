@@ -106,7 +106,10 @@ export function nextMarket(market: Market, report: FeedEvent): Market {
   return { ...market, status: report.suspended ? 'SUSPENDED' : 'OPEN' };
 }
 
-/** Whether the event is invented. Screens must say so. */
+/**
+ * Whether an earlier version invented the event during development. None are made any more,
+ * but saved ones and their bets can still be reached, and screens must say what they are.
+ */
 export const isSimulated = ({ externalId }: Pick<FeedEvent, 'externalId'>) =>
   externalId.startsWith('simulated:');
 

@@ -53,7 +53,7 @@ export class EsportsController {
 
   @Get('events/:id')
   get(@Param('id', eventId) id: string): Promise<EsportsEventResponse> {
-    return this.events.show(id);
+    return this.events.get(id);
   }
 
   /** The player's own latest bets, on one event or on all of them. */

@@ -24,9 +24,6 @@ const DEPTH = 5;
 /** Follows the feed, and turns what it reports into suspensions and settlements. */
 @Injectable()
 export class EventsService {
-  /** When someone last looked at the events. Simulated traders rest when nobody does. */
-  viewedAt = new Date(0);
-
   constructor(
     @Inject(EsportsRepository) private readonly esports: EsportsRepository,
     @Inject(EsportsFeed) private readonly feed: EsportsFeed,
@@ -36,7 +33,6 @@ export class EventsService {
   ) {}
 
   async list(): Promise<EsportsEventsResponse> {
-    this.viewedAt = new Date();
     const lists = await this.esports.listEvents({
       upcoming: UPCOMING_LIMIT,
       finished: FINISHED_LIMIT,
@@ -55,12 +51,6 @@ export class EventsService {
     const event = await this.esports.findEvent(id);
     if (!event) throw new EsportsError('EVENT_NOT_FOUND');
     return (await this.respond([event]))[0]!;
-  }
-
-  /** The event for someone who opens it. */
-  show(id: string): Promise<EsportsEventResponse> {
-    this.viewedAt = new Date();
-    return this.get(id);
   }
 
   async publish(id: string): Promise<void> {

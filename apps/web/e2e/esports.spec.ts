@@ -4,13 +4,29 @@ import { openSession, password, test } from './support';
 
 test.describe.configure({ timeout: 60_000 });
 
-/** Simulated traders leave matches that start late alone, so only these two players set its odds. */
 const market = (page: Page, team: string) =>
   page.getByRole('region', { name: `${team} to win`, exact: true });
 const slip = (page: Page) => page.getByRole('complementary', { name: 'Bet slip' });
 const bets = (page: Page) => page.getByRole('list', { name: 'Your bets' });
 
-test('two players set, take and cancel odds on a simulated match', async ({
+/**
+ * Upcoming football from the test fixtures of the e2e API server, apps/api/e2e/server.mjs. The
+ * markets are shared with everyone, so tests that run together must not use the same match.
+ */
+async function fixtureMatch(page: Page) {
+  const lists = esportsEventsSchema.parse(
+    await (await page.request.get('/api/esports/events')).json(),
+  );
+  const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
+  const event = football.at(-1 - (test.info().workerIndex % 4));
+  expect(
+    event,
+    'Needs the test fixtures. Stop the API of `pnpm dev`, so that Playwright starts the e2e one.',
+  ).toBeDefined();
+  return event!;
+}
+
+test('two players set, take and cancel odds on a football match', async ({
   browser,
   contextOptions,
   extraHTTPHeaders,
@@ -23,18 +39,8 @@ test('two players set, take and cancel odds on a simulated match', async ({
   const [ada, tunde] = [await open(), await open()];
 
   await ada.goto('/');
-  await expect(
-    ada.getByText('Matches marked simulated are invented.', { exact: false }),
-  ).toBeVisible();
-  // One of the last to start, so that it stays pre-match for the whole test. The market is
-  // shared with everyone, so tests that run together must not use the same one.
-  const lists = esportsEventsSchema.parse(
-    await (await ada.request.get('/api/esports/events')).json(),
-  );
-  // Esports made before it was switched off can still be in the list for a while.
-  const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
-  const event = football.at(-1 - (test.info().workerIndex % 4))!;
-  expect(event, 'Needs upcoming football. Run the API without SPORTMONKS_API_TOKEN.').toBeDefined();
+  await expect(ada.getByText('Test money.', { exact: false })).toBeVisible();
+  const event = await fixtureMatch(ada);
   await ada.locator(`a[href="/live/${event.id}"]`).click();
   await expect(ada).toHaveURL(`/live/${event.id}`);
   await tunde.goto(`/live/${event.id}`);
@@ -88,13 +94,7 @@ test('a player offers odds on the draw in a football match, and others see every
   const [ada, tunde] = [await open(), await open()];
   await ada.goto('/?game=FOOTBALL');
   await expect(ada.getByRole('heading', { name: 'Football, live now' })).toBeVisible();
-  // The last ones have not started when the test ends.
-  const lists = esportsEventsSchema.parse(
-    await (await ada.request.get('/api/esports/events')).json(),
-  );
-  const football = lists.upcoming.filter(({ game }) => game === 'FOOTBALL');
-  const event = football.at(-1 - (test.info().workerIndex % 4))!;
-  expect(event, 'Needs upcoming football. Run the API without SPORTMONKS_API_TOKEN.').toBeDefined();
+  const event = await fixtureMatch(ada);
   const row = ada.getByRole('listitem').filter({ has: ada.locator(`a[href="/live/${event.id}"]`) });
   for (const result of [`Home, ${event.home} to win`, 'Draw', `Away, ${event.away} to win`]) {
     await expect(row.getByRole('button', { name: new RegExp(`^${result}, `) })).toBeVisible();

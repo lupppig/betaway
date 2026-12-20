@@ -13,10 +13,14 @@ interface ChatPanelProps {
   accountId: string;
   isHost: boolean;
   chat: Chat;
+  /** Authors whose messages this user does not want to see. */
+  hiddenAuthorIds: string[];
 }
 
-export function ChatPanel({ roomId, accountId, isHost, chat }: ChatPanelProps) {
-  const { messages, hasOlder, add, remove, loadOlder } = chat;
+export function ChatPanel({ roomId, accountId, isHost, chat, hiddenAuthorIds }: ChatPanelProps) {
+  const { hasOlder, add, remove, loadOlder } = chat;
+  // Also those that arrive live, which the server sends to everyone in the room.
+  const messages = chat.messages.filter(({ author }) => !hiddenAuthorIds.includes(author.id));
   const scroller = useRef<HTMLDivElement>(null);
   const older = useAction(loadOlder);
   const removal = useAction(async (messageId: string) => {

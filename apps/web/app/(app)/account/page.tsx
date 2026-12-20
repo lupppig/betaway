@@ -3,13 +3,15 @@ import { TextLink } from '@/components/text-link';
 import { ProfileForm } from '@/features/accounts/components/profile-form';
 import { SignOutButton } from '@/features/accounts/components/sign-out-button';
 import { requireAccount } from '@/features/accounts/session';
+import { BlockedPlayers } from '@/features/safety/components/blocked-players';
+import { getBlockedPlayers } from '@/features/safety/data';
 
 export const metadata: Metadata = { title: 'Your account' };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
 export default async function AccountPage() {
-  const account = await requireAccount();
+  const [account, blocked] = await Promise.all([requireAccount(), getBlockedPlayers()]);
   const details = [
     ['Alias', account.alias],
     ['Username', account.username],
@@ -42,6 +44,11 @@ export default async function AccountPage() {
       </p>
       <h2 className="mt-8 mb-4 text-lg font-bold">Profile</h2>
       <ProfileForm account={account} />
+      <h2 className="mt-8 text-lg font-bold">Blocked players</h2>
+      <p className="mt-1 mb-4 max-w-prose text-sm text-muted">
+        You do not see their chat, and the lobby never pairs you with them.
+      </p>
+      <BlockedPlayers players={blocked} />
       <div className="mt-10 border-t border-line pt-6">
         <SignOutButton />
       </div>

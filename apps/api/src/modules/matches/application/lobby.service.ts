@@ -1,4 +1,3 @@
-import { publicName } from '../../accounts/domain/account.js';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   ChallengeResponse,
@@ -8,6 +7,7 @@ import type {
   PostChallengeInput,
 } from '@betaway/contracts';
 import { ProfileService } from '../../accounts/application/profile.service.js';
+import { publicName } from '../../accounts/domain/account.js';
 import { RoomError } from '../../rooms/domain/room-error.js';
 import { MatchError } from '../domain/match-error.js';
 import { LobbyRepository, type LobbyGame } from './lobby.repository.js';
