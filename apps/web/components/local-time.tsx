@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 const FORMATS = {
   date: formatters({ day: 'numeric', month: 'short', year: 'numeric' }),
+  time: formatters({ hour: '2-digit', minute: '2-digit' }),
   'date-time': formatters({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
 };
 const subscribe = () => () => undefined;
