@@ -2,6 +2,9 @@ import { LockKeyIcon, WalletIcon } from '@phosphor-icons/react/dist/ssr';
 import type { Metadata } from 'next';
 import { TextLink } from '@/components/text-link';
 import { requireAccount } from '@/features/accounts/session';
+import { CryptoDeposit } from '@/features/crypto/components/crypto-deposit';
+import { CryptoDeposits } from '@/features/crypto/components/crypto-deposits';
+import { getCryptoAssets, getCryptoDeposits } from '@/features/crypto/data';
 import { PaymentForm } from '@/features/payments/components/payment-form';
 import { PendingPayments } from '@/features/payments/components/pending-payments';
 import { getPendingPayments } from '@/features/payments/data';
@@ -15,10 +18,12 @@ export const metadata: Metadata = { title: 'Wallet' };
 export default async function WalletPage({ searchParams }: PageProps<'/wallet'>) {
   await requireAccount();
   const before = readBefore(await searchParams);
-  const [wallet, page, pending] = await Promise.all([
+  const [wallet, page, pending, crypto, cryptoDeposits] = await Promise.all([
     getWallet(),
     getWalletEntries(before),
     getPendingPayments(),
+    getCryptoAssets(),
+    getCryptoDeposits(),
   ]);
   if (!wallet) throw new Error('The session ended while the wallet was loading');
 
@@ -60,9 +65,16 @@ export default async function WalletPage({ searchParams }: PageProps<'/wallet'>)
               <TestMoneyNotice />
             </div>
           </section>
+          {crypto.enabled && crypto.assets.length > 0 && (
+            <section className="rounded-lg bg-surface p-5">
+              <h2 className="mb-4 text-lg font-bold">Deposit crypto</h2>
+              <CryptoDeposit assets={crypto.assets} simulated={crypto.simulated} />
+            </section>
+          )}
         </div>
         <div className="min-w-0 space-y-6">
           {pending.length > 0 && <PendingPayments payments={pending} />}
+          {cryptoDeposits.length > 0 && <CryptoDeposits deposits={cryptoDeposits} />}
           <section>
             <h2 className="mb-2 text-lg font-bold">Transactions</h2>
             {page.entries.length > 0 ? (

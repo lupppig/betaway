@@ -9,6 +9,7 @@ export * from './records.js';
 export * from './realtime.js';
 export * from './wallet.js';
 export * from './payments.js';
+export * from './crypto.js';
 export * from './esports.js';
 export * from './profit.js';
 export * from './safety.js';
